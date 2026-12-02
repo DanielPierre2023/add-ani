@@ -1,7 +1,7 @@
 //! The Swatches panel's commands (ADR 0078).
 
 use crate::Session;
-use anicraft_doc::{Document, ElementId, ElementKind, Paint, Rgba, Shape, Swatch, SwatchPaint};
+use add_ani_doc::{Document, ElementId, ElementKind, Paint, Rgba, Shape, Swatch, SwatchPaint};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -42,7 +42,7 @@ fn a_new_document_has_the_default_swatches_and_older_files_open_with_them() {
     let text = crate::format::to_json(&s.doc).unwrap();
     assert!(!text.contains("\"swatches\""), "the default set isn't written");
     let back = crate::format::from_json(&text).unwrap();
-    assert!(anicraft_doc::swatch::is_default_set(&back.swatches));
+    assert!(add_ani_doc::swatch::is_default_set(&back.swatches));
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn add_takes_the_current_fill_or_stroke_or_a_given_swatch() {
     // A gradient fill swatch adds its ramp and options.
     run(&mut s, "paint.set_fill", json!({"type": "radial", "spread": "repeat", "selection": false}));
     let i = run(&mut s, "swatch.add", json!({"from": "fill"}))["index"].as_u64().unwrap() as usize;
-    assert!(matches!(&s.doc.swatches[i].paint, SwatchPaint::Radial { spread: anicraft_doc::Spread::Repeat, .. }));
+    assert!(matches!(&s.doc.swatches[i].paint, SwatchPaint::Radial { spread: add_ani_doc::Spread::Repeat, .. }));
     // Each add is one undo step.
     let len = s.doc.swatches.len();
     run(&mut s, "edit.undo", json!({}));
@@ -173,7 +173,7 @@ fn clear_and_reset_ask_first_and_undo() {
     assert!(s.confirmation("swatch.clear", &json!({})).is_none(), "nothing to lose");
     assert!(s.confirmation("swatch.reset", &json!({})).is_some());
     run(&mut s, "swatch.reset", json!({}));
-    assert!(anicraft_doc::swatch::is_default_set(&s.doc.swatches));
+    assert!(add_ani_doc::swatch::is_default_set(&s.doc.swatches));
     assert!(s.confirmation("swatch.reset", &json!({})).is_none(), "already the default set");
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(s.doc.swatches.len(), 2);
@@ -243,11 +243,11 @@ fn gimp_palettes_import_in_memory() {
 #[test]
 fn swatches_are_bounded() {
     let mut s = blank();
-    s.doc.swatches = std::sync::Arc::new(vec![Swatch::solid(Rgba::BLACK); anicraft_doc::MAX_SWATCHES]);
+    s.doc.swatches = std::sync::Arc::new(vec![Swatch::solid(Rgba::BLACK); add_ani_doc::MAX_SWATCHES]);
     assert!(s.execute("swatch.add", &json!({"color": "#ffffff"})).is_err());
     assert!(s.execute("swatch.duplicate", &json!({"index": 0})).is_err());
     let list = run(&mut s, "swatch.list", json!({}));
-    assert_eq!(list["count"], anicraft_doc::MAX_SWATCHES);
+    assert_eq!(list["count"], add_ani_doc::MAX_SWATCHES);
     assert_eq!(list["swatches"][3]["index"], 3);
 }
 

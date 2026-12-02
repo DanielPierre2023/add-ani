@@ -2,15 +2,15 @@
 //! button and movie clip instances, instance names, and Test Movie.
 //!
 //! `actions.set / clear / list` edit and list what keyframes and instances do; the player
-//! (`anicraft_doc::player`) runs it. `instance.set_name` gives instances the names actions
+//! (`add_ani_doc::player`) runs it. `instance.set_name` gives instances the names actions
 //! address. `control.test_movie` plays the movie headless with the player (the app opens the
 //! Test Movie window instead) and reports what it wrote and where it ended.
 
 use crate::params::*;
 use crate::player::{Movie, ScriptRunner, parse_events, state_view};
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::actions::{self, Action, ButtonEvent, EventHandler, FrameScript, PluginScript};
-use anicraft_doc::{Element, ElementId, ElementKind, Keyframe, LayerId, LayerKind, SymbolId, SymbolKind, Timeline};
+use add_ani_doc::actions::{self, Action, ButtonEvent, EventHandler, FrameScript, PluginScript};
+use add_ani_doc::{Element, ElementId, ElementKind, Keyframe, LayerId, LayerKind, SymbolId, SymbolKind, Timeline};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -149,7 +149,7 @@ fn set_change(s: &mut Session, p: &Value) -> Result<Value> {
     let el = instance_mut(s, p)?;
     let id = el.id;
     match &mut el.kind {
-        ElementKind::Text(t) if t.field.as_ref().is_some_and(|f| f.kind == anicraft_doc::TextKind::Input) => {
+        ElementKind::Text(t) if t.field.as_ref().is_some_and(|f| f.kind == add_ani_doc::TextKind::Input) => {
             if let Some(f) = Arc::make_mut(t).field.as_mut() {
                 f.on_change = list.clone();
             }
@@ -296,7 +296,7 @@ const MAX_TEST_SOUNDS: usize = 10_000;
 fn test_movie(s: &mut Session, p: &Value) -> Result<Value> {
     let fps = s.doc.stage.fps.max(1.0);
     let frames = opt_u32(p, "frames")?.unwrap_or((fps * 10.0) as u32).min(MAX_TEST_STEPS);
-    let mut timed: Vec<(u64, Vec<anicraft_doc::player::Event>)> = Vec::new();
+    let mut timed: Vec<(u64, Vec<add_ani_doc::player::Event>)> = Vec::new();
     match p.get("events") {
         None | Some(Value::Null) => {}
         Some(Value::Array(list)) => {
@@ -310,13 +310,13 @@ fn test_movie(s: &mut Session, p: &Value) -> Result<Value> {
         }
         Some(_) => return Err(EngineError::Param("param 'events' must be a list".into())),
     }
-    let seed = opt_u64(p, "seed")?.unwrap_or(anicraft_doc::player::DEFAULT_SEED);
+    let seed = opt_u64(p, "seed")?.unwrap_or(add_ani_doc::player::DEFAULT_SEED);
     let mut runner = ScriptRunner::new(&s.plugins);
     let mut movie = Movie::start_seeded(&s.doc, seed, &mut runner);
     // The sounds the movie started (buttons' under the pointer too, ADR 0057), in order.
     let mut sounds: Vec<Value> = Vec::new();
     let mut more = 0usize;
-    let mut heard = |movie: &mut Movie, doc: &anicraft_doc::Document| {
+    let mut heard = |movie: &mut Movie, doc: &add_ani_doc::Document| {
         for (tick, st) in movie.take_sounds() {
             if sounds.len() >= MAX_TEST_SOUNDS {
                 more += 1;
@@ -332,7 +332,7 @@ fn test_movie(s: &mut Session, p: &Value) -> Result<Value> {
         movie.step(&s.doc, &events, &mut runner);
         heard(&mut movie, &s.doc);
     }
-    let nodes = anicraft_doc::player::tree(&s.doc, &movie.state);
+    let nodes = add_ani_doc::player::tree(&s.doc, &movie.state);
     Ok(json!({
         "steps": frames,
         "output": movie.output.iter().map(|(t, l)| json!({"tick": t, "line": l})).collect::<Vec<_>>(),

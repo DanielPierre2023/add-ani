@@ -61,7 +61,7 @@ help pages and from watching the program. The mixed form is our own design; noth
    (`format::version_for`). So older files load unchanged, a document without mixed armatures
    is byte for byte what earlier builds wrote and opens in them, and a document with one is
    refused by earlier builds with their existing message ("file version 4 is newer than this
-   AniCraft (supports 3)") instead of opening with bones that move nothing. Removing the bones
+   ADD Ani (supports 3)") instead of opening with bones that move nothing. Removing the bones
    that mix the kinds takes a document back to version 3. The alternative, bumping the version
    for every document, would have locked users of the released build out of files that use
    nothing new. The envelope lives in the shared `craft-anicraft-format` crate, which writes one

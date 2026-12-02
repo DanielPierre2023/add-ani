@@ -40,9 +40,9 @@
 //! Strings in the header and trailer are MFC `CArchive` strings (read by `Reader::cstring` in `archive`).
 
 use crate::report::Report;
-use anicraft_doc::{BaselineShift, CharStyle, ColorEffect, Element, ElementId, ElementKind, LineType, ParagraphStyle, Rgba, TextAlign, TextBlock, TextField, TextKind, TextRun};
-use anicraft_geom::{Affine, Path, Vec2};
-use anicraft_text::{Align, FaceMatch, Fonts, TextError as LayoutError};
+use add_ani_doc::{BaselineShift, CharStyle, ColorEffect, Element, ElementId, ElementKind, LineType, ParagraphStyle, Rgba, TextAlign, TextBlock, TextField, TextKind, TextRun};
+use add_ani_geom::{Affine, Path, Vec2};
+use add_ani_text::{Align, FaceMatch, Fonts, TextError as LayoutError};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -160,7 +160,7 @@ pub struct TextRecord {
     pub selectable: bool,
     /// The runs; a text without characters has one, empty, carrying its style.
     pub runs: Vec<Run>,
-    /// What was read the nearest way AniCraft can, or left out, as report kinds.
+    /// What was read the nearest way ADD Ani can, or left out, as report kinds.
     pub approximations: Vec<&'static str>,
     /// Where the record ended (the byte after its trailer).
     pub end: usize,
@@ -513,8 +513,8 @@ impl TextRecord {
         let mut runs: Vec<TextRun> = Vec::new();
         let mut para_of_run: Vec<ParagraphStyle> = Vec::new();
         let (mut chars, mut missing, mut justified) = (0usize, Vec::new(), false);
-        let mut cut = self.runs.len() > anicraft_doc::MAX_TEXT_RUNS;
-        let kept = self.runs.get(..self.runs.len().min(anicraft_doc::MAX_TEXT_RUNS)).unwrap_or_default();
+        let mut cut = self.runs.len() > add_ani_doc::MAX_TEXT_RUNS;
+        let kept = self.runs.get(..self.runs.len().min(add_ani_doc::MAX_TEXT_RUNS)).unwrap_or_default();
         for (idx, run) in kept.iter().enumerate() {
             let s = &run.style;
             let align = match s.align {
@@ -546,7 +546,7 @@ impl TextRecord {
             let p = ParagraphStyle { align, indent: finite(s.indent, -1000.0, 1000.0), left_margin: 0.0, right_margin: 0.0, line_spacing: finite(s.line_spacing, -1000.0, 1000.0) };
             // Animate ends lines with a carriage return; any line break starts a new line here.
             let piece = run.text.replace("\r\n", "\n").replace(['\r', '\u{2028}', '\u{2029}'], "\n");
-            let room = anicraft_text::MAX_CHARS.saturating_sub(chars);
+            let room = add_ani_text::MAX_CHARS.saturating_sub(chars);
             let n = piece.chars().count();
             cut |= n > room;
             let n = n.min(room);
@@ -554,7 +554,7 @@ impl TextRecord {
             chars += n;
             runs.push(TextRun { chars: n as u32, style: c });
             para_of_run.push(p);
-            if chars >= anicraft_text::MAX_CHARS {
+            if chars >= add_ani_text::MAX_CHARS {
                 // A run that fills the field exactly still leaves out any text after it.
                 cut |= kept.iter().skip(idx + 1).any(|r| !r.text.is_empty());
                 break;
@@ -675,15 +675,15 @@ impl TextRecord {
 }
 
 /// Lays a block out from its text, runs, paragraphs and width: the XFL importer's
-/// (`anicraft-xfl`'s `text::lay_out`), which sits on the same layer, so it is mirrored here.
-fn lay_out(fonts: &Fonts, block: &mut TextBlock, shown: &str, wrap: Option<f32>) -> Result<anicraft_text::Layout, LayoutError> {
+/// (`add-ani-xfl`'s `text::lay_out`), which sits on the same layer, so it is mirrored here.
+fn lay_out(fonts: &Fonts, block: &mut TextBlock, shown: &str, wrap: Option<f32>) -> Result<add_ani_text::Layout, LayoutError> {
     let mut paints: Vec<(Rgba, String)> = Vec::new();
     let align = |a: TextAlign| match a {
         TextAlign::Left => Align::Left,
         TextAlign::Center => Align::Center,
         TextAlign::Right => Align::Right,
     };
-    let runs: Vec<anicraft_text::Run> = block
+    let runs: Vec<add_ani_text::Run> = block
         .styled_runs()
         .into_iter()
         .map(|r| {
@@ -693,15 +693,15 @@ fn lay_out(fonts: &Fonts, block: &mut TextBlock, shown: &str, wrap: Option<f32>)
                 paints.len() - 1
             }) as u32;
             let shift = match r.style.shift {
-                BaselineShift::Normal => anicraft_text::Shift::Normal,
-                BaselineShift::Superscript => anicraft_text::Shift::Superscript,
-                BaselineShift::Subscript => anicraft_text::Shift::Subscript,
+                BaselineShift::Normal => add_ani_text::Shift::Normal,
+                BaselineShift::Superscript => add_ani_text::Shift::Superscript,
+                BaselineShift::Subscript => add_ani_text::Shift::Subscript,
             };
-            anicraft_text::Run { chars: r.chars as usize, style: anicraft_text::RunStyle { family: r.style.font, size: r.style.size, bold: r.style.bold, italic: r.style.italic, letter_spacing: r.style.letter_spacing, shift, underline: r.style.underline, paint } }
+            add_ani_text::Run { chars: r.chars as usize, style: add_ani_text::RunStyle { family: r.style.font, size: r.style.size, bold: r.style.bold, italic: r.style.italic, letter_spacing: r.style.letter_spacing, shift, underline: r.style.underline, paint } }
         })
         .collect();
-    let paras: Vec<anicraft_text::ParaStyle> = block.paragraph_styles().into_iter().map(|p| anicraft_text::ParaStyle { align: align(p.align), indent: p.indent, left_margin: p.left_margin, right_margin: p.right_margin, line_spacing: p.line_spacing }).collect();
-    let l = fonts.layout_rich(&anicraft_text::RichText { text: shown, runs: &runs, paragraphs: &paras, width: wrap }, false)?;
+    let paras: Vec<add_ani_text::ParaStyle> = block.paragraph_styles().into_iter().map(|p| add_ani_text::ParaStyle { align: align(p.align), indent: p.indent, left_margin: p.left_margin, right_margin: p.right_margin, line_spacing: p.line_spacing }).collect();
+    let l = fonts.layout_rich(&add_ani_text::RichText { text: shown, runs: &runs, paragraphs: &paras, width: wrap }, false)?;
     // The runs record the families actually used.
     let mut styled = block.styled_runs();
     for (r, used) in styled.iter_mut().zip(&l.families) {

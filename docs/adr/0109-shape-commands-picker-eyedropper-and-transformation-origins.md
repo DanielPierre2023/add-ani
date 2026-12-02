@@ -13,7 +13,7 @@ and Free Transform tool do:
 * **Modify › Shape** was missing **Convert Lines to Fills** (#179), and with it **Expand
   Fill** and **Soften Fill Edges**, which Animate keeps beside it.
 * With a colour picker open, Animate's pointer is an eyedropper: a click on the stage takes
-  the colour there. In AniCraft the click closed the picker and selected the artwork (#288).
+  the colour there. In ADD Ani the click closed the picker and selected the artwork (#288).
 * With several objects selected, Free Transform always treated them as one arrangement.
   Animators with hinged parts (clock hands, limbs) want each to turn on its own point (#296).
 
@@ -22,10 +22,10 @@ was copied.
 
 ## Decision
 
-### 1. A stroke's outline is built from its curves, in `anicraft_geom::outline`
+### 1. A stroke's outline is built from its curves, in `add_ani_geom::outline`
 
 The renderer strokes by filling many small polygons along the flattened line
-(`anicraft_render::stroke`). Uniting those polygons would give the right area, as thousands of
+(`add_ani_render::stroke`). Uniting those polygons would give the right area, as thousands of
 straight pieces. A converted line is artwork the artist goes on to edit, so the outline is
 built from the curves instead:
 
@@ -108,7 +108,7 @@ picker says it is showing, the stage says the pointer is over it (the popup then
 click instead of closing on it) and hands back the colour. Every swatch in the app uses the
 one picker, so every swatch has the eyedropper.
 
-*Not taken:* sampling outside the AniCraft window (the issue's "superbonus"): there is no
+*Not taken:* sampling outside the ADD Ani window (the issue's "superbonus"): there is no
 portable, permission-free screen capture, and Animate removed it too.
 
 ### 5. Transformation origins are tool state, and objects are what the artist sees as one
@@ -141,7 +141,7 @@ modes, not a new point. The enum leaves room for it.
 ## Found on the way
 
 Checking the outline against the stroker's own polygons at high zoom showed two things in
-`anicraft_render::stroke`:
+`add_ani_render::stroke`:
 
 * **Fixed here:** from about 2000 % zoom, a round join on a gentle bend of a wide dashed or
   profiled line could sweep the long way round, a whole disc instead of a sliver. The side to

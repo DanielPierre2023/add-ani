@@ -22,43 +22,43 @@ mod build_channel;
 /// <attempt>.g<sha12>`). Unset, empty or `stable` is a stable build; anything else is an error.
 /// Returns whether this is Nightly and the version the binary reports.
 fn build_channel() -> (bool, String) {
-    println!("cargo:rerun-if-env-changed=ANICRAFT_BUILD_CHANNEL");
-    println!("cargo:rerun-if-env-changed=ANICRAFT_VERSION");
-    println!("cargo:rerun-if-env-changed=ANICRAFT_BUILD_SHA");
-    println!("cargo:rustc-check-cfg=cfg(anicraft_nightly_v1)");
-    let nightly = match std::env::var("ANICRAFT_BUILD_CHANNEL").as_deref() {
+    println!("cargo:rerun-if-env-changed=ADD_ANI_BUILD_CHANNEL");
+    println!("cargo:rerun-if-env-changed=ADD_ANI_VERSION");
+    println!("cargo:rerun-if-env-changed=ADD_ANI_BUILD_SHA");
+    println!("cargo:rustc-check-cfg=cfg(add_ani_nightly_v1)");
+    let nightly = match std::env::var("ADD_ANI_BUILD_CHANNEL").as_deref() {
         Ok("nightly-v1") => {
-            println!("cargo:rustc-cfg=anicraft_nightly_v1");
+            println!("cargo:rustc-cfg=add_ani_nightly_v1");
             true
         }
         // An empty value (an unset CI input) means the default stable build.
         Ok("stable" | "") | Err(std::env::VarError::NotPresent) => false,
         _ => {
-            eprintln!("error: unsupported ANICRAFT_BUILD_CHANNEL (expected stable or nightly-v1)");
+            eprintln!("error: unsupported ADD_ANI_BUILD_CHANNEL (expected stable or nightly-v1)");
             std::process::exit(1);
         }
     };
     let built_version = if nightly {
-        match std::env::var("ANICRAFT_VERSION") {
+        match std::env::var("ADD_ANI_VERSION") {
             Ok(version) if build_channel::is_nightly_version(&version) => version,
             _ => {
-                eprintln!("error: nightly-v1 requires an explicit ANICRAFT_VERSION feed identity");
+                eprintln!("error: nightly-v1 requires an explicit ADD_ANI_VERSION feed identity");
                 std::process::exit(1);
             }
         }
     } else {
         std::env::var("CARGO_PKG_VERSION").unwrap_or_default()
     };
-    let sha = std::env::var("ANICRAFT_BUILD_SHA").unwrap_or_default();
+    let sha = std::env::var("ADD_ANI_BUILD_SHA").unwrap_or_default();
     if nightly {
         let exact = sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
         if !exact || !built_version.ends_with(&format!(".g{sha:.12}")) {
-            eprintln!("error: nightly-v1 requires ANICRAFT_BUILD_SHA, the 40-hex commit the version names");
+            eprintln!("error: nightly-v1 requires ADD_ANI_BUILD_SHA, the 40-hex commit the version names");
             std::process::exit(1);
         }
     }
-    println!("cargo:rustc-env=ANICRAFT_BUILD_SHA={sha}");
-    println!("cargo:rustc-env=ANICRAFT_BUILT_VERSION={built_version}");
+    println!("cargo:rustc-env=ADD_ANI_BUILD_SHA={sha}");
+    println!("cargo:rustc-env=ADD_ANI_BUILT_VERSION={built_version}");
     (nightly, built_version)
 }
 
@@ -122,29 +122,31 @@ fn fail(message: &str) -> ! {
     std::process::exit(1);
 }
 
-/// Windows only: embed the app icon and version resource into `anicraft.exe` (taskbar, Start
-/// menu, Explorer, Alt-Tab). The Nightly build gets its own icon, `ProductName` "AniCraft
-/// Nightly" and its exact feed version as `ProductVersion`, which the ArtCraft Launcher checks.
+/// Windows only: embed the app icon and version resource into `add-ani.exe` (taskbar, Start
+/// menu, Explorer, Alt-Tab). The Nightly build gets its own icon, `ProductName` "ADD Ani
+/// Nightly" and its exact feed version as `ProductVersion`, which the ADD Launcher checks.
 /// A missing resource compiler is a warning, so a cross-compile still links, unless
-/// `ANICRAFT_REQUIRE_WINRES=1` (packaging/windows/package.ps1, the Nightly producer).
+/// `ADD_ANI_REQUIRE_WINRES=1` (packaging/windows/package.ps1, the Nightly producer).
 fn windows_icon(nightly: bool, built_version: &str) {
-    println!("cargo:rerun-if-changed=assets/app-icon/anicraft.ico");
-    println!("cargo:rerun-if-changed=assets/app-icon/anicraft-nightly.ico");
+    println!("cargo:rerun-if-changed=assets/app-icon/add-ani.ico");
+    println!("cargo:rerun-if-changed=assets/app-icon/add-ani-nightly.ico");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
-        .set("ProductName", if nightly { "AniCraft Nightly" } else { "AniCraft" })
-        .set("FileDescription", if nightly { "AniCraft Nightly animation studio" } else { "AniCraft 2D vector animation studio" });
+        .set("ProductName", if nightly { "ADD Ani Nightly" } else { "ADD Ani" })
+        .set("FileDescription", if nightly { "ADD Ani Nightly animation studio" } else { "ADD Ani 2D vector animation studio" })
+        .set("CompanyName", "ADD Individual Solutions Ltd")
+        .set("LegalCopyright", "Copyright (c) the AniCraft contributors; modifications Copyright (c) 2026 ADD Individual Solutions Ltd. MIT OR Apache-2.0.");
     if nightly {
         res.set("ProductVersion", built_version);
     }
     if let Err(e) = res.compile() {
-        if required("ANICRAFT_REQUIRE_WINRES") {
-            fail(&format!("ANICRAFT_REQUIRE_WINRES=1 but anicraft.exe's icon and version resource could not be embedded: {e}"));
+        if required("ADD_ANI_REQUIRE_WINRES") {
+            fail(&format!("ADD_ANI_REQUIRE_WINRES=1 but add-ani.exe's icon and version resource could not be embedded: {e}"));
         }
-        println!("cargo:warning=anicraft.exe built without its icon: {e}");
+        println!("cargo:warning=add-ani.exe built without its icon: {e}");
     }
 }
 
@@ -203,11 +205,11 @@ fn main() {
     }
 }
 
-/// AniCraft's own catalog in a craft-i18n locale: `locales/<locale>/anicraft.tsv`.
-const APP_CATALOG: &str = "anicraft.tsv";
+/// ADD Ani's own catalog in a craft-i18n locale: `locales/<locale>/add-ani.tsv`.
+const APP_CATALOG: &str = "add-ani.tsv";
 
 /// `CRAFT_I18N` (ADR 0040), as craft-i18n's `docs/integration.md` describes: one
-/// `(locale, common.tsv, anicraft.tsv)` entry per locale with AniCraft's own catalog, and the
+/// `(locale, common.tsv, add-ani.tsv)` entry per locale with ADD Ani's own catalog, and the
 /// base language of a regional one (`pt` for `pt-br`) so it can fall back, embedded with
 /// `include_str!`. Without `CRAFT_I18N_DIR` the list is empty and the interface is English.
 /// `CRAFT_I18N_REQUIRED=1` makes a missing or empty checkout an error (for releases).
@@ -239,7 +241,7 @@ fn craft_i18n() -> String {
     code
 }
 
-/// `(locale, common.tsv, anicraft.tsv)` for every locale under `dir` with AniCraft's catalog,
+/// `(locale, common.tsv, add-ani.tsv)` for every locale under `dir` with ADD Ani's catalog,
 /// and for the base language of each regional one.
 type I18nEntry = (String, Option<PathBuf>, Option<PathBuf>);
 

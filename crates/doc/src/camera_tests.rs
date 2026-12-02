@@ -2,7 +2,7 @@
 
 use crate::camera::{Camera, DepthKey, FOCAL, MAX_DEPTH};
 use crate::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, MotionTween, Paint, Property, Rgba, Shape, Symbol, SymbolId, SymbolKind, Timeline, Tween, evaluate, evaluate_scene};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_geom::{Affine, Path, Vec2};
 use std::sync::Arc;
 
 fn square(id: u64, x: f32) -> Arc<Element> {

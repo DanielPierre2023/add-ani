@@ -4,12 +4,12 @@
 
 use super::*;
 use crate::{EngineError, Session, vfs};
-use anicraft_doc::sample;
+use add_ani_doc::sample;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
 fn temp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-publish-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("add-ani-publish-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -66,7 +66,7 @@ fn settings_round_trip_through_the_file_and_older_files_get_defaults() {
     let mut fresh = Session::new(sample::demo());
     let text = serde_json::to_string(&fresh.doc).unwrap();
     assert!(!text.contains("\"publish\""));
-    let older: anicraft_doc::Document = serde_json::from_str(&text).unwrap();
+    let older: add_ani_doc::Document = serde_json::from_str(&text).unwrap();
     assert_eq!(older.publish.enabled(), vec![PublishFormat::Html]);
     // Settings are a document change: undo takes them back.
     run(&mut fresh, "publish.settings_set", json!({"format": "svg", "enabled": true}));
@@ -174,7 +174,7 @@ fn publish_writes_every_format_and_reports_once() {
     assert_eq!(frames, 3, "frames 1 to 3, in a folder made for them");
     let gif = std::fs::read(dir.join("walk.gif")).unwrap();
     let (w, h) = (u16::from_le_bytes([gif[6], gif[7]]), u16::from_le_bytes([gif[8], gif[9]]));
-    let view = anicraft_render::View::stage(&s.doc, 0.1);
+    let view = add_ani_render::View::stage(&s.doc, 0.1);
     assert_eq!((u32::from(w), u32::from(h)), (view.width, view.height), "the GIF's scale");
     let sheet: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("walk_sheet.json")).unwrap()).unwrap();
     assert_eq!(sheet["frames"].as_object().unwrap().len(), 4);
@@ -283,9 +283,9 @@ fn in_a_browser_every_file_comes_back_and_several_make_one_zip() {
         assert_eq!(&z[end..end + 4], &[0x50, 0x4b, 0x05, 0x06]);
         assert_eq!(u16::from_le_bytes([z[end + 10], z[end + 11]]), 3);
         assert!(z.windows(16).any(|w| w == b"img/Untitled.svg"));
-        // AniCraft's hardened ZIP reader (the .fla one) opens it, checks every CRC, and gets
+        // ADD Ani's hardened ZIP reader (the .fla one) opens it, checks every CRC, and gets
         // each file back exactly.
-        let archive = anicraft_xfl::zip::Archive::open(&z).unwrap();
+        let archive = add_ani_xfl::zip::Archive::open(&z).unwrap();
         for (p, data) in &files {
             let name = p.to_string_lossy().replace('\\', "/");
             assert_eq!(archive.read(&name).unwrap().as_ref(), Some(data), "{name}");

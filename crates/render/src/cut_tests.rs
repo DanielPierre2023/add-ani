@@ -2,8 +2,8 @@
 //! here is drawn twice, cut and whole, and compared bit for bit.
 
 use super::*;
-use anicraft_doc::{ElementId, GradientStop, LayerId, sample};
-use anicraft_geom::Path;
+use add_ani_doc::{ElementId, GradientStop, LayerId, sample};
+use add_ani_geom::Path;
 use std::sync::Arc;
 
 fn item(path: Path, fill: Paint, rule: FillRule) -> DisplayItem {
@@ -55,7 +55,7 @@ fn drawing() -> DisplayList {
     // A stroked curve and a quadratic blob too: strokes are never cut, quadratics are.
     let mut line = item(Path::ellipse(640.0, 360.0, 500.0, 300.0), Paint::Solid(Rgba::BLACK), FillRule::NonZero);
     line.fill = None;
-    line.stroke = Some(anicraft_doc::Stroke::new(Rgba::hex(0x116633), 6.0));
+    line.stroke = Some(add_ani_doc::Stroke::new(Rgba::hex(0x116633), 6.0));
     let mut blob = Path::new();
     blob.move_to(Vec2::new(100.0, 100.0));
     blob.quad_to(Vec2::new(640.0, -500.0), Vec2::new(1180.0, 100.0));

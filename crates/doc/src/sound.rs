@@ -9,7 +9,7 @@
 //! at a time.
 
 use crate::{Document, ElementKind, Keyframe, Layer, LayerKind, LoopMode, MAX_SYMBOL_DEPTH, SymbolId, SymbolKind, Timeline, instance_start};
-use anicraft_audio::{AudioError, EnvPoint, Envelope, Format, Pcm, Peaks, Voice, VoiceKind};
+use add_ani_audio::{AudioError, EnvPoint, Envelope, Format, Pcm, Peaks, Voice, VoiceKind};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
@@ -78,7 +78,7 @@ impl Sound {
             Format::Vorbis => SoundFormat::Ogg,
             Format::Mp3 => SoundFormat::Mp3,
         };
-        let pcm = anicraft_audio::decode(&data)?;
+        let pcm = add_ani_audio::decode(&data)?;
         let (rate, channels, frames) = (pcm.rate, pcm.channels, pcm.frames() as u64);
         let decoded = OnceLock::new();
         let _ = decoded.set(Some(Arc::new(Decoded { peaks: Peaks::of(&pcm), pcm: Arc::new(pcm) })));
@@ -90,7 +90,7 @@ impl Sound {
     pub fn decoded(&self) -> Option<Arc<Decoded>> {
         self.decoded
             .get_or_init(|| {
-                let pcm = anicraft_audio::decode(&self.data).ok()?;
+                let pcm = add_ani_audio::decode(&self.data).ok()?;
                 Some(Arc::new(Decoded { peaks: Peaks::of(&pcm), pcm: Arc::new(pcm) }))
             })
             .clone()

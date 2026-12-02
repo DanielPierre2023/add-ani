@@ -4,7 +4,7 @@ Status: accepted (M8, first slice). Fixes #420.
 
 ## Context
 
-AniCraft edited one document per window. Opening or creating another replaced it, after asking
+ADD Ani edited one document per window. Opening or creating another replaced it, after asking
 about unsaved changes. Animate keeps each open document in a tab above the stage, and artists
 move artwork between files all the time: a character from one scene file into the next, a
 button from a library file into a project. Issue #420 asks for the same.
@@ -164,7 +164,7 @@ are only looked up within their own timeline.
 * Tearing a tab off into its own window, and tabs side by side (the issue's second picture).
 * The Library panel showing another open document's Library, and dragging items from it;
   Animate's "Resolve Library Conflict" choice (replace instead of rename).
-* Reopening the documents that were open when AniCraft last quit.
+* Reopening the documents that were open when ADD Ani last quit.
 * Left and Right arrows between tabs when one has keyboard focus (Ctrl+Tab does it).
 * A shared undo budget across documents.
 * Several documents in the CLI, MCP or the control port.
@@ -172,7 +172,7 @@ are only looked up within their own timeline.
 ## Measured
 
 Windows 10, the dev profile (optimized), the sample animation in three tabs, 300 switches
-(`cargo test --bin anicraft switching_cost -- --ignored --nocapture`): showing another tab
+(`cargo test --bin add-ani switching_cost -- --ignored --nocapture`): showing another tab
 takes 0.2 µs (median and 95th percentile; the exchange and the cache drops), 1.1 ms at worst
 (the first). The stage then draws again: the status bar read 6.3 ms for the sample's visible
 tiles on the GPU (RTX 5090, Vulkan) in the screenshot run.

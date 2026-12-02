@@ -5,9 +5,9 @@
 
 use crate::Session;
 use crate::render_service::{FrameJob, KEEP_SETS, Raster, Rasterizer, RenderService, lookahead_batch, make_job, render_batch, render_job};
-use anicraft_doc::{DisplayList, Document, sample};
-use anicraft_geom::Affine;
-use anicraft_render::{RenderStats, View};
+use add_ani_doc::{DisplayList, Document, sample};
+use add_ani_geom::Affine;
+use add_ani_render::{RenderStats, View};
 use serde_json::json;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::Duration;
@@ -233,7 +233,7 @@ fn a_view_at_the_deepest_zoom_walks_fewer_edges_than_the_whole_drawing() {
 }
 
 /// What a 1600 × 900 stage view costs at each zoom, on the CPU oracle, in the stage's tiles:
-/// `cargo test --release -p anicraft-engine --lib stage_timings -- --ignored --nocapture`.
+/// `cargo test --release -p add-ani-engine --lib stage_timings -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn stage_timings() {
@@ -253,7 +253,7 @@ fn stage_timings() {
             let dl = jobs[0].display_list();
             let t = std::time::Instant::now();
             for j in &jobs {
-                let _ = anicraft_render::prepare_scene(&dl, &j.view);
+                let _ = add_ani_render::prepare_scene(&dl, &j.view);
             }
             let prep = t.elapsed().as_secs_f64() * 1000.0;
             // As the browser draws: one thread, a tile after another.

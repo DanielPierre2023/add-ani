@@ -8,7 +8,7 @@
 //! Outside those scopes, paths serialize inline, so documents embedded in other JSON still work.
 
 use crate::{Document, ElementKind};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::cell::RefCell;
 use std::collections::HashMap;

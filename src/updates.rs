@@ -4,20 +4,25 @@ use craft_update::{App, Http, Paths, Platform, Release, Stop, self_update};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 // i18n-exempt: stable release identity, not interface text.
-pub const APP: App = App::new("anicraft", "AniCraft", "Animation", "storytold/anicraft");
+pub const APP: App = App {
+    icon_png: Some(include_bytes!("../assets/app-icon/hicolor/128x128/apps/com.addindividualsolutions.add-ani.png")),
+    accent: Some([0x05, 0x04, 0xaa]),
+    developer: "ADD Individual Solutions Ltd", // i18n-exempt: release identity
+    ..App::new("add-ani", "ADD Ani", "2D vector animation", "DanielPierre2023/add-ani") // i18n-exempt: release identity
+};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// A pinned, nightly, or unknown launcher choice must never be replaced by a stable update.
 fn stable_choice() -> Result<(), String> {
-    // The Nightly build's version is the Launcher's alone (`docs/nightly-release-preparation.md`),
+    // The Nightly build's version is the Launcher's alone (`docs/nightly-builds.md`),
     // so its own updates are off whatever the pins say: it never reads the shared pins store.
     if !crate::platform::stable_services_allowed() {
-        return Err(tr!("AniCraft Nightly is updated by ArtCraft Launcher. Change its version there.").into());
+        return Err(tr!("ADD Ani Nightly is updated by ADD Launcher. Change its version there.").into());
     }
     if Pins::load_default().choice(APP.id) == Choice::Stable {
         Ok(())
     } else {
-        Err(tr!("ArtCraft Launcher manages this app's version. Change its version there.").into())
+        Err(tr!("ADD Launcher manages this app's version. Change its version there.").into())
     }
 }
 
@@ -72,7 +77,7 @@ impl Updates {
     pub fn check(&mut self, ctx: &egui::Context) {
         self.check_using(ctx, || {
             let result = stable_choice()
-                .and_then(|()| Http::new(concat!("AniCraft/", env!("CARGO_PKG_VERSION"))))
+                .and_then(|()| Http::new(concat!("ADD Ani/", env!("CARGO_PKG_VERSION"))))
                 .and_then(|http| craft_update::check_for_update(&APP, &http, VERSION));
             let installable = result
                 .as_ref()
@@ -109,7 +114,7 @@ impl Updates {
             let install = self_update::current(&APP)
                 .ok_or(tr!("This installation is managed externally. Update it with its package manager or open Releases."))?;
             let platform = Platform::current().ok_or(tr!("No installer is available for this platform."))?;
-            let http = Http::new(concat!("AniCraft/", env!("CARGO_PKG_VERSION")))?;
+            let http = Http::new(concat!("ADD Ani/", env!("CARGO_PKG_VERSION")))?;
             let paths = Paths::for_app(&APP)?;
             self_update::prepare_update(
                 &APP,
@@ -201,7 +206,7 @@ impl Updates {
                 .default_width(440.0)
                 .max_width((ctx.content_rect().width() - 32.0).max(160.0))
                 .show(ctx, |ui| {
-                    ui.label(tr!("AniCraft {version}", version = VERSION));
+                    ui.label(tr!("ADD Ani {version}", version = VERSION));
                     ui.label(&self.message);
                     if !safe_to_install && self.release.is_some() {
                         ui.label(tr!("Save your work and stop running tasks before installing an update."));
@@ -314,7 +319,7 @@ mod tests {
             tx.send(reply).expect("receiver");
             updates.worker = Some(rx);
             draw(&mut updates, true, false);
-            assert!(updates.message.contains("ArtCraft Launcher"));
+            assert!(updates.message.contains("ADD Launcher"));
             assert!(updates.release.is_none());
             assert!(!updates.installable);
             assert!(finish_helper().is_none());
@@ -421,7 +426,7 @@ mod tests {
     #[test]
     fn unsaved_inactive_documents_prevent_installation() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         let mut app = crate::app::App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         assert!(safe_to_install(&app));
 
@@ -436,7 +441,7 @@ mod tests {
     #[test]
     fn uncommitted_stage_text_and_pen_paths_prevent_installation() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         let mut app = crate::app::App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         assert!(!app.s.is_dirty());
         assert!(safe_to_install(&app));
@@ -447,7 +452,7 @@ mod tests {
         assert!(!app.s.is_dirty(), "the edit has not reached Session yet");
         assert!(!safe_to_install(&app), "restarting would discard the text buffer");
         app.text_edit = None;
-        app.pen = Some(crate::pathtools::PenPath { knots: vec![[anicraft_engine::geom::Vec2::ZERO; 3]], ..Default::default() });
+        app.pen = Some(crate::pathtools::PenPath { knots: vec![[add_ani_engine::geom::Vec2::ZERO; 3]], ..Default::default() });
         assert!(!app.s.is_dirty());
         assert!(!safe_to_install(&app), "an unfinished Pen path is also pending work");
         app.pen = None;

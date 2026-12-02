@@ -15,7 +15,7 @@
 use crate::fallback::{Coverage, MAX_FALLBACK_FACES, MAX_WIDE_SEARCHES, needs_glyph, pick_face};
 use crate::lines::{Cluster, Scripts, break_lines, place, stops};
 use crate::{Align, CaretBox, CaretLine, Fonts, Layout, MAX_CHARS, Pen, PlacedGlyph, TextError};
-use anicraft_geom::{Path, PathCmd, Vec2};
+use add_ani_geom::{Path, PathCmd, Vec2};
 use craft_text::bidi;
 use skrifa::MetadataProvider as _;
 use skrifa::raw::TableProvider as _;

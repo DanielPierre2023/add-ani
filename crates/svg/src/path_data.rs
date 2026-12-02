@@ -1,13 +1,13 @@
-//! SVG path data (the `d` attribute) as an AniCraft [`Path`].
+//! SVG path data (the `d` attribute) as an ADD Ani [`Path`].
 //!
 //! craft-svg reads the data: every command in absolute and relative form (M L H V C S Q T A Z),
 //! implicit repeats, packed numbers and arc flags, with the S/T reflections resolved and
 //! quadratic segments preserved. This module only maps its segments onto [`Path`], turning
-//! elliptical arcs into cubics with [`anicraft_geom::svg::arc_to`]. Never panics; malformed,
+//! elliptical arcs into cubics with [`add_ani_geom::svg::arc_to`]. Never panics; malformed,
 //! non-finite and oversized path data are errors.
 
-use anicraft_geom::svg::{MAX_PATH_CMDS, arc_to};
-use anicraft_geom::{Path, PathCmd, Vec2};
+use add_ani_geom::svg::{MAX_PATH_CMDS, arc_to};
+use add_ani_geom::{Path, PathCmd, Vec2};
 use craft_svg::path_data::{Point, QuadSegment, parse_path_with_quads};
 
 fn v(p: Point) -> Vec2 {
@@ -127,7 +127,7 @@ mod tests {
     fn arcs_land_on_the_ellipse() {
         for (sweep, mid_y) in [("1", -5.0), ("0", 5.0)] {
             let p = parse_path_data(&format!("M0 0 A5 5 0 0 {sweep} 10 0")).unwrap();
-            let lines = p.flatten(&anicraft_geom::Affine::IDENTITY, 0.01);
+            let lines = p.flatten(&add_ani_geom::Affine::IDENTITY, 0.01);
             let pts = &lines[0].points;
             assert!(pts.iter().all(|q| (q.distance(Vec2::new(5.0, 0.0)) - 5.0).abs() < 0.05), "on the circle");
             assert!(pts.iter().any(|q| (q.y - mid_y).abs() < 0.05), "through the right side ({sweep})");

@@ -34,10 +34,10 @@
 //! distinct image; a filtered group's layer is drawn and filtered by the GPU before the pass and
 //! copied into the paint buffer after the gradient tables, where its fill reads it.
 
-use anicraft_doc::{BlendMode, Pixels};
-use anicraft_geom::{FillRule, Vec2};
-use anicraft_render::paint::Shader;
-use anicraft_render::{Fill, NeedsFull, Scene};
+use add_ani_doc::{BlendMode, Pixels};
+use add_ani_geom::{FillRule, Vec2};
+use add_ani_render::paint::Shader;
+use add_ani_render::{Fill, NeedsFull, Scene};
 use rayon::prelude::*;
 use std::sync::Arc;
 
@@ -54,7 +54,7 @@ pub const HAIRLINE: u32 = 2;
 /// How far around a hairline segment its tiles are taken (`bin.wgsl` › `M`): a pixel centre
 /// within its reach is within `REACH` of a point of it, so the tile holding that centre holds a
 /// point within `REACH` of the segment's box; a quarter pixel more absorbs rounding.
-pub(crate) const HAIRLINE_MARGIN: f32 = anicraft_render::hairline::REACH + 0.25;
+pub(crate) const HAIRLINE_MARGIN: f32 = add_ani_render::hairline::REACH + 0.25;
 /// `vec4`s of paint data per fill.
 pub const PAINT_VEC4S: usize = 4;
 /// Gradient table entries (the oracle's LUT size).
@@ -99,11 +99,11 @@ pub const LEVEL_BEGIN: u32 = CTRL | 4;
 pub const LEVEL_END: u32 = CTRL | 5;
 
 /// Mask modes as the shader numbers them (`fine.wgsl` › `LEVEL_END`).
-pub fn mask_code(m: anicraft_doc::MaskMode) -> u32 {
+pub fn mask_code(m: add_ani_doc::MaskMode) -> u32 {
     match m {
-        anicraft_doc::MaskMode::Coverage => 0,
-        anicraft_doc::MaskMode::Alpha => 1,
-        anicraft_doc::MaskMode::Luminance => 2,
+        add_ani_doc::MaskMode::Coverage => 0,
+        add_ani_doc::MaskMode::Alpha => 1,
+        add_ani_doc::MaskMode::Luminance => 2,
     }
 }
 
@@ -463,7 +463,7 @@ fn cpu_lists(ops: &[&Fill], tables: &Tables, tiles_x: u32, tiles_y: u32) -> List
         jobs.into_par_iter().for_each(|(d, s)| d.copy_from_slice(s));
     }
     // Tens of thousands of small buffers: free them on the pool, off the frame's path.
-    anicraft_render::drop_in_background((locals, rows));
+    add_ani_render::drop_in_background((locals, rows));
 
     Lists { index, geo, entries_at: entries_at as u32, ops_at: ops_at as u32, entries: total, pieces, work }
 }
@@ -972,15 +972,15 @@ fn avg_clamp(u0: f32, u1: f32) -> f32 {
 
 /// The colour a premultiplied record holds (tests).
 #[cfg(test)]
-pub(crate) fn solid_of(b: &Binned, op: usize) -> anicraft_render::paint::Premul {
+pub(crate) fn solid_of(b: &Binned, op: usize) -> add_ani_render::paint::Premul {
     b.paints.get(PAINT_VEC4S * op).copied().unwrap_or([0.0; 4])
 }
 
 /// How `fine.wgsl` reads a gradient's spread.
-fn spread_code(s: anicraft_doc::Spread) -> f32 {
+fn spread_code(s: add_ani_doc::Spread) -> f32 {
     match s {
-        anicraft_doc::Spread::Pad => 0.0,
-        anicraft_doc::Spread::Reflect => 1.0,
-        anicraft_doc::Spread::Repeat => 2.0,
+        add_ani_doc::Spread::Pad => 0.0,
+        add_ani_doc::Spread::Reflect => 1.0,
+        add_ani_doc::Spread::Repeat => 2.0,
     }
 }

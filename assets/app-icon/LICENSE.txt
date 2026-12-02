@@ -1,12 +1,15 @@
-AniCraft app icon (anicraft.svg, anicraft-small.svg and every file derived from them in this
-directory: anicraft-1024.png, anicraft-padded-1024.png, anicraft-macos-512.png, anicraft.ico, hicolor/).
+ADD Ani app icon (add-ani.svg and every file derived from it in this directory:
+add-ani-small.svg, add-ani-1024.png, add-ani-padded-1024.png, add-ani-macos-512.png, add-ani.ico,
+the add-ani-nightly.* variants, and hicolor/).
 
-Original artwork made for this project by the project owner, drawn in ArtCraft and vectorised for
-AniCraft (no third-party material). Licensed like the rest of AniCraft, under either of
+The ADD brand mark, made by ADD Individual Solutions Ltd. Its letters are outlines of glyphs from
+Fraunces ExtraBold (Copyright 2020 The Fraunces Project Authors, github.com/undercasetype/Fraunces,
+SIL Open Font License 1.1), converted to paths; no font file is bundled. The icon is licensed like
+the rest of ADD Ani, under either of
 
   * Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
   * MIT license (https://opensource.org/licenses/MIT)
 
-at your option.
+at your option. The ADD name and mark are ADD Individual Solutions Ltd's.
 
 Regenerate the derived files with scripts/icons.sh.

@@ -1,4 +1,4 @@
-//! AniCraft engine (layer L3): the session, undo history and the command registry.
+//! ADD Ani engine (layer L3): the session, undo history and the command registry.
 //!
 //! Every user-visible action is a [`CommandSpec`]. The egui shell, the CLI, the JSON-lines
 //! control channel and future MCP server all call [`Session::execute`] with a command id and
@@ -83,22 +83,22 @@ pub mod vfs;
 pub mod video;
 mod cmds_video;
 
-use anicraft_doc::{DisplayList, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, evaluate_scene};
+use add_ani_doc::{DisplayList, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, evaluate_scene};
 #[cfg(test)]
-use anicraft_doc::evaluate_layer_elements;
-use anicraft_geom::{Affine, Rect, Vec2};
+use add_ani_doc::evaluate_layer_elements;
+use add_ani_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 use history::History;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub use anicraft_doc as doc;
-pub use anicraft_plugins as plugins;
-pub use anicraft_text as text;
-pub use anicraft_geom as geom;
-pub use anicraft_render as render;
-pub use anicraft_svg as svg;
+pub use add_ani_doc as doc;
+pub use add_ani_plugins as plugins;
+pub use add_ani_text as text;
+pub use add_ani_geom as geom;
+pub use add_ani_render as render;
+pub use add_ani_svg as svg;
 /// Whether a path is an Animate document (`.fla`, `.xfl`, or an XFL folder) that `file.open`
 /// imports.
 pub use cmds_file::{Import, import_package, is_animate};
@@ -117,7 +117,7 @@ pub enum EngineError {
     #[error("I/O: {0}")]
     Io(#[from] std::io::Error),
     #[error("render: {0}")]
-    Render(#[from] anicraft_render::RenderError),
+    Render(#[from] add_ani_render::RenderError),
     #[error("{0}")]
     NeedsConfirmation(String),
     /// A running publish was cancelled (ADR 0060).
@@ -249,12 +249,12 @@ pub use cmds_layer::LAYER_COLORS;
 const GROUP_REFUSES: &[&str] = &["timeline.", "layer.", "camera.", "bone.", "motion.", "tween.", "frames.", "sound.place", "sound.to_keyframes", "sound.lip_sync", "script.set", "script.clear"];
 
 /// Last addressable frame (0-based); about 70 minutes at 24 fps.
-pub const MAX_FRAME: u32 = anicraft_doc::MAX_FRAME;
+pub const MAX_FRAME: u32 = add_ani_doc::MAX_FRAME;
 
 /// The index of the topmost item of `dl` under `p` (stage space) that `ok` accepts (given its
 /// index). A bounding-box test rejects almost every item before any curve is flattened;
 /// masked-away parts cannot be picked.
-pub(crate) fn pick_index(dl: &DisplayList, p: Vec2, slop: f32, ok: impl Fn(usize, &anicraft_doc::DisplayItem) -> bool) -> Option<usize> {
+pub(crate) fn pick_index(dl: &DisplayList, p: Vec2, slop: f32, ok: impl Fn(usize, &add_ani_doc::DisplayItem) -> bool) -> Option<usize> {
     for (i, item) in dl.items.iter().enumerate().rev() {
         let hw = item.stroke.as_ref().map_or(0.0, |s| s.reach() * item.transform.mean_scale());
         let bounds = item.path.bounds().transformed(&item.transform).inflate(hw + slop);
@@ -279,24 +279,24 @@ pub(crate) fn pick_index(dl: &DisplayList, p: Vec2, slop: f32, ok: impl Fn(usize
 /// Drawing defaults used by the drawing commands when params omit colours.
 #[derive(Clone, Debug)]
 pub struct ToolStyle {
-    pub fill: anicraft_doc::Rgba,
+    pub fill: add_ani_doc::Rgba,
     /// The fill swatch holds a gradient or a bitmap (set in the Colour panel or picked with the
     /// Eyedropper, ADR 0034 and 0074), in stage space; `fill` is then its representative colour.
     /// `None`: the solid `fill`.
-    pub fill_paint: Option<anicraft_doc::Paint>,
+    pub fill_paint: Option<add_ani_doc::Paint>,
     /// Lock Fill (ADR 0074): a gradient or bitmap from the swatch is poured where it lies on the
     /// stage, so it runs on across shapes. Off, each shape gets it fitted to its own bounds.
     pub lock_fill: bool,
-    pub stroke: anicraft_doc::Rgba,
+    pub stroke: add_ani_doc::Rgba,
     pub stroke_width: f32,
     pub use_fill: bool,
     pub use_stroke: bool,
     /// The width profile new strokes get (ADR 0018).
-    pub stroke_profile: anicraft_doc::ProfilePreset,
+    pub stroke_profile: add_ani_doc::ProfilePreset,
     /// A picked width profile that is none of the presets (it wins over `stroke_profile`).
-    pub custom_profile: Option<anicraft_doc::WidthProfile>,
+    pub custom_profile: Option<add_ani_doc::WidthProfile>,
     /// The caps, joins and dashes new strokes get (ADR 0046).
-    pub line: anicraft_doc::StrokeStyle,
+    pub line: add_ani_doc::StrokeStyle,
     /// Object Drawing: new shapes are drawing objects. Off, they merge with the raw shapes they
     /// touch (ADR 0031). On by default, so a script's draw command makes one element; the editor
     /// starts with it off, as Animate does.
@@ -349,37 +349,37 @@ impl TransformOrigin {
 
 impl Default for ToolStyle {
     fn default() -> Self {
-        ToolStyle { fill: anicraft_doc::Rgba::hex(0x3d8bfd), fill_paint: None, lock_fill: false, stroke: anicraft_doc::Rgba::hex(0x1b2a4a), stroke_width: 2.0, use_fill: true, use_stroke: true, stroke_profile: anicraft_doc::ProfilePreset::Uniform, custom_profile: None, line: anicraft_doc::StrokeStyle::default(), object_drawing: true, snap_objects: true, transform_origin: TransformOrigin::Selection }
+        ToolStyle { fill: add_ani_doc::Rgba::hex(0x3d8bfd), fill_paint: None, lock_fill: false, stroke: add_ani_doc::Rgba::hex(0x1b2a4a), stroke_width: 2.0, use_fill: true, use_stroke: true, stroke_profile: add_ani_doc::ProfilePreset::Uniform, custom_profile: None, line: add_ani_doc::StrokeStyle::default(), object_drawing: true, snap_objects: true, transform_origin: TransformOrigin::Selection }
     }
 }
 
 impl ToolStyle {
     /// The fill swatch's paint, in stage space.
-    pub fn fill_paint(&self) -> anicraft_doc::Paint {
-        self.fill_paint.clone().unwrap_or(anicraft_doc::Paint::Solid(self.fill))
+    pub fn fill_paint(&self) -> add_ani_doc::Paint {
+        self.fill_paint.clone().unwrap_or(add_ani_doc::Paint::Solid(self.fill))
     }
     /// The fill swatch's paint for a shape whose space is `to_local` from the stage and whose
     /// outline has the local `bounds`: with Lock Fill, the stage-space paint carried into the
     /// shape; without, a gradient or bitmap fitted to the bounds (as Animate pours them).
-    pub fn fill_paint_for(&self, to_local: &anicraft_geom::Affine, bounds: &anicraft_geom::Rect) -> anicraft_doc::Paint {
+    pub fn fill_paint_for(&self, to_local: &add_ani_geom::Affine, bounds: &add_ani_geom::Rect) -> add_ani_doc::Paint {
         let paint = self.fill_paint();
-        if self.lock_fill || matches!(paint, anicraft_doc::Paint::Solid(_)) { paint.transformed(to_local) } else { paint.fitted(bounds) }
+        if self.lock_fill || matches!(paint, add_ani_doc::Paint::Solid(_)) { paint.transformed(to_local) } else { paint.fitted(bounds) }
     }
     /// Sets the fill swatch to a solid colour (dropping a picked gradient or bitmap).
-    pub fn set_fill_color(&mut self, c: anicraft_doc::Rgba) {
+    pub fn set_fill_color(&mut self, c: add_ani_doc::Rgba) {
         self.fill = c;
         self.fill_paint = None;
     }
     /// The width profile new strokes get.
-    pub fn profile(&self) -> Option<anicraft_doc::WidthProfile> {
+    pub fn profile(&self) -> Option<add_ani_doc::WidthProfile> {
         self.custom_profile.clone().or_else(|| self.stroke_profile.profile())
     }
     /// A new stroke of `color` and `width` with the current profile and line style.
-    pub fn new_stroke(&self, color: anicraft_doc::Rgba, width: f32) -> anicraft_doc::Stroke {
-        anicraft_doc::Stroke::new(color, width).with_profile(self.profile()).with_style(self.line.clone())
+    pub fn new_stroke(&self, color: add_ani_doc::Rgba, width: f32) -> add_ani_doc::Stroke {
+        add_ani_doc::Stroke::new(color, width).with_profile(self.profile()).with_style(self.line.clone())
     }
     /// Sets the profile to a preset (dropping a picked custom one).
-    pub fn set_profile(&mut self, p: anicraft_doc::ProfilePreset) {
+    pub fn set_profile(&mut self, p: add_ani_doc::ProfilePreset) {
         self.stroke_profile = p;
         self.custom_profile = None;
     }
@@ -434,7 +434,7 @@ pub struct Session {
     /// Copied frames (Copy Frames), separate from copied artwork.
     pub frame_clipboard: cmds_frames::FrameClipboard,
     /// A copied ease (Copy Ease, ADR 0081), for Paste Ease.
-    pub ease_clipboard: Option<anicraft_doc::Easing>,
+    pub ease_clipboard: Option<add_ani_doc::Easing>,
     /// A command is editing a motion tween's target (auto-key, ADR 0016).
     motion_edit: Option<cmds_motion::MotionEdit>,
     /// Layer parenting (ADR 0113): the layer spaces the running command started with, the
@@ -444,7 +444,7 @@ pub struct Session {
     pub(crate) rig_handled: Vec<LayerId>,
     /// Installed WebAssembly plug-ins (ADR 0017). They belong to the session, not the
     /// document: they survive New and Open.
-    pub plugins: anicraft_plugins::Registry,
+    pub plugins: add_ani_plugins::Registry,
     /// A name for the undo step the running command records, set by the command
     /// (`plugin.run` names its step after the plug-in).
     pub(crate) step_label: Option<String>,
@@ -462,7 +462,7 @@ pub struct Session {
     /// How a button open for editing shows its hit area over its other states (ADR 0057): the
     /// tint and opacity, or `None` for no overlay (the default; the app sets it from its theme).
     /// View state, like the playhead: never in the document or its undo history.
-    pub hit_area: Option<(anicraft_doc::Rgba, f32)>,
+    pub hit_area: Option<(add_ani_doc::Rgba, f32)>,
     /// The last picture of an open symbol in place, by its key (ADR 0045).
     picture_cache: RefCell<Option<(u64, Arc<editing::StagePicture>)>>,
     /// A publish this session runs: its Cancel and frame count, which exports check (ADR 0060).
@@ -486,7 +486,7 @@ pub struct Session {
     /// survive New and Open; the desktop app keeps them in its preferences.
     pub filter_presets: filter_library::FilterLibrary,
     /// Copied filters (Copy Filters, ADR 0091), for Paste Filters.
-    pub filter_clipboard: Option<Vec<anicraft_doc::FilterEntry>>,
+    pub filter_clipboard: Option<Vec<add_ani_doc::FilterEntry>>,
     /// The open envelope (ADR 0080): view state over the shapes it bends, like a gesture.
     pub(crate) envelope: Option<cmds_envelope::Envelope>,
     /// The commands run since the last undo step was recorded, which the next step keeps so it
@@ -512,20 +512,20 @@ pub(crate) type CutOrigin = Vec<(ElementId, ElementId)>;
 /// rather than a default (#292). A convenience of the session: it is not saved or undone.
 #[derive(Default)]
 pub(crate) struct PaintMemory {
-    pub(crate) fills: std::collections::HashMap<ElementId, anicraft_doc::Paint>,
-    pub(crate) strokes: std::collections::HashMap<ElementId, anicraft_doc::Stroke>,
+    pub(crate) fills: std::collections::HashMap<ElementId, add_ani_doc::Paint>,
+    pub(crate) strokes: std::collections::HashMap<ElementId, add_ani_doc::Stroke>,
 }
 
 impl PaintMemory {
     /// Bounded: past this many shapes it starts over.
     const MAX: usize = 10_000;
-    pub(crate) fn remember_fill(&mut self, id: ElementId, fill: anicraft_doc::Paint) {
+    pub(crate) fn remember_fill(&mut self, id: ElementId, fill: add_ani_doc::Paint) {
         if self.fills.len() >= Self::MAX {
             self.fills.clear();
         }
         self.fills.insert(id, fill);
     }
-    pub(crate) fn remember_stroke(&mut self, id: ElementId, stroke: anicraft_doc::Stroke) {
+    pub(crate) fn remember_stroke(&mut self, id: ElementId, stroke: add_ani_doc::Stroke) {
         if self.strokes.len() >= Self::MAX {
             self.strokes.clear();
         }
@@ -602,7 +602,7 @@ impl Session {
             rig_cmd: None,
             rig_edits: Vec::new(),
             rig_handled: Vec::new(),
-            plugins: anicraft_plugins::Registry::default(),
+            plugins: add_ani_plugins::Registry::default(),
             step_label: None,
             provisional: None,
             paint_memory: PaintMemory::default(),
@@ -1154,7 +1154,7 @@ impl Session {
             return dl.clone();
         }
         // An open symbol (ADR 0045) or group (ADR 0073) is edited in its own space.
-        let dl = Arc::new(if open.is_some() { anicraft_doc::evaluate_timeline(&self.doc, self.timeline(), self.frame) } else { evaluate_scene(&self.doc, self.scene, self.frame) });
+        let dl = Arc::new(if open.is_some() { add_ani_doc::evaluate_timeline(&self.doc, self.timeline(), self.frame) } else { evaluate_scene(&self.doc, self.scene, self.frame) });
         self.dl_cache.replace(Some((self.state, self.scene, self.frame, open, dl.clone())));
         dl
     }
@@ -1196,7 +1196,7 @@ impl Session {
             return self.hit_test(p, slop);
         }
         let tl = self.timeline();
-        let dl = anicraft_doc::evaluate_scene_camera(&self.doc, self.scene, self.frame);
+        let dl = add_ani_doc::evaluate_scene_camera(&self.doc, self.scene, self.frame);
         let i = pick_index(&dl, p, slop, |_, it| tl.layer(it.layer).is_some_and(|layer| !layer.locked && !tl.locked_by_folder(layer.id)))?;
         dl.items.get(i).map(|it| (it.layer, it.element))
     }
@@ -1205,7 +1205,7 @@ impl Session {
     pub fn element_bounds(&self, id: ElementId) -> Rect {
         let mut r = Rect::EMPTY;
         for item in self.display_list().items.iter().filter(|i| i.element == id) {
-            let pad = item.stroke.as_ref().map_or(0.0, anicraft_doc::Stroke::reach);
+            let pad = item.stroke.as_ref().map_or(0.0, add_ani_doc::Stroke::reach);
             r = r.union(&item.path.bounds().inflate(pad).transformed(&item.transform));
         }
         r
@@ -1326,7 +1326,7 @@ impl Session {
             .map(|l| {
                 json!({
                     "id": l.id.0, "name": l.name, "visible": l.visible, "locked": l.locked, "volume": l.volume, "muted": l.muted,
-                    "keyframes": l.keyframes.iter().map(|k| json!({"start": k.start, "duration": k.duration, "elements": k.elements.len(), "tween": k.tween.as_ref().map(|t| t.easing.label()), "motion": k.motion.as_ref().map(|m| m.tracks.iter().map(|t| t.property.key()).collect::<Vec<_>>()), "keep_area": k.motion.as_ref().map_or(k.tween.as_ref().is_some_and(|t| t.keep_area), |m| m.keep_area), "sound": k.sound.as_ref().map(|f| json!({"sound": f.sound.0, "sync": f.sync.key(), "repeat": f.repeat, "loop": f.looping, "effect": f.effect.key()})), "script": k.script.as_ref().map(anicraft_doc::FrameScript::describe)})).collect::<Vec<_>>()
+                    "keyframes": l.keyframes.iter().map(|k| json!({"start": k.start, "duration": k.duration, "elements": k.elements.len(), "tween": k.tween.as_ref().map(|t| t.easing.label()), "motion": k.motion.as_ref().map(|m| m.tracks.iter().map(|t| t.property.key()).collect::<Vec<_>>()), "keep_area": k.motion.as_ref().map_or(k.tween.as_ref().is_some_and(|t| t.keep_area), |m| m.keep_area), "sound": k.sound.as_ref().map(|f| json!({"sound": f.sound.0, "sync": f.sync.key(), "repeat": f.repeat, "loop": f.looping, "effect": f.effect.key()})), "script": k.script.as_ref().map(add_ani_doc::FrameScript::describe)})).collect::<Vec<_>>()
                 })
             })
             .collect();
@@ -1377,8 +1377,8 @@ pub(crate) enum KeyEdit {
 
 /// A colour effect as commands report it (ADR 0056): its style and that style's values, in the
 /// units `element.set_color_effect` takes (percent; Advanced offsets −255..255).
-pub fn color_effect_json(fx: &anicraft_doc::ColorEffect) -> serde_json::Value {
-    use anicraft_doc::ColorEffect;
+pub fn color_effect_json(fx: &add_ani_doc::ColorEffect) -> serde_json::Value {
+    use add_ani_doc::ColorEffect;
     let r = |v: f32, k: f32| f64::from((v * k * 100.0).round() / 100.0);
     let mut v = serde_json::json!({"style": fx.style().key()});
     match *fx {
@@ -1405,9 +1405,9 @@ pub fn element_label(doc: &Document, e: &Element) -> String {
         ElementKind::Shape(_) => "Shape".to_string(),
         ElementKind::Symbol { symbol, .. } => match doc.symbol(*symbol) {
             Some(s) => format!("{}: {}", match s.kind {
-                anicraft_doc::SymbolKind::Graphic => "Graphic",
-                anicraft_doc::SymbolKind::MovieClip => "Movie clip",
-                anicraft_doc::SymbolKind::Button => "Button",
+                add_ani_doc::SymbolKind::Graphic => "Graphic",
+                add_ani_doc::SymbolKind::MovieClip => "Movie clip",
+                add_ani_doc::SymbolKind::Button => "Button",
             }, s.name),
             None => "Graphic: missing".to_string(),
         },
@@ -1415,9 +1415,9 @@ pub fn element_label(doc: &Document, e: &Element) -> String {
         ElementKind::Group { .. } => "Group".to_string(),
         // An empty field (an input field waiting for the viewer) is named by its type.
         ElementKind::Text(t) if t.text.trim().is_empty() => match t.kind() {
-            anicraft_doc::TextKind::Static => "Static text",
-            anicraft_doc::TextKind::Dynamic => "Dynamic text",
-            anicraft_doc::TextKind::Input => "Input text",
+            add_ani_doc::TextKind::Static => "Static text",
+            add_ani_doc::TextKind::Dynamic => "Dynamic text",
+            add_ani_doc::TextKind::Input => "Input text",
         }
         .to_string(),
         ElementKind::Text(t) => {

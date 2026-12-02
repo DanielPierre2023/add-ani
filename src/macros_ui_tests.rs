@@ -4,8 +4,8 @@
 
 use crate::app::App;
 use crate::keymap;
-use anicraft_engine::Session;
-use anicraft_engine::doc::sample;
+use add_ani_engine::Session;
+use add_ani_engine::doc::sample;
 use serde_json::json;
 
 /// A test app: a screenshot path, so the saved commands live in a temporary folder.
@@ -23,7 +23,7 @@ fn picked_steps_save_as_a_command_and_its_shortcut_runs_it() {
     let ctx = egui::Context::default();
     let mut app = app(&ctx);
     // A folder of its own.
-    let dir = std::env::temp_dir().join(format!("anicraft-macros-ui-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-macros-ui-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     app.macros.test_folder = Some(dir);
     app.run("edit.select_all", json!({}));
@@ -81,7 +81,7 @@ fn picked_steps_save_as_a_command_and_its_shortcut_runs_it() {
     for _ in 0..3 {
         frame(&ctx, &mut app, vec![]);
     }
-    let cmds = anicraft_engine::commands();
+    let cmds = add_ani_engine::commands();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::menus::menu_contents(&mut app, ui, "Commands", &cmds));
     out.textures_delta.clear();
     // Reorder and rename through the same requests the buttons make.
@@ -93,10 +93,10 @@ fn picked_steps_save_as_a_command_and_its_shortcut_runs_it() {
     crate::macros_ui::run_saved(&mut app, "Quarter Turn");
     assert_eq!(app.s.undo_label(), Some("Quarter Turn"));
     // A file shared from elsewhere comes in through Add from File (the folder is filled in).
-    let shared = std::env::temp_dir().join(format!("anicraft-shared-{}.json", std::process::id()));
+    let shared = std::env::temp_dir().join(format!("add-ani-shared-{}.json", std::process::id()));
     std::fs::write(&shared, r#"[{"cmd": "modify.rotate_ccw"}]"#).unwrap();
     app.request("macro.import", json!({"path": shared.display().to_string()}));
-    assert!(app.macros.list.iter().any(|c| c.name.starts_with("anicraft-shared")));
+    assert!(app.macros.list.iter().any(|c| c.name.starts_with("add-ani-shared")));
     let _ = std::fs::remove_file(&shared);
     app.macros.manage.open = false;
     // History with steps picked, and Save As Command over it.
@@ -114,7 +114,7 @@ fn picked_steps_save_as_a_command_and_its_shortcut_runs_it() {
 fn a_step_that_cant_be_kept_is_named_in_the_dialog() {
     let ctx = egui::Context::default();
     let mut app = app(&ctx);
-    app.macros.test_folder = Some(std::env::temp_dir().join(format!("anicraft-macros-ui-refused-{}", std::process::id())));
+    app.macros.test_folder = Some(std::env::temp_dir().join(format!("add-ani-macros-ui-refused-{}", std::process::id())));
     app.run("edit.select_all", json!({}));
     app.run("edit.copy", json!({}));
     app.run("edit.paste", json!({}));

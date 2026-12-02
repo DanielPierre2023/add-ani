@@ -18,7 +18,7 @@ open a real audio device.
 
 ## Decision
 
-**A new L0 crate, `anicraft-audio`**, with no document knowledge: decoding into `Pcm` (`f32`,
+**A new L0 crate, `add-ani-audio`**, with no document knowledge: decoding into `Pcm` (`f32`,
 mono or stereo), a pure mixer over `Voice`s (a sound placed in output frames), WAV writing,
 waveform `Peaks`, and a device-independent `Player`. Decoders:
 

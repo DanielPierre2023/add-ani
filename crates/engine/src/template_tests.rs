@@ -12,7 +12,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-templates-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-templates-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -47,7 +47,7 @@ fn template_and_timeline_drop_commands_never_panic_on_hostile_params() {
     ];
     for id in ["file.templates", "file.new_from_template", "file.save_as_template", "file.delete_template", "file.drop"] {
         for p in &junk {
-            let mut s = Session::new(anicraft_doc::sample::demo());
+            let mut s = Session::new(add_ani_doc::sample::demo());
             let _ = s.execute(id, p);
             let mut confirmed = p.clone();
             if let Some(o) = confirmed.as_object_mut() {
@@ -63,11 +63,11 @@ fn every_built_in_template_opens_untitled_and_survives_a_save() {
     let dir = temp_dir("builtin");
     let list = run(&mut Session::default(), "file.templates", json!({}));
     let builtin = list["builtin"].as_array().unwrap();
-    assert_eq!(builtin.len(), anicraft_doc::templates::TEMPLATES.len());
+    assert_eq!(builtin.len(), add_ani_doc::templates::TEMPLATES.len());
     assert!(list["user"].as_array().unwrap().is_empty());
     for t in builtin {
         let id = t["id"].as_str().unwrap();
-        let mut s = Session::new(anicraft_doc::sample::demo());
+        let mut s = Session::new(add_ani_doc::sample::demo());
         s.path = Some(dir.join("was.anicraft"));
         let v = run(&mut s, "file.new_from_template", json!({"template": id}));
         assert_eq!(v["template"], t["name"]);
@@ -75,7 +75,7 @@ fn every_built_in_template_opens_untitled_and_survives_a_save() {
         assert_eq!((u64::from(s.doc.stage.width), u64::from(s.doc.stage.height)), (t["width"].as_u64().unwrap(), t["height"].as_u64().unwrap()));
         // Drawing works straight away on a drawing layer, and it saves and opens again.
         let active = s.active_layer().unwrap();
-        assert!(active.kind == anicraft_doc::LayerKind::Normal && !active.locked, "{id}: the active layer takes drawing");
+        assert!(active.kind == add_ani_doc::LayerKind::Normal && !active.locked, "{id}: the active layer takes drawing");
         run(&mut s, "draw.rect", json!({"x": 10, "y": 10, "w": 20, "h": 20}));
         let path = dir.join(format!("{id}.anicraft"));
         run(&mut s, "file.save_as", json!({"path": path.display().to_string()}));
@@ -102,7 +102,7 @@ fn every_built_in_template_opens_untitled_and_survives_a_save() {
 fn save_as_template_keeps_the_document_and_a_picture_and_opens_as_new() {
     let dir = temp_dir("user");
     let folder = dir.display().to_string();
-    let mut s = Session::new(anicraft_doc::sample::demo());
+    let mut s = Session::new(add_ani_doc::sample::demo());
     let mine = dir.join("walk.anicraft");
     run(&mut s, "file.save_as", json!({"path": mine.display().to_string()}));
     run(&mut s, "draw.rect", json!({"x": 0, "y": 0, "w": 5, "h": 5}));

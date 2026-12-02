@@ -8,7 +8,7 @@
 //! function can be swapped for the shared one without a change in behaviour.
 
 use crate::{Fonts, Pen};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use skrifa::MetadataProvider as _;
 use skrifa::raw::TableProvider as _;
 

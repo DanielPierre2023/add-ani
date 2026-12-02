@@ -59,7 +59,7 @@ pub fn eases() -> Vec<u8> {
 
 /// A scratch folder for one test.
 pub fn temp(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-shell-plugins-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("add-ani-shell-plugins-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp dir");
     d

@@ -1,4 +1,4 @@
-//! AniCraft text (layer 1): the fonts on this computer, and text laid out into vector outlines.
+//! ADD Ani text (layer 1): the fonts on this computer, and text laid out into vector outlines.
 //!
 //! `layout` shapes text with `harfrust` (a HarfBuzz port), breaks it into lines, and draws each
 //! glyph's outline with `skrifa` into one [`Path`], in pixels, with the layout box's top-left
@@ -13,7 +13,7 @@
 //! Unicode bidi algorithm, and letters a run's face lacks come from a fallback face (ADR 0130).
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use anicraft_geom::{Path, PathCmd, Vec2};
+use add_ani_geom::{Path, PathCmd, Vec2};
 use std::sync::{Arc, OnceLock};
 
 mod embed;
@@ -227,7 +227,7 @@ impl Parallel {
 /// curve. Every line is anchored on its own width at the same place on the path. Lay the text
 /// out left-aligned: the placement's alignment anchors the lines. At most [`MAX_PATH_LINES`].
 pub fn on_path(glyphs: &[PlacedGlyph], path: &Path, how: PathPlacement) -> Option<PathText> {
-    let walk = anicraft_geom::walk::CurveWalk::new(path)?;
+    let walk = add_ani_geom::walk::CurveWalk::new(path)?;
     let length = walk.length();
     if !(length.is_finite() && length > 0.0) {
         return None;
@@ -307,7 +307,7 @@ pub fn on_path(glyphs: &[PlacedGlyph], path: &Path, how: PathPlacement) -> Optio
             }
         };
         let angle = dir.y.atan2(dir.x);
-        let m = anicraft_geom::Affine::translate(p.x, p.y).mul(&anicraft_geom::Affine::rotate(angle)).mul(&anicraft_geom::Affine::translate(-g.advance * 0.5, 0.0));
+        let m = add_ani_geom::Affine::translate(p.x, p.y).mul(&add_ani_geom::Affine::rotate(angle)).mul(&add_ani_geom::Affine::translate(-g.advance * 0.5, 0.0));
         let k = match out.pieces.iter().position(|(paint, _)| *paint == g.paint) {
             Some(k) => k,
             None => {
@@ -346,7 +346,7 @@ pub fn on_path_boxed(glyphs: &[PlacedGlyph], path: &Path, how: PathPlacement) ->
     let set = on_path(glyphs, path, how)?;
     let b = set.outline.bounds().union(&path.bounds());
     let shift = if b.min.x.is_finite() && b.min.y.is_finite() { b.min } else { Vec2::ZERO };
-    let back = anicraft_geom::Affine::translate(-shift.x, -shift.y);
+    let back = add_ani_geom::Affine::translate(-shift.x, -shift.y);
     let size = |v: f32| if v.is_finite() { v.max(0.0) } else { 0.0 };
     let pieces = set.pieces.iter().map(|(k, p)| (*k, p.transformed(&back))).collect();
     Some(BoxedPathText { outline: set.outline.transformed(&back), pieces, path: path.transformed(&back), width: size(b.width()), height: size(b.height()), shift, hidden: set.hidden })
@@ -461,7 +461,7 @@ impl std::fmt::Display for TextError {
 
 impl std::error::Error for TextError {}
 
-/// The fonts AniCraft can use: the system's, those in `CRAFT_FONTS_DIR`, and faces the app
+/// The fonts ADD Ani can use: the system's, those in `CRAFT_FONTS_DIR`, and faces the app
 /// registered (its embedded interface font).
 pub struct Fonts {
     db: fontdb::Database,
@@ -862,7 +862,7 @@ mod tests {
         assert_eq!(l.glyphs.iter().map(|g| g.index).collect::<Vec<_>>(), vec![0, 1, 2, 3, 4]);
         let mut joined = Path::new();
         for g in &l.glyphs {
-            joined.cmds.extend(g.outline.transformed(&anicraft_geom::Affine::translate(g.x, g.baseline)).cmds);
+            joined.cmds.extend(g.outline.transformed(&add_ani_geom::Affine::translate(g.x, g.baseline)).cmds);
             assert_eq!(g.baseline, l.ascent);
         }
         let (a, b) = (joined.bounds(), l.outline.bounds());
@@ -910,7 +910,7 @@ mod tests {
         // A circle of radius 100 (clockwise on screen, from the right): a glyph at distance s
         // sits at angle s / r, turned a quarter more.
         let circle = Path::ellipse(0.0, 0.0, 100.0, 100.0);
-        let walk = anicraft_geom::walk::CurveWalk::new(&circle).unwrap();
+        let walk = add_ani_geom::walk::CurveWalk::new(&circle).unwrap();
         let len = walk.length();
         assert!((len - 2.0 * std::f32::consts::PI * 100.0).abs() < 0.5, "{len}");
         let t = on_path(&boxes(4), &circle, PathPlacement { offset: len - 15.0, flip: false, align: Align::Left }).unwrap();

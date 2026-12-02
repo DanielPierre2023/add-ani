@@ -9,7 +9,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Layer, LayerId, LayerKind, MAX_LAYER_HEIGHT, MaskMode};
+use add_ani_doc::{Layer, LayerId, LayerKind, MAX_LAYER_HEIGHT, MaskMode};
 use serde_json::{Value, json};
 use std::sync::Arc;
 

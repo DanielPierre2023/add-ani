@@ -122,7 +122,7 @@ fn the_check_finds_what_is_wrong() {
 
 #[test]
 fn writes_the_book_to_a_folder() {
-    let dir = std::env::temp_dir().join(format!("anicraft-guide-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-guide-test-{}", std::process::id()));
     let n = write_site(&dir).expect("writes");
     assert_eq!(n, site().len());
     assert!(dir.join("index.html").is_file() && dir.join("reference").join("commands.html").is_file());
@@ -225,7 +225,7 @@ fn the_browser_search_gives_the_same_results_as_the_cli() {
     if !out.status.success() {
         return;
     }
-    let dir = std::env::temp_dir().join(format!("anicraft-guide-js-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-guide-js-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temp dir");
     std::fs::write(dir.join("search.js"), SEARCH_JS).expect("writes");
     std::fs::write(dir.join("index.json"), search::index_json(PAGES, &search::sections(PAGES))).expect("writes");

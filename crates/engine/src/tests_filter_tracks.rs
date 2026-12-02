@@ -3,7 +3,7 @@
 //! following their filter, F6, undo and the file round trip.
 
 use super::*;
-use anicraft_doc::{ElementKind, FilterEntry, FilterParam, FilterProp, Property};
+use add_ani_doc::{ElementKind, FilterEntry, FilterParam, FilterProp, Property};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -46,7 +46,7 @@ fn track_keys(s: &mut Session, key: &str) -> Vec<(u64, f64)> {
 
 /// The green of a pixel: 1 on the white stage, less where the red box's blur reaches.
 fn green_at(s: &Session, frame: u32, x: u32, y: u32) -> f32 {
-    anicraft_render::render_frame(&s.doc, frame, 1.0).unwrap().pixel(x, y).unwrap()[1]
+    add_ani_render::render_frame(&s.doc, frame, 1.0).unwrap().pixel(x, y).unwrap()[1]
 }
 
 #[test]
@@ -142,7 +142,7 @@ fn f6_keys_the_filters_and_the_file_keeps_their_tracks() {
     // The document round-trips through JSON (the file format), tracks and all.
     let json = serde_json::to_string(&s.doc).unwrap();
     assert!(json.contains("\"filter_tracks\"") && json.contains("filter.0.hue"));
-    let back: anicraft_doc::Document = serde_json::from_str(&json).unwrap();
+    let back: add_ani_doc::Document = serde_json::from_str(&json).unwrap();
     assert!(back == s.doc);
     let m = back.timeline(0).layers[0].keyframes[0].motion.clone().unwrap();
     assert!(m.track(Property::Filter(FilterProp { slot: 0, param: FilterParam::Hue })).is_some());

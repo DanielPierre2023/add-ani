@@ -1,16 +1,16 @@
 //! Path drawing (Pen, Pencil) and point editing (Subselection).
 //!
 //! Points are addressed as `(cmd, slot)` on the shape's path in its local space: slot 0 is the
-//! anchor a command ends on, 1 and 2 its control points (`anicraft_geom::edit`). A closed
+//! anchor a command ends on, 1 and 2 its control points (`add_ani_geom::edit`). A closed
 //! subpath's start is one anchor even though the path stores it twice; commands accept either
 //! copy. Deltas and positions in params are in stage space.
 
 use crate::cmds_draw::{MAX_EXTENT, add_shape, object_param, style};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind, Shape};
-use anicraft_geom::edit::{ANCHOR, C1, C2, polyline_path, simplify};
-use anicraft_geom::{Affine, Path, PathCmd, Vec2, fit_curve};
+use add_ani_doc::{Element, ElementId, ElementKind, Shape};
+use add_ani_geom::edit::{ANCHOR, C1, C2, polyline_path, simplify};
+use add_ani_geom::{Affine, Path, PathCmd, Vec2, fit_curve};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -81,7 +81,7 @@ fn draw_path(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::Param("param 'd' is too long".into()));
     }
     // Full SVG path data: relative commands, H/V, S/T shorthands and arcs too.
-    let path = anicraft_svg::parse_path_data(d).map_err(|e| EngineError::Param(format!("param 'd': {e}")))?;
+    let path = add_ani_svg::parse_path_data(d).map_err(|e| EngineError::Param(format!("param 'd': {e}")))?;
     add_path(s, "path", path, p)
 }
 
@@ -144,9 +144,9 @@ fn edit_shape<T>(s: &mut Session, p: &Value, edit: impl FnOnce(&mut Shape, Affin
     if let ElementKind::Text(t) = &el.kind
         && let Some(on) = &t.on_path
     {
-        let mut sh = Shape { path: Arc::new(on.path.clone()), fill: None, stroke: None, fill_rule: anicraft_geom::FillRule::NonZero, merge: false, warp: None };
+        let mut sh = Shape { path: Arc::new(on.path.clone()), fill: None, stroke: None, fill_rule: add_ani_geom::FillRule::NonZero, merge: false, warp: None };
         let out = edit(&mut sh, m)?;
-        let block = anicraft_doc::TextBlock { on_path: Some(anicraft_doc::TextPath { path: Path::clone(&sh.path), ..on.clone() }), ..(**t).clone() };
+        let block = add_ani_doc::TextBlock { on_path: Some(add_ani_doc::TextPath { path: Path::clone(&sh.path), ..on.clone() }), ..(**t).clone() };
         let (block, _, shift) = crate::cmds_text::lay_out_block(&block)?;
         el.transform = m.mul(&Affine::translate(shift.x, shift.y));
         el.kind = ElementKind::Text(Arc::new(block));
@@ -206,7 +206,7 @@ fn move_points(s: &mut Session, p: &Value) -> Result<Value> {
         }
         for (cmd, slot, anchor, handle) in partners {
             if let Some(k) = path.point(cmd, slot) {
-                path.set_point(cmd, slot, anicraft_geom::raw::turned_opposite(anchor, handle + local, k));
+                path.set_point(cmd, slot, add_ani_geom::raw::turned_opposite(anchor, handle + local, k));
             }
         }
         check_path(path)?;
@@ -231,7 +231,7 @@ fn partner(path: &Path, moving: &BTreeSet<(usize, u8)>, cmd: usize, slot: u8) ->
     let (a, h, k) = (path.point(anchor, ANCHOR)?, path.point(cmd, slot)?, path.point(other.0, other.1)?);
     // A quadratic's control is both its ends' handle: turning it would bend the other end.
     let cubic = |c: usize| matches!(path.cmds.get(c), Some(PathCmd::CubicTo(..)));
-    (cubic(other.0) && anicraft_geom::raw::smooth_at(a, h, k)).then_some((other.0, other.1, a, h))
+    (cubic(other.0) && add_ani_geom::raw::smooth_at(a, h, k)).then_some((other.0, other.1, a, h))
 }
 
 fn add_point(s: &mut Session, p: &Value) -> Result<Value> {
@@ -318,7 +318,7 @@ fn extend(s: &mut Session, p: &Value) -> Result<Value> {
     if d.len() > 4_000_000 {
         return Err(EngineError::Param("param 'd' is too long".into()));
     }
-    let piece = anicraft_svg::parse_path_data(d).map_err(|e| EngineError::Param(format!("param 'd': {e}")))?;
+    let piece = add_ani_svg::parse_path_data(d).map_err(|e| EngineError::Param(format!("param 'd': {e}")))?;
     let at_start = match opt_str(p, "end")?.unwrap_or("end") {
         "end" => false,
         "start" => true,

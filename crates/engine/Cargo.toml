@@ -1,6 +1,6 @@
 [package]
-name = "anicraft-engine"
-description = "AniCraft L3: session, undo history, command registry and the .anicraft file format"
+name = "add-ani-engine"
+description = "ADD Ani L3: session, undo history, command registry and the .anicraft file format"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,15 +8,15 @@ publish.workspace = true
 repository.workspace = true
 
 [dependencies]
-anicraft-geom.workspace = true
-anicraft-doc.workspace = true
-anicraft-render.workspace = true
-anicraft-xfl.workspace = true
+add-ani-geom.workspace = true
+add-ani-doc.workspace = true
+add-ani-render.workspace = true
+add-ani-xfl.workspace = true
 # The Flash 8–CS4 era compound binary `.fla` (ADR 0120).
-anicraft-fla.workspace = true
-anicraft-svg.workspace = true
-anicraft-text.workspace = true
-anicraft-plugins.workspace = true
+add-ani-fla.workspace = true
+add-ani-svg.workspace = true
+add-ani-text.workspace = true
+add-ani-plugins.workspace = true
 craft-anicraft-format.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -32,7 +32,7 @@ regex.workspace = true
 craft-csv.workspace = true
 
 [dev-dependencies]
-anicraft-xml.workspace = true
+add-ani-xml.workspace = true
 # Packs the XFL corpus into .fla archives in tests (ADR 0054; already in the tree through xfl).
 miniz_oxide = "0.8"
 # Plug-in test fixtures written in WebAssembly text (Apache-2.0 WITH LLVM-exception).

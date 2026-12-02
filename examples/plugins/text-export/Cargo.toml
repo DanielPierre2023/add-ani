@@ -1,6 +1,6 @@
 [package]
-name = "anicraft-plugin-text-export"
-description = "Sample AniCraft exporter plug-in: the movie as readable text, one block per frame"
+name = "add-ani-plugin-text-export"
+description = "Sample ADD Ani exporter plug-in: the movie as readable text, one block per frame"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,5 +11,5 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-anicraft-plugin-sdk.workspace = true
+add-ani-plugin-sdk.workspace = true
 serde_json.workspace = true

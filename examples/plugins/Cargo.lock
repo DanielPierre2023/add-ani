@@ -3,41 +3,41 @@
 version = 4
 
 [[package]]
-name = "anicraft-plugin-jitter"
+name = "add-ani-plugin-jitter"
 version = "1.0.0"
 dependencies = [
- "anicraft-plugin-sdk",
+ "add-ani-plugin-sdk",
  "serde_json",
 ]
 
 [[package]]
-name = "anicraft-plugin-sdk"
+name = "add-ani-plugin-sdk"
 version = "1.0.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
-name = "anicraft-plugin-star-field"
+name = "add-ani-plugin-star-field"
 version = "1.0.0"
 dependencies = [
- "anicraft-plugin-sdk",
+ "add-ani-plugin-sdk",
  "serde_json",
 ]
 
 [[package]]
-name = "anicraft-plugin-stepped-ease"
+name = "add-ani-plugin-stepped-ease"
 version = "1.0.0"
 dependencies = [
- "anicraft-plugin-sdk",
+ "add-ani-plugin-sdk",
  "serde_json",
 ]
 
 [[package]]
-name = "anicraft-plugin-text-export"
+name = "add-ani-plugin-text-export"
 version = "1.0.0"
 dependencies = [
- "anicraft-plugin-sdk",
+ "add-ani-plugin-sdk",
  "serde_json",
 ]
 

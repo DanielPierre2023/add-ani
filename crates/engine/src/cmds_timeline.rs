@@ -2,7 +2,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::{ElementId, Keyframe, Layer, LayerId, LayerKind, Tween, TweenKind, evaluate_layer_elements};
+use add_ani_doc::{ElementId, Keyframe, Layer, LayerId, LayerKind, Tween, TweenKind, evaluate_layer_elements};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -123,7 +123,7 @@ fn add_motion_guide(s: &mut Session, p: &Value) -> Result<Value> {
     let mut guide = Layer::new(gid, name);
     guide.kind = LayerKind::Guide;
     guide.parent = folder;
-    guide.color = anicraft_doc::Rgba::hex(0x9e9e9e);
+    guide.color = add_ani_doc::Rgba::hex(0x9e9e9e);
     if let Some(k) = guide.keyframe_mut(0) {
         k.duration = s.frame_count().max(1);
     }
@@ -440,14 +440,14 @@ pub(crate) fn insert_keyframe_at(layer: &mut Layer, frame: u32, copy: bool) -> R
                 k.elements.clear();
                 k.tween = None;
                 k.motion = None;
-                k.pose = anicraft_doc::Pose::default();
+                k.pose = add_ani_doc::Pose::default();
             }
         }
         return Ok(());
     }
     let elements = if copy { evaluate_layer_elements(layer, frame).map(|(_, e)| e.into_owned()) } else { None };
     // On an armature layer a copy keeps the pose the frame shows (tweened between keys).
-    let pose = if copy { anicraft_doc::armature::pose_at(layer, frame) } else { None };
+    let pose = if copy { add_ani_doc::armature::pose_at(layer, frame) } else { None };
     // Past the end of a motion tween, a copy starts from how its object looks at the end.
     let last_state = match layer.keyframes.iter().rposition(|k| k.start < frame) {
         Some(i) if copy && layer.keyframe_index_at(frame).is_none() => {
@@ -463,7 +463,7 @@ pub(crate) fn insert_keyframe_at(layer: &mut Layer, frame: u32, copy: bool) -> R
             // A motion tween split in two keeps moving the same way in both halves.
             let motion = if copy {
                 k.motion.as_ref().map(|m| {
-                    let base = m.target_index(&k.elements).and_then(|t| k.elements.get(t)).map_or(anicraft_doc::Props([0.0; anicraft_doc::PROPERTIES]), |e| anicraft_doc::Props::of(e));
+                    let base = m.target_index(&k.elements).and_then(|t| k.elements.get(t)).map_or(add_ani_doc::Props([0.0; add_ani_doc::PROPERTIES]), |e| add_ani_doc::Props::of(e));
                     m.split_at(&base, frame - k.start)
                 })
             } else {
@@ -887,7 +887,7 @@ pub(crate) fn layer_targets(s: &Session, p: &Value) -> Result<Vec<LayerId>> {
 
 /// Of `ids`, the layers that move on their own: one inside a folder, mask or guide that is also
 /// in `ids` goes with it. Top to bottom.
-fn block_heads(tl: &anicraft_doc::Timeline, ids: &[LayerId]) -> Vec<LayerId> {
+fn block_heads(tl: &add_ani_doc::Timeline, ids: &[LayerId]) -> Vec<LayerId> {
     let mut heads = Vec::new();
     // Rows above this one are inside a block already taken.
     let mut covered = 0;
@@ -901,10 +901,10 @@ fn block_heads(tl: &anicraft_doc::Timeline, ids: &[LayerId]) -> Vec<LayerId> {
 }
 
 /// The colour the `n`th layer gets (its outline and timeline bar).
-pub(crate) fn layer_color(n: usize) -> anicraft_doc::Rgba {
+pub(crate) fn layer_color(n: usize) -> add_ani_doc::Rgba {
     // The first seven of the layer colours, in turn.
     const TURN: usize = 7;
-    anicraft_doc::Rgba::hex(crate::LAYER_COLORS.get(n % TURN).copied().unwrap_or(0x4fa3ff))
+    add_ani_doc::Rgba::hex(crate::LAYER_COLORS.get(n % TURN).copied().unwrap_or(0x4fa3ff))
 }
 
 fn add_layer(s: &mut Session, p: &Value, kind: LayerKind) -> Result<Value> {
@@ -1129,8 +1129,8 @@ fn move_layer_to(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Moves the layers `heads` (top to bottom, none inside another), each with everything it
 /// holds, to `to`: they land together, in the order they had (#512).
-fn move_blocks(tl: &mut anicraft_doc::Timeline, heads: &[LayerId], to: Landing) -> Result<Value> {
-    let pos = |tl: &anicraft_doc::Timeline, l: LayerId| tl.layers.iter().position(|x| x.id == l).ok_or_else(|| EngineError::State(format!("no layer with id {}", l.0)));
+fn move_blocks(tl: &mut add_ani_doc::Timeline, heads: &[LayerId], to: Landing) -> Result<Value> {
+    let pos = |tl: &add_ani_doc::Timeline, l: LayerId| tl.layers.iter().position(|x| x.id == l).ok_or_else(|| EngineError::State(format!("no layer with id {}", l.0)));
     let mut blocks = Vec::with_capacity(heads.len());
     for id in heads {
         let i = pos(tl, *id)?;
@@ -1181,8 +1181,8 @@ fn move_blocks(tl: &mut anicraft_doc::Timeline, heads: &[LayerId], to: Landing) 
         // Folders nest so deep and no deeper: refuse rather than flatten what was dragged.
         let head = tl.depth(b.start);
         let deepest = b.clone().map(|j| tl.depth(j).saturating_sub(head)).max().unwrap_or(0);
-        if new_head + deepest >= anicraft_doc::MAX_LAYER_DEPTH {
-            return Err(EngineError::State(format!("Folders nest at most {} deep", anicraft_doc::MAX_LAYER_DEPTH)));
+        if new_head + deepest >= add_ani_doc::MAX_LAYER_DEPTH {
+            return Err(EngineError::State(format!("Folders nest at most {} deep", add_ani_doc::MAX_LAYER_DEPTH)));
         }
     }
     // The slot counted among the rows that stay (a slot inside the moved rows is where they

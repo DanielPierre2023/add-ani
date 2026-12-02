@@ -33,7 +33,7 @@
 //! pins and bends the rest outline, so a tween never accumulates drift.
 
 use crate::Shape;
-use anicraft_geom::{Path, PathCmd, Vec2};
+use add_ani_geom::{Path, PathCmd, Vec2};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 

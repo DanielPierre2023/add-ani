@@ -1,4 +1,4 @@
-//! XFL shape edges → AniCraft paths.
+//! XFL shape edges → ADD Ani paths.
 //!
 //! A `DOMShape` stores its outline as `<Edge>` elements. Each carries an `edges` string of
 //! drawing commands in twips (1/20 px): `!x y` moves, `|x y` or `/x y` draws a line, `[cx cy x y`
@@ -14,7 +14,7 @@
 //! reversed, then chained end to start into closed loops. Strokes are the stroked edges in
 //! drawing order. Written from the public description of the format; no Animate code involved.
 
-use anicraft_geom::{Path, Vec2};
+use add_ani_geom::{Path, Vec2};
 use std::collections::HashMap;
 
 /// One segment in pixels: a line (`ctrl` = None) or a quadratic curve.
@@ -49,7 +49,7 @@ pub struct Parsed {
 }
 
 /// Decodes an `edges` attribute through craft-libs, run by run, and maps its neutral geometry to
-/// AniCraft. The shared reader stops at the first command it doesn't know; a run starts at a
+/// ADD Ani. The shared reader stops at the first command it doesn't know; a run starts at a
 /// move and depends on nothing before it, so each is handed over on its own and only a damaged
 /// run loses its end.
 pub fn parse_runs(s: &str) -> Parsed {
@@ -207,11 +207,11 @@ mod tests {
         let e = |l, r, d: &str| Edge { fill_left: l, fill_right: r, stroke: 1, segs: parse(d) };
         let edges = vec![e(0, 1, "!0 0|200 0|200 200"), e(1, 0, "!0 0|0 200|200 200")];
         let p = fill_path(&edges, 1);
-        let lines = p.flatten(&anicraft_geom::Affine::IDENTITY, 0.1);
+        let lines = p.flatten(&add_ani_geom::Affine::IDENTITY, 0.1);
         assert_eq!(lines.len(), 1, "one closed loop");
         assert!(lines[0].closed);
-        assert!(p.contains(Vec2::new(5.0, 5.0), &anicraft_geom::Affine::IDENTITY, anicraft_geom::FillRule::EvenOdd));
-        assert!(!p.contains(Vec2::new(15.0, 5.0), &anicraft_geom::Affine::IDENTITY, anicraft_geom::FillRule::EvenOdd));
+        assert!(p.contains(Vec2::new(5.0, 5.0), &add_ani_geom::Affine::IDENTITY, add_ani_geom::FillRule::EvenOdd));
+        assert!(!p.contains(Vec2::new(15.0, 5.0), &add_ani_geom::Affine::IDENTITY, add_ani_geom::FillRule::EvenOdd));
         let st = stroke_path(&edges, 1);
         assert_eq!(st.anchors().len(), 6, "two runs of two segments each, plus their starts");
         assert!(fill_path(&edges, 7).is_empty());

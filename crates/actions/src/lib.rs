@@ -6,7 +6,7 @@
 //! few instance properties. Every front end speaks it: frame actions edited in the Actions
 //! panel, WebAssembly frame scripts (which emit actions through the plug-in ABI) and, later, the
 //! ActionScript subset ([`as3`], ADR 0013 tier 2) and the HTML canvas exporter. The player in
-//! `anicraft-doc` runs it. Scripts kept as written ([`SourceScript`], ADR 0013 tier 1) sit beside
+//! `add-ani-doc` runs it. Scripts kept as written ([`SourceScript`], ADR 0013 tier 1) sit beside
 //! the actions in [`FrameScript`]; those in the ActionScript 3.0 subset compile to actions once
 //! and run.
 //!
@@ -554,7 +554,7 @@ impl Language {
 }
 
 /// A script kept verbatim with the document (ADR 0013 tier 1): its text exactly as written,
-/// and its language. AniCraft shows and edits it, and runs it when it is in the ActionScript 3.0
+/// and its language. ADD Ani shows and edits it, and runs it when it is in the ActionScript 3.0
 /// subset ([`SourceScript::compiled`], tier 2).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SourceScript {
@@ -607,8 +607,8 @@ impl SourceScript {
     pub fn compiled(&self) -> &CompileResult {
         self.compiled.0.get_or_init(|| match self.language {
             Language::ActionScript3 => as3::compile(&self.text),
-            Language::ActionScript1or2 => Err(vec![as3::Problem::whole("ActionScript 1.0 and 2.0 don't run; AniCraft runs a subset of ActionScript 3.0")]),
-            Language::Other => Err(vec![as3::Problem::whole("scripts in other languages don't run; AniCraft runs a subset of ActionScript 3.0")]),
+            Language::ActionScript1or2 => Err(vec![as3::Problem::whole("ActionScript 1.0 and 2.0 don't run; ADD Ani runs a subset of ActionScript 3.0")]),
+            Language::Other => Err(vec![as3::Problem::whole("scripts in other languages don't run; ADD Ani runs a subset of ActionScript 3.0")]),
         })
     }
 

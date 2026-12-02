@@ -1,7 +1,7 @@
 //! A long Brush stroke keeps the window answering (issue #519, P-003).
 
 use crate::app::{App, Tool};
-use anicraft_engine::geom::Vec2;
+use add_ani_engine::geom::Vec2;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, vec2};
 use serde_json::json;
 use std::time::Instant;
@@ -16,9 +16,9 @@ struct Rig {
 }
 
 impl Rig {
-    fn new(doc: anicraft_engine::doc::Document) -> Rig {
+    fn new(doc: add_ani_engine::doc::Document) -> Rig {
         let ctx = egui::Context::default();
-        let app = App::with_context(&ctx, anicraft_engine::Session::new(doc), Some(std::path::PathBuf::from("unused.png")));
+        let app = App::with_context(&ctx, add_ani_engine::Session::new(doc), Some(std::path::PathBuf::from("unused.png")));
         let mut rig = Rig { ctx, app, t: 0.0, worst: (0.0, String::new()), log: false };
         for _ in 0..3 {
             rig.frame("start", Vec::new());
@@ -78,7 +78,7 @@ impl Rig {
 
     /// A stage point on the ink, and one in a gap inside the drawing's bounds.
     fn ink_and_gap(&self) -> (Vec2, Vec2) {
-        let b = self.app.s.display_list().items.iter().fold(anicraft_engine::geom::Rect::EMPTY, |r, i| r.union(&i.path.bounds().transformed(&i.transform)));
+        let b = self.app.s.display_list().items.iter().fold(add_ani_engine::geom::Rect::EMPTY, |r, i| r.union(&i.path.bounds().transformed(&i.transform)));
         let grid = |hit: bool| {
             (0..4000)
                 .map(|i| Vec2::new((i * 37 % 1280) as f32, (i * 53 % 720) as f32))
@@ -125,7 +125,7 @@ impl Rig {
 }
 
 fn blank() -> Rig {
-    let mut rig = Rig::new(anicraft_engine::doc::Document::default());
+    let mut rig = Rig::new(add_ani_engine::doc::Document::default());
     rig.app.s.style.object_drawing = true;
     rig
 }
@@ -193,13 +193,13 @@ fn edits_wait_for_the_strokes_drawn_before_them() {
 }
 
 /// The reporter's steps and every tool's gesture on the reporter's file
-/// (`ANICRAFT_STROKE_FILE`), each from a fresh window: the worst frame of each.
+/// (`ADD_ANI_STROKE_FILE`), each from a fresh window: the worst frame of each.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn long_stroke_frame_cost() {
-    let Ok(file) = std::env::var("ANICRAFT_STROKE_FILE") else { return };
-    let doc = anicraft_engine::format::load(std::path::Path::new(&file)).expect("the file loads");
-    let log = std::env::var("ANICRAFT_STROKE_LOG").is_ok();
+    let Ok(file) = std::env::var("ADD_ANI_STROKE_FILE") else { return };
+    let doc = add_ani_engine::format::load(std::path::Path::new(&file)).expect("the file loads");
+    let log = std::env::var("ADD_ANI_STROKE_LOG").is_ok();
     type Scenario = (&'static str, fn(&mut Rig, Vec2, Vec2));
     let scenarios: [Scenario; 12] = [
         ("move, then click a gap", |r, ink, gap| {

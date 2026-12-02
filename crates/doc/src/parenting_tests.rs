@@ -1,7 +1,7 @@
 //! Layer parenting (ADR 0113): evaluation, chains, repair and the file format.
 
 use crate::*;
-use anicraft_geom::{Affine, Decomposed, Path, Vec2};
+use add_ani_geom::{Affine, Decomposed, Path, Vec2};
 use std::sync::Arc;
 
 fn pose(tx: f32, ty: f32, deg: f32) -> Affine {

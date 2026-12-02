@@ -1,4 +1,4 @@
-//! A legacy document into the AniCraft model: scenes, layers, keyframes and their artwork,
+//! A legacy document into the ADD Ani model: scenes, layers, keyframes and their artwork,
 //! symbol instances, tweens and the library (ADR 0120).
 //!
 //! Observed format (Flash 8–CS4 era; see ADR 0120 and the corpus notes): the `Contents`
@@ -8,7 +8,7 @@
 //! timeline as an object graph ([`crate::archive`]): layers (stored bottom-first), their
 //! keyframes, each keyframe's raw artwork and objects (symbol instances, drawing objects,
 //! groups, texts, bitmaps). `Contents` also lists the library's folders, bitmaps and sounds
-//! ([`crate::library`]); their data streams decode through `anicraft_flamedia`. The mapping
+//! ([`crate::library`]); their data streams decode through `add_ani_flamedia`. The mapping
 //! mirrors the XFL importer's, so a legacy file and its Animate twin open with the same
 //! structure: folder layers hold no frames, raw shapes merge (ADR 0042), comments are reported,
 //! classic and shape tweens with their eases and hints, frame sounds with their sync, repeats
@@ -24,14 +24,14 @@ use crate::library::{self, ItemId, MediaKind};
 use crate::shape;
 use crate::report::{ImportError, Report};
 use crate::text::Faces;
-use anicraft_doc::ColorTransform;
-use anicraft_doc::{
+use add_ani_doc::ColorTransform;
+use add_ani_doc::{
     Bitmap, BitmapId, BlendMode, ColorEffect, CustomEase, Document, EaseGroup, Easing, Element, ElementId, ElementKind, EnvelopePoint, FrameScript, FrameSound, Keyframe,
     Language, Layer, LayerId, LayerKind, LibraryEntry, LibraryItem as DocItem, LoopMode, Paint, Rgba, Scene, Shape, ShapeHint, Sound, SoundEffect, SoundId, SoundSync, SourceScript,
     Stage, Symbol, SymbolId, SymbolKind, Timeline, Tween, TweenKind,
 };
-use anicraft_geom::{FillRule, Path, Vec2};
-use anicraft_text::Fonts;
+use add_ani_geom::{FillRule, Path, Vec2};
+use add_ani_text::Fonts;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -123,7 +123,7 @@ struct Ctx<'a> {
     edges_left: &'a mut usize,
 }
 
-/// Imports a legacy `.fla` into the AniCraft model.
+/// Imports a legacy `.fla` into the ADD Ani model.
 pub fn import(data: &[u8]) -> Result<(Document, Report), ImportError> {
     import_within(data, MAX_CONVERTED, MAX_EDGES_BUILT)
 }
@@ -265,7 +265,7 @@ fn place_in_folder(doc: &mut Document, folders: &HashMap<ItemId, String>, parent
 }
 
 /// The library's bitmaps and sounds (`Contents`' media items), their data decoded from their
-/// streams the way the XFL importer decodes the same payloads in `bin/` (`anicraft_flamedia`):
+/// streams the way the XFL importer decodes the same payloads in `bin/` (`add_ani_flamedia`):
 /// a bitmap in Animate's own lossless layout, or a PNG or JPEG; a sound as raw 16-bit PCM of
 /// its item's format and sample count (it comes across as a WAV), or a WAV, Ogg Vorbis or MP3
 /// file. What doesn't decode is reported by name, with why.
@@ -297,25 +297,25 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                 continue;
             }
         };
-        let kind = item.kind.unwrap_or(if anicraft_flamedia::is_bitmap(&bytes) { MediaKind::Bitmap } else { MediaKind::Sound });
+        let kind = item.kind.unwrap_or(if add_ani_flamedia::is_bitmap(&bytes) { MediaKind::Bitmap } else { MediaKind::Sound });
         match kind {
             MediaKind::Bitmap => {
                 // Refused by its header, before its pixels are decoded, once the document's
                 // bitmaps are past their pixel budget (a file image is charged once decoded).
-                let over = match anicraft_flamedia::bitmap_header(&bytes) {
-                    Ok(h) if anicraft_flamedia::is_bitmap(&bytes) => u64::from(h.width) * u64::from(h.height) > pixels_left,
+                let over = match add_ani_flamedia::bitmap_header(&bytes) {
+                    Ok(h) if add_ani_flamedia::is_bitmap(&bytes) => u64::from(h.width) * u64::from(h.height) > pixels_left,
                     _ => pixels_left == 0,
                 };
                 if over {
                     report.skip_named("bitmaps past the import's pixel budget (left out)", shown);
                     continue;
                 }
-                let decoded = if anicraft_flamedia::is_bitmap(&bytes) {
-                    anicraft_flamedia::decode_bitmap(&bytes).map_err(|e| e.to_string()).and_then(|px| {
-                        Bitmap::from_rgba(BitmapId(0), item.name.clone(), px.width, px.height, px.rgba).ok_or_else(|| anicraft_flamedia::DatError::BadSize.to_string())
+                let decoded = if add_ani_flamedia::is_bitmap(&bytes) {
+                    add_ani_flamedia::decode_bitmap(&bytes).map_err(|e| e.to_string()).and_then(|px| {
+                        Bitmap::from_rgba(BitmapId(0), item.name.clone(), px.width, px.height, px.rgba).ok_or_else(|| add_ani_flamedia::DatError::BadSize.to_string())
                     })
                 } else {
-                    Bitmap::from_image(BitmapId(0), item.name.clone(), bytes).map_err(|_| "not a format AniCraft reads".to_string())
+                    Bitmap::from_image(BitmapId(0), item.name.clone(), bytes).map_err(|_| "not a format ADD Ani reads".to_string())
                 };
                 match decoded {
                     Ok(mut b) => {
@@ -327,7 +327,7 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                         doc.bitmaps.push(Arc::new(b));
                         report.keep("bitmaps");
                     }
-                    Err(why) => report.skip_named("bitmaps in Animate's own format AniCraft can't decode", format!("{shown}: {why}")),
+                    Err(why) => report.skip_named("bitmaps in Animate's own format ADD Ani can't decode", format!("{shown}: {why}")),
                 }
             }
             MediaKind::Sound => {
@@ -336,13 +336,13 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                 let mut raw_why = None;
                 let mut sound = None;
                 if let Some((format, count)) = item.sound {
-                    match anicraft_flamedia::SoundFormat::from_legacy(format).and_then(|f| anicraft_flamedia::decode_sound(&bytes, f, Some(u64::from(count)))) {
+                    match add_ani_flamedia::SoundFormat::from_legacy(format).and_then(|f| add_ani_flamedia::decode_sound(&bytes, f, Some(u64::from(count)))) {
                         Ok(pcm) => match pcm.to_wav().map(|wav| Sound::from_data(SoundId(0), item.name.clone(), wav)) {
                             Some(Ok(s)) => sound = Some(s),
                             Some(Err(e)) => raw_why = Some(e.to_string()),
-                            None => raw_why = Some(anicraft_flamedia::DatError::TooLong.to_string()),
+                            None => raw_why = Some(add_ani_flamedia::DatError::TooLong.to_string()),
                         },
-                        Err(anicraft_flamedia::DatError::LengthMismatch { .. }) => {}
+                        Err(add_ani_flamedia::DatError::LengthMismatch { .. }) => {}
                         Err(e) => raw_why = Some(e.to_string()),
                     }
                 }
@@ -358,7 +358,7 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                         doc.sounds.push(Arc::new(s));
                         report.keep("sounds");
                     }
-                    Err(why) => report.skip_named("sounds in formats AniCraft can't decode", format!("{shown}: {why}")),
+                    Err(why) => report.skip_named("sounds in formats ADD Ani can't decode", format!("{shown}: {why}")),
                 }
             }
         }
@@ -555,20 +555,20 @@ fn frame_sound(frame: &archive::FrameRec, ctx: &mut Ctx) -> Option<FrameSound> {
             SoundSync::Event
         }
     };
-    fs.repeat = u32::from(frame.loops).clamp(1, anicraft_doc::sound::MAX_REPEAT);
+    fs.repeat = u32::from(frame.loops).clamp(1, add_ani_doc::sound::MAX_REPEAT);
     let points: Vec<EnvelopePoint> = frame
         .envelope
         .iter()
-        .take(anicraft_doc::sound::MAX_ENVELOPE_POINTS)
+        .take(add_ani_doc::sound::MAX_ENVELOPE_POINTS)
         .map(|&(mark, left, right)| EnvelopePoint::new(f64::from(mark) / 44_100.0, f32::from(left) / 32_768.0, f32::from(right) / 32_768.0))
         .collect();
     // The format has no effect byte: an envelope plays as its points (as the XFL importer
     // reads an envelope without a preset name).
-    if frame.envelope.len() > anicraft_doc::sound::MAX_ENVELOPE_POINTS {
+    if frame.envelope.len() > add_ani_doc::sound::MAX_ENVELOPE_POINTS {
         ctx.report.skip("sound envelope points past the most a sound holds (left out)");
     }
     if !points.is_empty() {
-        fs.effect = SoundEffect::Custom(anicraft_doc::sound::clean_points(&points));
+        fs.effect = SoundEffect::Custom(add_ani_doc::sound::clean_points(&points));
     }
     if frame.in_point != 0 || frame.out_point != archive::NO_OUT_POINT {
         ctx.report.skip("sound in and out points (played whole)");
@@ -581,7 +581,7 @@ fn frame_sound(frame: &archive::FrameRec, ctx: &mut Ctx) -> Option<FrameSound> {
 /// pixels of one, as the XFL importer pairs them.
 fn pair_hints(layer: &mut Layer, raw: &HashMap<u32, Vec<archive::HintRec>>, report: &mut Report) {
     const SNAP: f32 = 2.0;
-    let snap = |els: &[Arc<Element>], p: Vec2| match anicraft_doc::nearest_outline(els, p) {
+    let snap = |els: &[Arc<Element>], p: Vec2| match add_ani_doc::nearest_outline(els, p) {
         Some((_, q, d)) if d <= SNAP => q,
         _ => p,
     };
@@ -592,10 +592,10 @@ fn pair_hints(layer: &mut Layer, raw: &HashMap<u32, Vec<archive::HintRec>>, repo
         if !layer.is_shape_tween(i) {
             continue;
         }
-        if list.len() > anicraft_doc::MAX_SHAPE_HINTS {
+        if list.len() > add_ani_doc::MAX_SHAPE_HINTS {
             report.skip("shape hints past z");
         }
-        let hints: Vec<ShapeHint> = list.iter().take(anicraft_doc::MAX_SHAPE_HINTS).map(|&(a, b)| ShapeHint { start: snap(&k.elements, px(a)), end: snap(&next.elements, px(b)) }).collect();
+        let hints: Vec<ShapeHint> = list.iter().take(add_ani_doc::MAX_SHAPE_HINTS).map(|&(a, b)| ShapeHint { start: snap(&k.elements, px(a)), end: snap(&next.elements, px(b)) }).collect();
         if let Some(k) = layer.keyframes.get_mut(i) {
             Arc::make_mut(k).hints = hints;
         }
@@ -632,7 +632,7 @@ fn curve(anchors: &[[f64; 6]], report: &mut Report) -> Option<Easing> {
             pts.push(p(a[4], a[5]));
         }
     }
-    if pts.iter().any(|p| !p.is_finite()) || pts.len() / 3 + 1 > anicraft_doc::MAX_EASE_POINTS {
+    if pts.iter().any(|p| !p.is_finite()) || pts.len() / 3 + 1 > add_ani_doc::MAX_EASE_POINTS {
         report.skip("custom ease curves with a broken point list (drawn with the simple ease)");
         return None;
     }
@@ -646,7 +646,7 @@ fn curve(anchors: &[[f64; 6]], report: &mut Report) -> Option<Easing> {
     })
 }
 
-/// The AniCraft elements for one decoded object, pushed bottom-first. `groups` are the groups
+/// The ADD Ani elements for one decoded object, pushed bottom-first. `groups` are the groups
 /// being converted around it, outermost first.
 fn element(graph: &Graph, n: usize, ctx: &mut Ctx, out: &mut Vec<Arc<Element>>, groups: &mut Vec<usize>) {
     if !spend(ctx) {
@@ -677,7 +677,7 @@ fn element(graph: &Graph, n: usize, ctx: &mut Ctx, out: &mut Vec<Arc<Element>>, 
                 ctx.report.skip("instances of missing bitmaps");
                 return;
             };
-            let shape = Shape { path: Arc::new(Path::rect(0.0, 0.0, w, h)), fill: Some(Paint::Bitmap { bitmap, repeat: false, matrix: anicraft_geom::Affine::IDENTITY }), stroke: None, fill_rule: FillRule::NonZero, merge: false, warp: None };
+            let shape = Shape { path: Arc::new(Path::rect(0.0, 0.0, w, h)), fill: Some(Paint::Bitmap { bitmap, repeat: false, matrix: add_ani_geom::Affine::IDENTITY }), stroke: None, fill_rule: FillRule::NonZero, merge: false, warp: None };
             out.push(Arc::new(Element { id: ElementId(ctx.doc.alloc_id()), name: String::new(), transform: b.matrix, color: ColorEffect::default(), kind: ElementKind::Shape(shape) }));
             ctx.report.keep("bitmap instances");
         }
@@ -712,7 +712,7 @@ fn element(graph: &Graph, n: usize, ctx: &mut Ctx, out: &mut Vec<Arc<Element>>, 
             if !members.is_empty() {
                 let layer = LayerId(ctx.doc.alloc_id());
                 let id = ElementId(ctx.doc.alloc_id());
-                out.push(Arc::new(Element { id, name: String::new(), transform: anicraft_geom::Affine::IDENTITY, color: ColorEffect::default(), kind: ElementKind::group(layer, members) }));
+                out.push(Arc::new(Element { id, name: String::new(), transform: add_ani_geom::Affine::IDENTITY, color: ColorEffect::default(), kind: ElementKind::group(layer, members) }));
             }
         }
         Some(Node::Skipped(class)) => {
@@ -756,7 +756,7 @@ fn spend_n(ctx: &mut Ctx, n: usize) -> bool {
     true
 }
 
-/// A shape record's AniCraft shapes (one per fill, then per stroke), carried by its matrix.
+/// A shape record's ADD Ani shapes (one per fill, then per stroke), carried by its matrix.
 /// Each shape is charged against the same allowance as the objects: one record may hold
 /// thousands of fills and strokes and be placed on many keyframes.
 fn push_shapes(record: &shape::ShapeRecord, merge: bool, ctx: &mut Ctx, out: &mut Vec<Arc<Element>>) {
@@ -839,7 +839,7 @@ fn instance(inst: &archive::InstanceRec, ctx: &mut Ctx) -> Option<Element> {
     };
     let name = inst.name.trim();
     if !name.is_empty() {
-        if anicraft_doc::actions::valid_instance_name(name) {
+        if add_ani_doc::actions::valid_instance_name(name) {
             e.name = name.to_string();
         } else {
             ctx.report.skip("instance names actions can't use (left out)");
@@ -887,7 +887,7 @@ pub fn stage(contents: &[u8]) -> Option<Stage> {
     let bg = contents.get(at.checked_sub(21)?..at.checked_sub(17)?)?;
     // In i64: edges a whole i32 range apart don't overflow.
     let (w, h) = ((i64::from(right) - i64::from(left)) / 20, (i64::from(bottom) - i64::from(top)) / 20);
-    let edge = 1..=i64::from(anicraft_doc::MAX_STAGE_EDGE);
+    let edge = 1..=i64::from(add_ani_doc::MAX_STAGE_EDGE);
     if !edge.contains(&w) || !edge.contains(&h) || !(1.0..=120.0).contains(&fps) {
         return None;
     }
@@ -946,7 +946,7 @@ fn shapes(bytes: &[u8], report: &mut Report, edges_left: &mut usize) -> Vec<Elem
         id: ElementId(i as u64 + 1),
         name: String::new(),
         transform,
-        color: anicraft_doc::ColorEffect::default(),
+        color: add_ani_doc::ColorEffect::default(),
         kind: ElementKind::Shape(s),
     }).collect()
 }

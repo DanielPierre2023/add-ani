@@ -15,9 +15,9 @@
 use crate::app::{App, Drag, Tool};
 use crate::pathtools::Xf;
 use crate::theme::{T, to_color32};
-use anicraft_engine::doc::armature::{self, BoneAt};
-use anicraft_engine::doc::{BoneId, Element, ElementId, ElementKind, Layer, LayerId, LayerKind, evaluate_layer_elements, evaluate_shown};
-use anicraft_engine::geom::Vec2;
+use add_ani_engine::doc::armature::{self, BoneAt};
+use add_ani_engine::doc::{BoneId, Element, ElementId, ElementKind, Layer, LayerId, LayerKind, evaluate_layer_elements, evaluate_shown};
+use add_ani_engine::geom::Vec2;
 use egui::{Color32, Key, Modifiers, Pos2, Stroke, pos2};
 use serde_json::json;
 
@@ -50,7 +50,7 @@ pub fn shown(app: &App) -> Vec<Shown> {
             // As the stage draws the armature: swung by its springs (ADR 0084).
             let fps = app.s.doc.stage.fps;
             let (_, els) = evaluate_shown(l, app.s.frame, None, fps)?;
-            let pose = anicraft_engine::doc::spring::sprung_pose(l, app.s.frame, fps).unwrap_or_default();
+            let pose = add_ani_engine::doc::spring::sprung_pose(l, app.s.frame, fps).unwrap_or_default();
             Some(Shown { layer: l.id, color: to_color32(l.color), locked: l.locked || tl.locked_by_folder(l.id), bones: armature::bones_at(arm, &els, &pose) })
         })
         .collect()
@@ -378,8 +378,8 @@ fn wedge(painter: &egui::Painter, a: Pos2, b: Pos2, color: Color32, strong: bool
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::Document;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::Document;
 
     const XF: Xf = Xf { origin: Pos2::ZERO, zoom: 1.0 };
 
@@ -403,7 +403,7 @@ mod tests {
         drag_end(app, XF, from, parent, head, pos2(b.0, b.1));
     }
 
-    fn armature(app: &App) -> std::sync::Arc<anicraft_engine::doc::Armature> {
+    fn armature(app: &App) -> std::sync::Arc<add_ani_engine::doc::Armature> {
         app.s.timeline().layers.iter().find_map(|l| l.armature.clone()).expect("an armature")
     }
 

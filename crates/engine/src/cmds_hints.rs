@@ -1,15 +1,15 @@
 //! Shape hints (ADR 0023): lettered points that tell a shape tween which point of the start
 //! shape becomes which point of the end shape.
 //!
-//! Every command finds its tween the way the stage does ([`anicraft_doc::Layer::hint_tween_at`]):
+//! Every command finds its tween the way the stage does ([`add_ani_doc::Layer::hint_tween_at`]):
 //! `frame` is any frame of the shape tween's span, or the first frame of the keyframe it ends
 //! on (that frame shows and edits the hints' end side).
 
 use crate::cmds_timeline::target;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{HintSide, Keyframe, Layer, LayerId, MAX_SHAPE_HINTS, ShapeHint, hint_index, hint_letter, nearest_outline, placed_on, shapes_centre};
-use anicraft_geom::Vec2;
+use add_ani_doc::{HintSide, Keyframe, Layer, LayerId, MAX_SHAPE_HINTS, ShapeHint, hint_index, hint_letter, nearest_outline, placed_on, shapes_centre};
+use add_ani_geom::Vec2;
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {

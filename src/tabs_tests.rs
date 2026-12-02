@@ -7,7 +7,7 @@ use egui::{Event, Key, Modifiers, RawInput};
 
 fn app() -> (egui::Context, App) {
     let ctx = egui::Context::default();
-    let session = Session::new(anicraft_engine::doc::sample::demo());
+    let session = Session::new(add_ani_engine::doc::sample::demo());
     let app = App::with_context(&ctx, session, Some(PathBuf::from("unused.png")));
     (ctx, app)
 }
@@ -99,7 +99,7 @@ fn an_import_is_named_after_its_animate_file_until_it_is_saved() {
     let t = &infos(&app)[0];
     assert_eq!(t.imported.as_deref(), Some(folder.as_path()));
     assert_eq!(spoken(t), "primitives, imported");
-    assert_eq!(window_title(&app), "AniCraft — primitives (imported)");
+    assert_eq!(window_title(&app), "ADD Ani — primitives (imported)");
     assert_eq!(app.save_suggestion(), corpus.join("primitives.anicraft").display().to_string(), "beside the XFL folder");
     // Reached through "..", it is still named after its folder.
     let (_, mut other) = self::app();
@@ -108,7 +108,7 @@ fn an_import_is_named_after_its_animate_file_until_it_is_saved() {
     // A new document is "Untitled": the import has a name of its own.
     app.request("file.new", json!({}));
     assert_eq!(names(&app), ["primitives", "Untitled"]);
-    assert_eq!(window_title(&app), "AniCraft — Untitled");
+    assert_eq!(window_title(&app), "ADD Ani — Untitled");
     // Opening the same Animate file again shows its tab instead of importing it twice, and so
     // does the .xfl in its folder: they are one document.
     app.request("file.open", json!({"path": folder.display().to_string()}));
@@ -118,13 +118,13 @@ fn an_import_is_named_after_its_animate_file_until_it_is_saved() {
     assert_eq!((app.tabs.len(), app.tabs.active()), (3, 0), "the .xfl shows the folder's tab");
     assert_eq!(names(&app), ["primitives", "Untitled", "Untitled 2"]);
     // Saved, it is the .anicraft document, no longer marked.
-    let dir = std::env::temp_dir().join(format!("anicraft-tabs-import-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-tabs-import-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let saved = dir.join("primitives.anicraft");
     app.run("file.save", json!({"path": saved.display().to_string(), "confirm": true}));
     assert_eq!(names(&app), ["primitives.anicraft", "Untitled", "Untitled 2"]);
     assert!(infos(&app)[0].imported.is_none());
-    assert_eq!(window_title(&app), "AniCraft — primitives.anicraft");
+    assert_eq!(window_title(&app), "ADD Ani — primitives.anicraft");
     assert_eq!(app.save_suggestion(), saved.display().to_string());
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -169,7 +169,7 @@ fn switching_keeps_each_documents_undo_selection_playhead_and_view() {
 #[test]
 fn history_picks_and_save_as_command_stay_with_their_document() {
     let (_ctx, mut app) = app();
-    app.macros.test_folder = Some(std::env::temp_dir().join(format!("anicraft-tabs-picks-{}", std::process::id())));
+    app.macros.test_folder = Some(std::env::temp_dir().join(format!("add-ani-tabs-picks-{}", std::process::id())));
     three(&mut app);
     // The second document has as long a history as the third, so the same numbers name steps
     // in both.
@@ -264,7 +264,7 @@ fn save_in_the_question_saves_then_closes_and_a_cancelled_save_as_keeps_the_tab(
     assert_eq!(app.tabs.len(), 3);
     assert!(app.tabs.closing.is_none() && app.s.is_dirty());
     // Saved: the tab closes.
-    let dir = std::env::temp_dir().join(format!("anicraft-tabs-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-tabs-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("third.anicraft");
     close_active(&mut app);
@@ -456,8 +456,8 @@ fn a_document_that_is_not_shown_keeps_no_pictures() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn autosave_and_recovery_cover_every_open_document() {
-    use anicraft_engine::recovery;
-    let dir = std::env::temp_dir().join(format!("anicraft-tabs-recovery-{}", std::process::id()));
+    use add_ani_engine::recovery;
+    let dir = std::env::temp_dir().join(format!("add-ani-tabs-recovery-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     // (A minute: a deadline for a save thread on a busy machine, not a time that is checked.)
@@ -507,7 +507,7 @@ fn autosave_and_recovery_cover_every_open_document() {
 }
 
 #[test]
-#[ignore = "a measurement: cargo test --bin anicraft switching_cost -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --bin add-ani switching_cost -- --ignored --nocapture"]
 fn switching_cost() {
     let (ctx, mut app) = app();
     app.tabs.keep_first();

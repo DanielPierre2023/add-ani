@@ -2,8 +2,8 @@
 //! selection about one point, or each object about its own registration point or centre.
 
 use crate::{Session, TransformOrigin, transform_origins};
-use anicraft_doc::{ElementId, ElementKind};
-use anicraft_geom::{Affine, Rect, Vec2};
+use add_ani_doc::{ElementId, ElementKind};
+use add_ani_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -33,7 +33,7 @@ fn near(a: Vec2, b: Vec2) -> bool {
 
 /// Two hands hinged at (100, 100) and (300, 200), both pointing right, both selected.
 fn two_hands() -> (Session, ElementId, ElementId) {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     let a = hand(&mut s, 100.0, 100.0, "A");
     let b = hand(&mut s, 300.0, 200.0, "B");
     run(&mut s, "edit.select_all", json!({}));
@@ -44,7 +44,7 @@ fn two_hands() -> (Session, ElementId, ElementId) {
 
 #[test]
 fn the_mode_is_set_cycled_and_checked() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     assert_eq!(s.style.transform_origin, TransformOrigin::Selection, "Animate's behaviour by default");
     assert_eq!(run(&mut s, "modify.transform_origin", json!({})), json!({"mode": "registration"}));
     assert_eq!(run(&mut s, "modify.transform_origin", json!({})), json!({"mode": "center"}));
@@ -134,7 +134,7 @@ fn a_drag_applied_a_little_at_a_time_ends_where_one_transform_would() {
 
 #[test]
 fn shapes_and_text_turn_about_their_centres_and_a_raw_drawing_stays_one_drawing() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     // A drawing object, and a raw rectangle with its outline (a fill and four lines).
     run(&mut s, "draw.rect", json!({"x": 20, "y": 20, "w": 100, "h": 40, "fill": "#ff0000", "stroke": null, "object": true}));
     run(&mut s, "draw.rect", json!({"x": 300, "y": 100, "w": 100, "h": 40, "fill": "#0000ff", "stroke": "#000000", "stroke_width": 2, "object": false}));

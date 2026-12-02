@@ -8,8 +8,8 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::theme::{FORM_LABEL_DOCK, T, Type, form_row, text};
-use anicraft_engine::cmds_template::{self, UserTemplate};
-use anicraft_engine::doc::templates::{TEMPLATES, Template};
+use add_ani_engine::cmds_template::{self, UserTemplate};
+use add_ani_engine::doc::templates::{TEMPLATES, Template};
 use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Vec2, Role, pos2, vec2};
 use serde_json::json;
 use std::collections::HashMap;
@@ -38,10 +38,10 @@ pub const TEXTS: [&str; 17] = [
 ];
 
 /// The folder the user's templates are in. Screenshot and test runs never touch the real one:
-/// they use a temporary folder (unless `ANICRAFT_TEMPLATES_DIR` names one).
+/// they use a temporary folder (unless `ADD_ANI_TEMPLATES_DIR` names one).
 pub fn folder(app: &App) -> Option<PathBuf> {
-    if app.shot.is_some() && std::env::var_os("ANICRAFT_TEMPLATES_DIR").is_none() && !crate::platform::WEB {
-        return Some(std::env::temp_dir().join(format!("anicraft-templates-shot-{}", std::process::id())));
+    if app.shot.is_some() && std::env::var_os("ADD_ANI_TEMPLATES_DIR").is_none() && !crate::platform::WEB {
+        return Some(std::env::temp_dir().join(format!("add-ani-templates-shot-{}", std::process::id())));
     }
     crate::platform::templates_dir()
 }
@@ -77,13 +77,13 @@ pub struct SaveDialog {
 }
 
 fn texture(ctx: &egui::Context, key: &str, png: &[u8]) -> Option<egui::TextureHandle> {
-    let px = anicraft_engine::doc::decode_png(png)?;
+    let px = add_ani_engine::doc::decode_png(png)?;
     let (w, h) = (usize::try_from(px.width).ok()?, usize::try_from(px.height).ok()?);
     (w > 0 && h > 0 && px.rgba.len() == w * h * 4).then(|| ctx.load_texture(format!("template-{key}"), egui::ColorImage::from_rgba_unmultiplied([w, h], &px.rgba), egui::TextureOptions::LINEAR))
 }
 
 /// A document's picture as a template shows it: its first frame, guides drawn.
-fn picture_png(doc: &anicraft_engine::doc::Document) -> Option<Vec<u8>> {
+fn picture_png(doc: &add_ani_engine::doc::Document) -> Option<Vec<u8>> {
     cmds_template::picture_png(doc).ok()
 }
 
@@ -317,7 +317,7 @@ pub fn announce(app: &mut App, id: &str, v: &serde_json::Value) {
 
 /// Sample user templates for screenshots (pictures made in memory, no folder touched).
 pub fn sample_user(app: &mut App) {
-    let samples = [(tr_noop!("Walk cycle"), tr_noop!("Characters"), anicraft_engine::doc::sample::demo()), (tr_noop!("Title card"), cmds_template::DEFAULT_CATEGORY, anicraft_engine::doc::templates::find("social-square").map_or_else(Default::default, |t| (t.build)()))];
+    let samples = [(tr_noop!("Walk cycle"), tr_noop!("Characters"), add_ani_engine::doc::sample::demo()), (tr_noop!("Title card"), cmds_template::DEFAULT_CATEGORY, add_ani_engine::doc::templates::find("social-square").map_or_else(Default::default, |t| (t.build)()))];
     app.templates.user.clear();
     for (name, category, doc) in samples {
         let path = PathBuf::from(format!("{category}/{name}.anicraft"));
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn a_template_tile_opens_a_new_document_from_it() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
         crate::start::open(&mut app);
         app.request("file.new_from_template", json!({"template": "banner-300x250"}));
         assert!(app.start.is_none(), "the start screen goes once the document is there");

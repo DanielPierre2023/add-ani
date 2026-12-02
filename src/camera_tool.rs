@@ -13,8 +13,8 @@
 
 use crate::app::{App, Drag, Tool};
 use crate::theme::to_color32;
-use anicraft_engine::doc::Camera;
-use anicraft_engine::geom::{Affine, Vec2};
+use add_ani_engine::doc::Camera;
+use add_ani_engine::geom::{Affine, Vec2};
 use egui::{Color32, Pos2, Rect, Stroke, pos2, vec2};
 use serde_json::json;
 
@@ -210,7 +210,7 @@ mod tests {
 
     fn test_app() -> App {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::Document::default());
         App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")))
     }
 

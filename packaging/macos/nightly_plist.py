@@ -17,7 +17,7 @@ from nightly_paths import OwnedBuildRoot
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 
-IDENTIFIER = "ai.storyteller.anicraft.nightly"
+IDENTIFIER = "com.addindividualsolutions.add-ani.nightly"
 ASSOCIATIONS = ("CFBundleDocumentTypes", "CFBundleURLTypes", "UTExportedTypeDeclarations", "UTImportedTypeDeclarations")
 VERSION = re.compile(r"([0-9]+\.[0-9]+\.[0-9]+)-nightly\.([0-9]{8})\.[0-9]+\.[0-9]+\.g([0-9a-f]{12})\Z")
 
@@ -33,15 +33,15 @@ def render(template: bytes, version: str, commit: str) -> bytes:
     for key in ASSOCIATIONS:
         data.pop(key, None)
     data.update(
-        CFBundleDisplayName="AniCraft Nightly",
-        CFBundleName="AniCraft Nightly",
+        CFBundleDisplayName="ADD Ani Nightly",
+        CFBundleName="ADD Ani Nightly",
         CFBundleIdentifier=IDENTIFIER,
-        CFBundleExecutable="AniCraft",
-        CFBundleIconFile="anicraft-nightly",
+        CFBundleExecutable="ADD Ani",
+        CFBundleIconFile="add-ani-nightly",
         CFBundleShortVersionString=match[1],
         CFBundleVersion=match[1],
-        AniCraftVersion=version,
-        AniCraftBuildCommit=commit,
+        AddAniVersion=version,
+        AddAniBuildCommit=commit,
     )
     return plistlib.dumps(data, fmt=plistlib.FMT_XML, sort_keys=False)
 

@@ -8,7 +8,7 @@
 /examples/plugins/dist/
 /examples/plugins/target/
 
-# generated screenshots and exports (regenerate with --screenshot / anicraft-cli)
+# generated screenshots and exports (regenerate with --screenshot / add-ani-cli)
 /shots/
 /frames/
 *.anicraft.tmp

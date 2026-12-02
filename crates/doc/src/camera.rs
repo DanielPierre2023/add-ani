@@ -15,7 +15,7 @@
 //! the camera at a frame is a function of the document.
 
 use crate::{ColorEffect, ColorTransform, Element, ElementId, ElementKind, Layer, LayerKind, Rgba, Stage, Timeline, evaluate_layer_elements};
-use anicraft_geom::{Affine, Decomposed, Vec2};
+use add_ani_geom::{Affine, Decomposed, Vec2};
 use serde::{Deserialize, Serialize};
 
 /// Smallest and largest camera zoom (5 % to 2,000 %).

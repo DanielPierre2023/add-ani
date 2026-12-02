@@ -1,7 +1,7 @@
 //! Star Field: scatters stars of varied size, angle and brightness over the stage, on a new
 //! layer by default. A generator: it needs no selection. The seed makes it repeatable.
 
-use anicraft_plugin_sdk::{self as ac, Rng};
+use add_ani_plugin_sdk::{self as ac, Rng};
 use serde_json::{Value, json};
 
 const MANIFEST: &str = r##"{
@@ -9,7 +9,7 @@ const MANIFEST: &str = r##"{
   "name": "Star Field",
   "version": "1.0.0",
   "kind": "command",
-  "author": "AniCraft contributors",
+  "author": "ADD Ani contributors",
   "description": "Scatters stars of varied size, angle and brightness over the stage.",
   "params": {
     "count":     {"type": "int", "min": 1, "max": 1000, "default": 120, "label": "Stars"},

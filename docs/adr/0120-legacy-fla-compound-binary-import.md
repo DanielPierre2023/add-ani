@@ -46,10 +46,10 @@ document model came after it, and the Decision and Consequences below record bot
    standard's fixture rule 2 allows for published files whose licence can't be committed,
    `crates/fla/tests/corpus.tsv` pins each one (URL, sha256, licence) for the tests to fetch.
 
-4. **A microscope command ships now**: `anicraft-cli fla-dump` prints a legacy file's
+4. **A microscope command ships now**: `add-ani-cli fla-dump` prints a legacy file's
    stream tree, prologues and record tags as JSON. It is the tool for every later decode
    task and for triaging user files; it also makes the refusal path observable
-   (`anicraft-cli info` already names Flash CS4-or-earlier files specifically).
+   (`add-ani-cli info` already names Flash CS4-or-earlier files specifically).
 
 5. **Refusal keeps one sentence.** The container's errors are one sentence each, safe to
    show, never a panic: not a compound file, too large, damaged (with `craft-cfb`'s reason:
@@ -58,13 +58,13 @@ document model came after it, and the Decision and Consequences below record bot
 
 ## Consequences
 
-- `crates/fla` joins the workspace at L2 (std, `thiserror`, `craft-cfb`, `anicraft-doc`, `anicraft-geom`,
-  `anicraft-text` for laying texts out as the XFL importer does, and the L0 `anicraft-flamedia`
+- `crates/fla` joins the workspace at L2 (std, `thiserror`, `craft-cfb`, `add-ani-doc`, `add-ani-geom`,
+  `add-ani-text` for laying texts out as the XFL importer does, and the L0 `add-ani-flamedia`
   for the media payloads it shares with the XFL importer), with a row in the AGENTS.md map and
   the LAYERS table.
-- Record decoding into `anicraft-doc` documents reuses the XFL importer's seam and its
+- Record decoding into `add-ani-doc` documents reuses the XFL importer's seam and its
   skipped-report pattern; unknown record kinds are counted, never fatal. The engine's open
-  path routes OLE2 bytes to `anicraft_fla::import` before the zip importer sees them.
+  path routes OLE2 bytes to `add_ani_fla::import` before the zip importer sees them.
 - **What the structure pass decodes** (differentially verified against the corpus's modern
   twins): the version gate; the `Contents` document index (one `CDocumentPage` per scene:
   page stream name + scene label; the library's stream-name → label pairs); and page
@@ -150,7 +150,7 @@ document model came after it, and the Decision and Consequences below record bot
   to — not the stream's number), the source path and import time, the identity block, the
   common item settings, then a sound's format byte (SWF's bits: `0F` 44.1 kHz 16-bit stereo,
   `0E` mono) and sample count. The `Media <n>` / `M <n> <stamp>` streams are byte for byte the
-  twins' `bin/*.dat` files, so one L0 decoder (`anicraft-flamedia`) serves both importers:
+  twins' `bin/*.dat` files, so one L0 decoder (`add-ani-flamedia`) serves both importers:
   Animate's lossless bitmap (zlib in u16-length chunks, premultiplied A, R, G, B rows) and raw
   16-bit PCM (it comes across as a WAV). The publish settings in `Contents` give
   `Vector::ActionScriptVersion` ("2" on every corpus file), the language scripts are kept in.
@@ -208,7 +208,7 @@ document model came after it, and the Decision and Consequences below record bot
   from the corpus), ragged, stipple and hatched strokes (drawn solid, as from XFL), sound in and out points (as in the XFL
   importer), a button's track-as-menu byte (no place in the model), sound formats other than
   raw 16-bit PCM and bitmaps other than the lossless layout or PNG / JPEG. Committed fixtures
-  stay synthetic; the CC BY-NC-SA corpus runs via `ANICRAFT_FLA_CORPUS`, pinned by URL and
+  stay synthetic; the CC BY-NC-SA corpus runs via `ADD_ANI_FLA_CORPUS`, pinned by URL and
   sha256 in `crates/fla/tests/corpus.tsv` and fetched by `scripts/fetch-fla-corpus.sh`.
 
 ## Review at integration (2026-11-24)

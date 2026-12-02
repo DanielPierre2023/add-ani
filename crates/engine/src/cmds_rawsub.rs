@@ -14,10 +14,10 @@ use crate::cmds_raw::{check_extent, edit_edge, follow_edge, remerge_in_place};
 use crate::merge::{mergeable, reach};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind};
-use anicraft_geom::planar::SNAP;
-use anicraft_geom::raw::{self as rawgeom, Cubic};
-use anicraft_geom::{Path, PathCmd, Rect, Vec2};
+use add_ani_doc::{Element, ElementId, ElementKind};
+use add_ani_geom::planar::SNAP;
+use add_ani_geom::raw::{self as rawgeom, Cubic};
+use add_ani_geom::{Path, PathCmd, Rect, Vec2};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -93,7 +93,7 @@ fn geo(e: &Element) -> Option<Geo> {
 
 /// Whether a point of `a` lies on `b`, within [`TOUCH`].
 fn lands_on(a: &Geo, b: &Geo) -> bool {
-    a.anchors.iter().filter(|p| b.bounds.contains(**p)).any(|p| b.lines.iter().any(|(u, v)| anicraft_geom::segment_distance(*p, *u, *v) <= TOUCH))
+    a.anchors.iter().filter(|p| b.bounds.contains(**p)).any(|p| b.lines.iter().any(|(u, v)| add_ani_geom::segment_distance(*p, *u, *v) <= TOUCH))
 }
 
 fn touch(a: &Geo, b: &Geo) -> bool {

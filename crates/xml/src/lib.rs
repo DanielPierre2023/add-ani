@@ -1,6 +1,6 @@
-//! Compatibility facade for AniCraft's historical XML tree API.
+//! Compatibility facade for ADD Ani's historical XML tree API.
 //!
-//! Parsing is owned by the shared `craft-xml` crate. This layer preserves AniCraft's public
+//! Parsing is owned by the shared `craft-xml` crate. This layer preserves ADD Ani's public
 //! element shape and mixed-content representation for its XFL and SVG document adapters.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
@@ -100,7 +100,7 @@ fn options() -> craft_xml::Options<'static> {
     }
 }
 
-/// Keeps AniCraft's historical diagnostics when a shared parser entry point returns a
+/// Keeps ADD Ani's historical diagnostics when a shared parser entry point returns a
 /// `craft-xml` error directly.
 pub fn from_craft_error(error: craft_xml::Error) -> XmlError {
     match error {
@@ -193,7 +193,7 @@ fn convert_owned(source: craft_xml::El, mixed: &[&str], used: &mut usize) -> Res
     Ok(element)
 }
 
-/// Converts the shared XML tree into AniCraft's compatibility tree without reparsing bytes.
+/// Converts the shared XML tree into ADD Ani's compatibility tree without reparsing bytes.
 pub fn from_craft_xml(source: &craft_xml::El) -> Result<Element, XmlError> {
     let mut used = 0;
     convert(source, &[], &mut used)

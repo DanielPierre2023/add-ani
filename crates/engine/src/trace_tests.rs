@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::Session;
-use anicraft_doc::{BitmapId, Document, ElementKind, Paint};
-use anicraft_geom::{Affine, Path};
+use add_ani_doc::{BitmapId, Document, ElementKind, Paint};
+use add_ani_geom::{Affine, Path};
 use serde_json::{Value, json};
 use std::f32::consts::PI;
 use std::sync::Arc;
@@ -148,18 +148,18 @@ fn bad_images_are_refused_and_never_panic() {
 fn placed(px: &Pixels) -> (Session, BitmapId, u64) {
     let mut s = Session::new(Document::default());
     let id = BitmapId(s.doc.alloc_id());
-    let b = anicraft_doc::Bitmap::from_rgba(id, "art.png", px.width, px.height, px.rgba.clone()).unwrap();
+    let b = add_ani_doc::Bitmap::from_rgba(id, "art.png", px.width, px.height, px.rgba.clone()).unwrap();
     s.doc.bitmaps.push(Arc::new(b));
     let el = run(&mut s, "library.place", json!({"bitmap": id.0}))["element"].as_u64().unwrap();
     run(&mut s, "element.set_transform", json!({"x": 100, "y": 50, "sx": 2, "sy": 2}));
     (s, id, el)
 }
 
-fn shapes(s: &Session) -> Vec<Arc<anicraft_doc::Element>> {
+fn shapes(s: &Session) -> Vec<Arc<add_ani_doc::Element>> {
     s.visible_elements().into_iter().filter(|e| matches!(&e.kind, ElementKind::Shape(sh) if matches!(sh.fill, Some(Paint::Solid(_))))).collect()
 }
 
-fn shape_area(e: &anicraft_doc::Element) -> f32 {
+fn shape_area(e: &add_ani_doc::Element) -> f32 {
     match &e.kind {
         ElementKind::Shape(sh) => area(&sh.path, &e.transform),
         _ => 0.0,
@@ -250,7 +250,7 @@ fn convert_to_bitmap_rasterizes_the_selection_into_the_library() {
     assert_eq!(px.at(20, 20), [221.0 / 255.0, 32.0 / 255.0, 48.0 / 255.0, 1.0], "the fill inside");
     assert_eq!(px.at(0, 0)[3], 0.0, "clear outside");
     // It looks the same on the stage.
-    let centre = crate::cmds_shape::sample_at(&s, anicraft_geom::Vec2::new(30.25, 40.5), 1.0).unwrap();
+    let centre = crate::cmds_shape::sample_at(&s, add_ani_geom::Vec2::new(30.25, 40.5), 1.0).unwrap();
     assert_eq!(centre, [221, 32, 48]);
     // A second one gets the next name; one undo step takes each back.
     run(&mut s, "edit.undo", json!({}));

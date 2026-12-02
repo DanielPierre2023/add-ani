@@ -1,11 +1,11 @@
-//! The AniCraft shell: view state plus the frame loop. Document changes go through
+//! The ADD Ani shell: view state plus the frame loop. Document changes go through
 //! `Session::execute`, so everything here is also reachable headless.
 
 use crate::a11y::Named;
 use crate::theme::{self, T};
 use crate::{autosave, dialogs, keymap, menus, motion_editor, panels, pathtools, platform, prefs, stage, timeline};
 use std::collections::HashSet;
-use anicraft_engine::{Session, commands};
+use add_ani_engine::{Session, commands};
 use egui::{Key, Modifiers};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -166,7 +166,7 @@ pub struct TextEditing {
     /// Top-left of the text box, in stage space.
     pub at: egui::Pos2,
     /// The text element being edited, or `None` for new text.
-    pub element: Option<anicraft_engine::doc::ElementId>,
+    pub element: Option<add_ani_engine::doc::ElementId>,
     pub text: String,
     /// The text when editing started, or when its styles were last applied (unchanged text
     /// commits nothing).
@@ -174,12 +174,12 @@ pub struct TextEditing {
     /// The text as the runs last saw it (a change since is followed by [`TextEditing::sync`]).
     pub last: String,
     /// Its styled runs and one style per paragraph (ADR 0085).
-    pub runs: Vec<anicraft_engine::doc::TextRun>,
-    pub paras: Vec<anicraft_engine::doc::ParagraphStyle>,
+    pub runs: Vec<add_ani_engine::doc::TextRun>,
+    pub paras: Vec<add_ani_engine::doc::ParagraphStyle>,
     /// The selected characters (anchor, caret), as the editor last reported them.
     pub sel: (u32, u32),
     /// A style picked at a caret, for what is typed there next.
-    pub pending: Option<anicraft_engine::doc::CharStyle>,
+    pub pending: Option<add_ani_engine::doc::CharStyle>,
     /// Styled text being pasted this frame (copied from this editor).
     pub paste: Option<crate::rich_edit::StyledClip>,
     /// Focus the field on its next frame.
@@ -234,13 +234,13 @@ pub enum Drag {
     /// Selection tool on the camera preview (ADR 0082): moving the selection with the pointer,
     /// which was at picture point `last`; each move maps back through the camera and the
     /// active layer's depth.
-    CameraMove { last: anicraft_engine::geom::Vec2 },
+    CameraMove { last: add_ani_engine::geom::Vec2 },
     /// Selection tool: moving the selection, snapping as it goes (ADR 0041): from stage point
     /// `start`, `applied` moved so far.
     SnapMove { start: egui::Pos2, applied: egui::Vec2 },
     /// Selection tool: bending segment `cmd` of raw shape `id` at `t` (ADR 0041); the pointer
     /// was at `last` last frame.
-    Bend { id: anicraft_engine::doc::ElementId, cmd: usize, t: f32, last: egui::Pos2 },
+    Bend { id: add_ani_engine::doc::ElementId, cmd: usize, t: f32, last: egui::Pos2 },
     /// Selection tool: moving a shared corner or end (ADR 0041), now at `at`; `off` is from the
     /// pointer to the point. The points that move are `App::raw_points`.
     RawPoint { at: egui::Pos2, off: egui::Vec2 },
@@ -251,13 +251,13 @@ pub enum Drag {
     MultiMarquee { start: egui::Pos2, cur: egui::Pos2 },
     /// Free Transform on Edit Multiple Frames' selection (ADR 0051): as `Transform`, on every
     /// keyframe the selection is on, about one shared pivot.
-    MultiTransform { kind: XfKind, start: egui::Pos2, bounds: [f32; 4], applied: anicraft_engine::geom::Affine },
+    MultiTransform { kind: XfKind, start: egui::Pos2, bounds: [f32; 4], applied: add_ani_engine::geom::Affine },
     Shape { start: egui::Pos2, cur: egui::Pos2 },
     /// Subselection: dragging the selected points (stage position of the last frame).
     Points { last: egui::Pos2 },
     /// Subselection: dragging handle `slot` of segment `cmd` of raw shape `id` (ADR 0042); the
     /// pointer was at `last` last frame.
-    RawHandle { id: anicraft_engine::doc::ElementId, cmd: usize, slot: u8, last: egui::Pos2 },
+    RawHandle { id: add_ani_engine::doc::ElementId, cmd: usize, slot: u8, last: egui::Pos2 },
     /// Subselection: marquee over the selected shapes' anchors.
     PointMarquee { start: egui::Pos2, cur: egui::Pos2 },
     /// Pencil stroke; the samples are in `App::pencil`.
@@ -269,17 +269,17 @@ pub enum Drag {
     /// Width tool: resizing (or sliding) width point `index` of shape `id`, found on subpath
     /// `sub`; `start` is its left and right width when the drag began.
     /// `index` is the grabbed width point (None: one the drag adds at `t`).
-    Width { id: anicraft_engine::doc::ElementId, sub: usize, index: Option<usize>, t: f32, grip: crate::widthtool::Grip, start: (f32, f32) },
+    Width { id: add_ani_engine::doc::ElementId, sub: usize, index: Option<usize>, t: f32, grip: crate::widthtool::Grip, start: (f32, f32) },
     /// Gradient Transform tool (ADR 0074): dragging `grip` of shape `id`'s fill, whose frame was
     /// `frame` when the drag began at stage point `press`.
-    Gradient { id: anicraft_engine::doc::ElementId, grip: crate::gradient_tool::Grip, frame: anicraft_engine::geom::Affine, press: egui::Pos2 },
+    Gradient { id: add_ani_engine::doc::ElementId, grip: crate::gradient_tool::Grip, frame: add_ani_engine::geom::Affine, press: egui::Pos2 },
     /// Envelope (ADR 0080): dragging boundary handle `index` of the mesh `mesh` (as it was when
     /// the drag began at stage point `press`).
-    Envelope { index: usize, mesh: anicraft_engine::geom::envelope::Mesh, press: anicraft_engine::geom::Vec2 },
+    Envelope { index: usize, mesh: add_ani_engine::geom::envelope::Mesh, press: add_ani_engine::geom::Vec2 },
     /// Free transform: `applied` is the transform already sent to the engine this gesture.
-    Transform { kind: XfKind, start: egui::Pos2, bounds: [f32; 4], applied: anicraft_engine::geom::Affine },
+    Transform { kind: XfKind, start: egui::Pos2, bounds: [f32; 4], applied: add_ani_engine::geom::Affine },
     /// Dragging shape hint `index` on the side the frame shows (ADR 0023).
-    Hint { index: usize, side: anicraft_engine::doc::HintSide },
+    Hint { index: usize, side: add_ani_engine::doc::HintSide },
     /// Editing the motion path (ADR 0030) from stage point `start`; the path as it was when the
     /// drag began is `App::motion_drag`.
     MotionPath { grab: crate::motion_path::Grab, start: egui::Pos2 },
@@ -294,17 +294,17 @@ pub enum Drag {
     /// Bone tool (ADR 0043): drawing a bone from instance `from` (or inside shape `from`, or on
     /// from a shape bone's joint node, ADR 0071), joint `head` to `cur` (stage). `parent`: the
     /// bone whose end the drag began on (ADR 0098).
-    Bone { from: anicraft_engine::doc::ElementId, parent: Option<anicraft_engine::doc::BoneId>, head: egui::Pos2, cur: egui::Pos2 },
+    Bone { from: add_ani_engine::doc::ElementId, parent: Option<add_ani_engine::doc::BoneId>, head: egui::Pos2, cur: egui::Pos2 },
     /// Bind tool (ADR 0071): a box from `start` to `cur` (stage) binding the points inside it.
     BindMarquee { start: egui::Pos2, cur: egui::Pos2 },
     /// Bind tool, Paint Weights (ADR 0090): a brush stroke whose last dab was at `last` (stage).
     BindPaint { last: egui::Pos2 },
     /// Posing by inverse kinematics: point `local` of the bone's instance follows the pointer.
-    BonePose { bone: anicraft_engine::doc::BoneId, local: egui::Pos2 },
+    BonePose { bone: add_ani_engine::doc::BoneId, local: egui::Pos2 },
     /// Moving a whole armature by its root, from stage point `last` last frame.
-    ArmatureMove { layer: anicraft_engine::doc::LayerId, last: egui::Pos2 },
+    ArmatureMove { layer: add_ani_engine::doc::LayerId, last: egui::Pos2 },
     /// Asset Warp (ADR 0079): pin `pin` of `element` follows the pointer.
-    WarpPin { element: anicraft_engine::doc::ElementId, pin: anicraft_engine::doc::warp::PinId },
+    WarpPin { element: add_ani_engine::doc::ElementId, pin: add_ani_engine::doc::warp::PinId },
     /// Moving one of the open symbol's 9-slice guides (ADR 0055).
     SliceGuide { guide: crate::scale_grid::Guide },
     /// Selection tool: moving the scene's guide `index` (ADR 0076); `off`: the pointer is over a
@@ -357,7 +357,7 @@ pub struct Shot {
 pub const SHOT_FRAMES: u32 = 120;
 
 /// The item picked in the Library panel (view state).
-pub use anicraft_engine::doc::LibraryItem;
+pub use add_ani_engine::doc::LibraryItem;
 
 /// The PolyStar tool's settings (ADR 0080): a polygon or a star, how many sides or points (3 to
 /// 32), and how deep a star's points are (0 to 1).
@@ -398,7 +398,7 @@ pub struct App {
     pub looping: bool,
     play_acc: f64,
     /// Onion skin and Edit Multiple Frames (ADR 0047): view state, passed with each render.
-    pub onion: anicraft_engine::onion::OnionSkin,
+    pub onion: add_ani_engine::onion::OnionSkin,
     pub onion_ui: crate::onion::OnionUi,
     /// View › Preview Through Camera: the stage shows what the movie shows (ADR 0027).
     pub camera_preview: bool,
@@ -419,7 +419,7 @@ pub struct App {
     /// fits). Checked by a test at the default window size.
     pub tl_header_spill: f32,
     /// Open this layer's colour popup on the next frame (screenshots, the audit).
-    pub tl_color_open: Option<anicraft_engine::doc::LayerId>,
+    pub tl_color_open: Option<add_ani_engine::doc::LayerId>,
     pub convert_last: crate::convert_symbol::Last,
     /// Expand Fill or Soften Fill Edges while its dialog is open, and what each was last given
     /// (ADR 0109).
@@ -428,15 +428,15 @@ pub struct App {
     pub trace: Option<crate::trace_dialog::TraceDialog>,
     /// Modify › Document Settings (#505): the dialog while it is open.
     pub doc_settings: Option<crate::doc_settings::DocSettings>,
-    pub trace_last: anicraft_engine::trace::TraceSettings,
+    pub trace_last: add_ani_engine::trace::TraceSettings,
     /// Convert Audio to Keyframes and Auto Lip-Sync (ADR 0114): the dialog while it is open
     /// (its preview is a gesture it keeps open until OK or Cancel), and what it was last given.
     pub audio_keys: Option<crate::audio_keys::Dialog>,
     pub audio_keys_last: crate::audio_keys::Settings,
     /// The data table the table viewer shows, while it is open (ADR 0118).
-    pub data_view: Option<anicraft_engine::doc::DataId>,
+    pub data_view: Option<add_ani_engine::doc::DataId>,
     /// Import Again: the table the next Import Data Table replaces.
-    pub data_reimport: Option<anicraft_engine::doc::DataId>,
+    pub data_reimport: Option<add_ani_engine::doc::DataId>,
     pub show_about: bool,
     pub show_files: bool,
     pub show_licenses: bool,
@@ -450,9 +450,9 @@ pub struct App {
     pub tl_button_zoom: Option<(f32, f32)>,
     /// Timeline vertical scroll, in rows.
     pub tl_vscroll: f32,
-    pub tl_last_layer: Option<anicraft_engine::doc::LayerId>,
+    pub tl_last_layer: Option<add_ani_engine::doc::LayerId>,
     /// Folders shown closed on the timeline (view state: not saved, not undoable).
-    pub tl_collapsed: HashSet<anicraft_engine::doc::LayerId>,
+    pub tl_collapsed: HashSet<add_ani_engine::doc::LayerId>,
     /// The timeline shows only the active layer's row (#529; view state).
     pub tl_only_active: bool,
     pub library_sel: Option<LibraryItem>,
@@ -466,7 +466,7 @@ pub struct App {
     /// keeps the editor open.
     pub text_props_rect: Option<egui::Rect>,
     /// Attach to Path is waiting for a click on a shape (ADR 0070): the text to set along it.
-    pub path_pick: Option<anicraft_engine::doc::ElementId>,
+    pub path_pick: Option<add_ani_engine::doc::ElementId>,
     /// Font families on this computer, listed once on first need.
     pub font_families: Option<Vec<String>>,
     /// The PolyStar tool's settings (ADR 0080), as Animate's Tool Settings.
@@ -477,20 +477,20 @@ pub struct App {
     /// Pen path being drawn (view state until it is committed as one command).
     pub pen: Option<pathtools::PenPath>,
     /// Pencil samples of the stroke in progress (stage space).
-    pub pencil: Vec<anicraft_engine::geom::Vec2>,
+    pub pencil: Vec<add_ani_engine::geom::Vec2>,
     /// A Selection-tool point drag's points (`raw.move_point`'s `points`), and the raw shapes a
     /// bend or point drag changed (merged again when it ends; ADR 0041).
     pub raw_points: serde_json::Value,
     pub raw_touched: Vec<u64>,
     /// A Subselection point drag: the other selected anchors that move with the one dragged
     /// (`raw.move_point`'s `with`, ADR 0042).
-    pub raw_with: Vec<anicraft_engine::geom::Vec2>,
+    pub raw_with: Vec<add_ani_engine::geom::Vec2>,
     /// Subselection on raw shapes (ADR 0042): the selected anchors (stage positions, shared by
     /// every shape that has them), and the ends of the edge last clicked, whose handles show.
-    pub raw_anchors: Vec<anicraft_engine::geom::Vec2>,
-    pub raw_ends: Vec<anicraft_engine::geom::Vec2>,
+    pub raw_anchors: Vec<add_ani_engine::geom::Vec2>,
+    pub raw_ends: Vec<add_ani_engine::geom::Vec2>,
     /// Where what is being dragged snapped this frame (stage space): the snap ring.
-    pub snap_ring: Option<anicraft_engine::geom::Vec2>,
+    pub snap_ring: Option<add_ani_engine::geom::Vec2>,
     /// A guide being dragged out of a ruler (ADR 0076).
     pub new_guide: Option<crate::rulers::NewGuide>,
     /// Edit Grid and Edit Guides, while open.
@@ -507,7 +507,7 @@ pub struct App {
     pub brush_lib: crate::brush_panel::BrushLibraryView,
     /// A filter preset being named in Properties (ADR 0091).
     pub filter_naming: crate::panels::FilterNaming,
-    pub brush_samples: Vec<(anicraft_engine::geom::Vec2, Option<f32>)>,
+    pub brush_samples: Vec<(add_ani_engine::geom::Vec2, Option<f32>)>,
     /// Brush strokes drawn but not yet painted: their outlines are being traced on another
     /// thread (ADR 0129). Oldest first.
     pub ink: Vec<crate::ink::Pending>,
@@ -527,7 +527,7 @@ pub struct App {
     /// Subselection: selected anchors and handles.
     pub points: Vec<pathtools::PointRef>,
     /// Width tool: the selected width point (shape, index).
-    pub width_sel: Option<(anicraft_engine::doc::ElementId, usize)>,
+    pub width_sel: Option<(add_ani_engine::doc::ElementId, usize)>,
     /// Opens the Tools bar's fill swatch picker on the next frame (the `swatches` screenshot).
     pub open_fill_swatch: bool,
     /// The Properties panel's Scale lock (#304; view state, not undoable): while on, editing
@@ -540,23 +540,23 @@ pub struct App {
     /// `None` shows the current zoom, `Some` is what is being typed.
     pub zoom_text: Option<ZoomDraft>,
     /// The bone picked on the stage (ADR 0043; view state).
-    pub bone_sel: Option<anicraft_engine::doc::BoneId>,
+    pub bone_sel: Option<add_ani_engine::doc::BoneId>,
     /// The Bind tool's options: Paint Weights, the brush, the focused point (ADR 0090).
     pub bind: crate::bind_tool::BindOptions,
     /// The warp pin picked with the Warp tool, and the artwork it is on (ADR 0079; view state).
-    pub warp_pin: Option<(anicraft_engine::doc::ElementId, anicraft_engine::doc::warp::PinId)>,
+    pub warp_pin: Option<(add_ani_engine::doc::ElementId, add_ani_engine::doc::warp::PinId)>,
     /// Subselection: the selected motion path anchors, whose handles show (ADR 0030, 0038).
     pub motion_anchors: Vec<usize>,
     /// The motion path as it was when the drag on it began.
-    pub motion_drag: Option<anicraft_engine::geom::Path>,
+    pub motion_drag: Option<add_ani_engine::geom::Path>,
     /// Selected frames on the timeline, and the drag on the frame grid.
     pub frame_sel: Option<timeline::FrameSel>,
     pub tl_drag: timeline::TlDrag,
     /// The layer being dragged by its name to another place in the stack (#407).
-    pub tl_layer_drag: Option<anicraft_engine::doc::LayerId>,
+    pub tl_layer_drag: Option<add_ani_engine::doc::LayerId>,
     /// The layer whose dot is being dragged to its new parent layer in the parenting view
     /// (ADR 0113), and where the dots were drawn this frame.
-    pub tl_parent_drag: Option<anicraft_engine::doc::LayerId>,
+    pub tl_parent_drag: Option<add_ani_engine::doc::LayerId>,
     pub tl_parent_dots: Vec<crate::parenting::Dot>,
     /// The layer column's width while its edge is dragged (#384); the preference takes it on
     /// release.
@@ -571,11 +571,11 @@ pub struct App {
     pub manage_workspaces: crate::workspaces_window::Manage,
     /// The Motion Editor's view state: the property whose curve it shows, the picked key
     /// (frames into the span), its drag and its list scroll.
-    pub me_prop: anicraft_engine::doc::Property,
+    pub me_prop: add_ani_engine::doc::Property,
     pub me_key: Option<u32>,
     /// The Motion Editor's picked keys (property, offset into the span), across properties,
     /// and the span they belong to (layer id, first frame) (ADR 0083).
-    pub me_sel: Vec<(anicraft_engine::doc::Property, u32)>,
+    pub me_sel: Vec<(add_ani_engine::doc::Property, u32)>,
     pub me_sel_at: (u64, u32),
     /// A screenshot shows a Motion Editor drag in time (no pointer then): its readout sits at
     /// the dragged keys.
@@ -583,10 +583,10 @@ pub struct App {
     pub me_drag: Option<motion_editor::MeDrag>,
     pub me_vscroll: f32,
     /// Colour effect styles the Motion Editor lists besides those the tween uses (ADR 0056).
-    pub me_styles: Vec<anicraft_engine::doc::ColorStyle>,
+    pub me_styles: Vec<add_ani_engine::doc::ColorStyle>,
     /// The filter colours whose channels the Motion Editor lists (ADR 0099): filter slot and
     /// colour. View state; it starts afresh on another span.
-    pub me_open: Vec<(u8, anicraft_engine::doc::FilterColor)>,
+    pub me_open: Vec<(u8, add_ani_engine::doc::FilterColor)>,
     /// The frame grid was clicked more recently than the stage: Ctrl+X/C/V act on frames.
     pub timeline_focus: bool,
     /// A destructive command waiting for the user's decision (ADR 0004).
@@ -613,7 +613,7 @@ pub struct App {
     /// File › Import › Import Video while its window is open (ADR 0116).
     pub video_import: Option<crate::video_import::VideoImport>,
     /// The reference videos' pictures for the stage: decoded on demand, within a memory budget.
-    pub video: anicraft_engine::video::Cache,
+    pub video: add_ani_engine::video::Cache,
     /// Why a reference video can't be shown, as last said in the status bar (said once).
     pub video_failed: Option<String>,
     /// Window › Movie Explorer, the Library dock's other tab (ADR 0058).
@@ -678,7 +678,7 @@ pub struct App {
     /// The stage's elements as keyboard stops and screen-reader nodes (ADR 0064).
     pub stage_nav: crate::stage_a11y::StageNav,
     /// The layer and frame the focused timeline last announced (ADR 0064).
-    pub tl_heard: Option<(anicraft_engine::doc::LayerId, u32)>,
+    pub tl_heard: Option<(add_ani_engine::doc::LayerId, u32)>,
     /// The arrows moved the active layer: its row takes keyboard focus when drawn.
     pub tl_refocus: bool,
     /// The menu bar from the keyboard: Alt, F10 and the arrows (ADR 0064).
@@ -690,7 +690,7 @@ pub struct App {
     /// Your own themes (ADR 0117), as last read from `themes_dir`: at start, and on Reload.
     pub themes: crate::theme_file::Library,
     /// The themes folder. None in a browser, and in tests and screenshot runs unless one is
-    /// named (`ANICRAFT_THEMES_DIR`, `--theme <file>`), so they look the same everywhere.
+    /// named (`ADD_ANI_THEMES_DIR`, `--theme <file>`), so they look the same everywhere.
     pub themes_dir: Option<PathBuf>,
     /// The theme of your own that couldn't be used was said once (not on every repaint).
     theme_missing_said: Option<String>,
@@ -728,6 +728,10 @@ const SYSTEM_LOOK_EVERY: f64 = 4.0;
 /// How finished this version is, shown next to the version number (docs/release.md). English:
 /// translated where the interface shows it (`--version` prints it as is).
 pub const RELEASE_STAGE: &str = tr_noop!("early alpha");
+
+/// ADD Ani's repository and its issue tracker (Help › Report a Problem…, the About window).
+pub(crate) const GITHUB: &str = "https://github.com/DanielPierre2023/add-ani"; // i18n-exempt: a URL
+pub(crate) const ISSUES: &str = "https://github.com/DanielPierre2023/add-ani/issues"; // i18n-exempt: a URL
 
 /// View-state keys, as Animate users know them: `(keys, action)`.
 pub const VIEW_SHORTCUTS: &[(&str, &str)] = &[
@@ -807,11 +811,11 @@ impl App {
         let (recovery, recovery_err) = autosave::Recovery::start(shot_mode);
         // Text lays out with the fonts on this computer plus the embedded interface font (so new
         // text has the same default everywhere). Scan them now, off the UI thread.
-        anicraft_engine::text::Fonts::register(crate::theme::embedded_fonts());
+        add_ani_engine::text::Fonts::register(crate::theme::embedded_fonts());
         // (No thread in a browser, ADR 0036: there the library is only the embedded faces and
         // is built on first use.)
-        let _ = std::thread::Builder::new().name("anicraft-font-scan".into()).spawn(|| {
-            let _ = anicraft_engine::text::Fonts::get();
+        let _ = std::thread::Builder::new().name("add-ani-font-scan".into()).spawn(|| {
+            let _ = add_ani_engine::text::Fonts::get();
         });
         let mut session = session;
         // The sample or a blank page gives way to the first document opened (ADR 0112).
@@ -928,7 +932,7 @@ impl App {
             dock: prefs.workspaces.layout(),
             dock_view: Default::default(),
             manage_workspaces: Default::default(),
-            me_prop: anicraft_engine::doc::Property::X,
+            me_prop: add_ani_engine::doc::Property::X,
             me_key: None,
             me_sel: Vec::new(),
             me_sel_at: (0, 0),
@@ -1011,7 +1015,7 @@ impl App {
         };
         // Your themes (ADR 0117), before the look is first applied. Tests and screenshot runs
         // read no folder of the computer's unless one is named.
-        let named = std::env::var_os("ANICRAFT_THEMES_DIR").is_some_and(|v| !v.is_empty());
+        let named = std::env::var_os("ADD_ANI_THEMES_DIR").is_some_and(|v| !v.is_empty());
         if named || (!cfg!(test) && app.shot.is_none()) {
             app.themes_dir = platform::themes_dir();
         }
@@ -1021,7 +1025,7 @@ impl App {
         app.apply_prefs(ctx);
         crate::brushtool::restore(&mut app);
         app.decode_sounds();
-        app.status_ok(tr!("Welcome to AniCraft. Press Enter to play the sample animation."));
+        app.status_ok(tr!("Welcome to ADD Ani. Press Enter to play the sample animation."));
         if let Some(e) = recovery_err {
             app.status_err(e);
         }
@@ -1072,7 +1076,7 @@ impl App {
     /// After a move, selected raw shapes float over what they landed on, and merge with it when
     /// they are deselected, as in Animate (ADR 0122, #487): until then they can be moved on.
     pub fn drop_raw(&mut self) {
-        let raw = self.s.selected_elements().iter().any(|(_, e)| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge));
+        let raw = self.s.selected_elements().iter().any(|(_, e)| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.merge));
         if raw {
             self.run("draw.float", json!({}));
         }
@@ -1095,7 +1099,7 @@ impl App {
         if platform::WEB && id.starts_with("file.") {
             // In a browser, what a save or an export wrote is in memory: hand it to the
             // browser as downloads (ADR 0036).
-            platform::deliver(anicraft_engine::vfs::take_written());
+            platform::deliver(add_ani_engine::vfs::take_written());
         }
         match result {
             Ok(v) => {
@@ -1131,7 +1135,7 @@ impl App {
         // Only the name: the browser never says which folder it came from.
         let name: String = std::path::Path::new(&p.name).file_name().map_or_else(|| "file".into(), |n| n.to_string_lossy().chars().take(128).collect());
         let path = std::path::PathBuf::from(&name);
-        match p.data.and_then(|data| anicraft_engine::vfs::put(&path, data).map_err(|e| e.to_string())) {
+        match p.data.and_then(|data| add_ani_engine::vfs::put(&path, data).map_err(|e| e.to_string())) {
             Ok(()) => self.request(p.cmd, json!({"path": name})),
             Err(e) => self.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
         }
@@ -1213,7 +1217,7 @@ impl App {
     /// holds now, in the same frame.
     pub fn reload_themes(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of ADD Ani has no themes folder"));
             return;
         };
         self.themes = crate::theme_file::Library::scan(&dir);
@@ -1235,7 +1239,7 @@ impl App {
     /// isn't there yet.
     pub fn open_themes_folder(&mut self) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of ADD Ani has no themes folder"));
             return;
         };
         match std::fs::create_dir_all(&dir).map_err(|e| e.to_string()).and_then(|()| platform::open_folder(&dir)) {
@@ -1248,7 +1252,7 @@ impl App {
     /// written to the themes folder as a file to start a theme from. It is listed at once.
     pub fn export_theme(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of ADD Ani has no themes folder"));
             return;
         };
         let base = theme::palette();
@@ -1411,7 +1415,7 @@ impl App {
         let started = {
             let ctx2 = ctx.clone();
             std::thread::Builder::new()
-                .name("anicraft-look".into())
+                .name("add-ani-look".into())
                 .spawn(move || {
                     let _ = tx.send(platform::system_look());
                     ctx2.request_repaint();
@@ -1446,7 +1450,7 @@ impl App {
             return;
         }
         let (tx, rx) = std::sync::mpsc::channel();
-        let spawned = std::thread::Builder::new().name("anicraft-fonts".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("add-ani-fonts".into()).spawn(move || {
             let _ = tx.send(prefs::SystemFonts::scan());
         });
         if spawned.is_ok() {
@@ -1473,15 +1477,15 @@ impl App {
     /// seconds) so the stage shows them. Without ffmpeg the status bar says so.
     #[cfg(not(target_arch = "wasm32"))]
     fn open_reference_video(&mut self) {
-        let clip = std::env::temp_dir().join("anicraft-reference-shot.mkv");
-        let made = std::process::Command::new(anicraft_engine::video::program(None))
+        let clip = std::env::temp_dir().join("add-ani-reference-shot.mkv");
+        let made = std::process::Command::new(add_ani_engine::video::program(None))
             .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=duration=2:size=640x360:rate=24", "-c:v", "mpeg4", "-q:v", "3"])
             .arg(&clip)
             .stdin(std::process::Stdio::null())
             .output()
             .is_ok_and(|o| o.status.success());
         if !made {
-            self.status_err(tr!("AniCraft reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
+            self.status_err(tr!("ADD Ani reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
             return;
         }
         self.perform_here("file.import_video", json!({"path": clip.display().to_string(), "mode": "reference"}));
@@ -1498,7 +1502,7 @@ impl App {
         // The frame under the playhead, decoded before the picture is taken.
         let doc = self.s.doc.clone();
         let frame = self.s.doc.scene_start(self.s.scene) + self.s.frame;
-        let _ = anicraft_engine::video::shown(&self.video, &doc, frame, true);
+        let _ = add_ani_engine::video::shown(&self.video, &doc, frame, true);
         self.video.wait_idle(std::time::Duration::from_secs(10));
     }
 
@@ -1520,8 +1524,8 @@ impl App {
                 env * (t * 220.0 * std::f32::consts::TAU).sin()
             })
             .collect();
-        let path = std::env::temp_dir().join("anicraft-beat.wav");
-        if std::fs::write(&path, anicraft_audio::wav::encode(rate, 1, &beat, anicraft_audio::wav::Bits::Int16)).is_err() {
+        let path = std::env::temp_dir().join("add-ani-beat.wav");
+        if std::fs::write(&path, add_ani_audio::wav::encode(rate, 1, &beat, add_ani_audio::wav::Bits::Int16)).is_err() {
             return false;
         }
         self.perform("file.import", json!({"path": path.display().to_string()}));
@@ -1559,8 +1563,8 @@ impl App {
             }
         }
         speech.extend(std::iter::repeat_n(0.0, (rate / 3) as usize));
-        let path = std::env::temp_dir().join("anicraft-hello.wav");
-        if std::fs::write(&path, anicraft_audio::wav::encode(rate, 1, &speech, anicraft_audio::wav::Bits::Int16)).is_err() {
+        let path = std::env::temp_dir().join("add-ani-hello.wav");
+        if std::fs::write(&path, add_ani_audio::wav::encode(rate, 1, &speech, add_ani_audio::wav::Bits::Int16)).is_err() {
             return false;
         }
         self.perform("file.import", json!({"path": path.display().to_string()}));
@@ -1575,17 +1579,17 @@ impl App {
             Some("menukeys") => self.script_keys([(K::F10, M::NONE), (K::ArrowRight, M::NONE), (K::ArrowDown, M::NONE), (K::ArrowDown, M::NONE)]),
             Some("pluginexport") => {
                 // File › Export open, the exporter plug-ins below the built-in formats (run with
-                // ANICRAFT_PLUGINS set to the built samples, examples/plugins/dist; ADR 0088).
+                // ADD_ANI_PLUGINS set to the built samples, examples/plugins/dist; ADR 0088).
                 // Export is the 13th entry of the File menu (New … Recover Autosaved Documents…,
-                // then the submenus); ANICRAFT_SHOT_DOWNS moves along it if that changes.
-                let n = std::env::var("ANICRAFT_SHOT_DOWNS").ok().and_then(|v| v.parse().ok()).unwrap_or(13);
+                // then the submenus); ADD_ANI_SHOT_DOWNS moves along it if that changes.
+                let n = std::env::var("ADD_ANI_SHOT_DOWNS").ok().and_then(|v| v.parse().ok()).unwrap_or(13);
                 let mut keys = vec![(K::F10, M::NONE)];
                 keys.extend(std::iter::repeat_n((K::ArrowDown, M::NONE), n));
                 keys.push((K::Enter, M::NONE));
                 self.script_keys(keys);
             }
             Some("pluginexportwindow") => {
-                if let Some(p) = anicraft_engine::plugin_export::exporters(&self.s).first() {
+                if let Some(p) = add_ani_engine::plugin_export::exporters(&self.s).first() {
                     let id = p.id().to_string();
                     crate::plugin_export_ui::open(self, &id);
                 }
@@ -1660,7 +1664,7 @@ impl App {
             }
             Some("recovery") => {
                 // Work left behind by a session that didn't close cleanly (sample entries
-                // unless ANICRAFT_RECOVERY_DIR holds real ones).
+                // unless ADD_ANI_RECOVERY_DIR holds real ones).
                 if self.recovery.found.is_empty() {
                     self.recovery.found = autosave::sample_entries();
                 }
@@ -1681,13 +1685,13 @@ impl App {
                 // Publish Settings (ADR 0060) on the sample, saved in a temporary folder: the GIF
                 // on and its options showing; or the report of publishing it (the HTML page and
                 // a small GIF, the soundtrack skipped: the sample has no sounds).
-                let dir = std::env::temp_dir().join("anicraft-publish-shot");
+                let dir = std::env::temp_dir().join("add-ani-publish-shot");
                 let _ = std::fs::create_dir_all(&dir);
                 self.s.path = Some(dir.join("walk.anicraft"));
                 self.run("publish.settings_set", json!({"format": "gif", "enabled": true, "scale": 0.5, "from": 0, "to": 23}));
                 self.run("publish.settings_set", json!({"format": "audio", "enabled": true}));
                 self.prefs.publish_presets.insert("Web banner".into(), (*self.s.doc.publish).clone()); // i18n-exempt: a sample preset name the user typed
-                self.publish.selected = anicraft_engine::doc::publish::PublishFormat::Gif;
+                self.publish.selected = add_ani_engine::doc::publish::PublishFormat::Gif;
                 if which == Some("publish") {
                     crate::publish_panel::open(self);
                 } else {
@@ -1697,12 +1701,12 @@ impl App {
             Some("publishanim") => {
                 // Publish Settings with the animated PNG on (ADR 0063): played three times,
                 // transparent, the WebP on beside it.
-                let dir = std::env::temp_dir().join("anicraft-publish-shot");
+                let dir = std::env::temp_dir().join("add-ani-publish-shot");
                 let _ = std::fs::create_dir_all(&dir);
                 self.s.path = Some(dir.join("walk.anicraft"));
                 self.run("publish.settings_set", json!({"format": "apng", "enabled": true, "loop": 3}));
                 self.run("publish.settings_set", json!({"format": "webp", "enabled": true}));
-                self.publish.selected = anicraft_engine::doc::publish::PublishFormat::Apng;
+                self.publish.selected = add_ani_engine::doc::publish::PublishFormat::Apng;
                 crate::publish_panel::open(self);
             }
             // Dockable panels (ADR 0075): the timeline above the stage, the Output beside it,
@@ -1822,7 +1826,7 @@ impl App {
                 self.library.expanded.extend(folders);
                 if let Some(sound) = self.s.doc.sounds.first().map(|s| s.id) {
                     self.library_sel = Some(LibraryItem::Sound(sound));
-                    self.library.sel = vec![anicraft_engine::doc::LibraryEntry::Item(LibraryItem::Sound(sound))];
+                    self.library.sel = vec![add_ani_engine::doc::LibraryEntry::Item(LibraryItem::Sound(sound))];
                 }
             }
             Some(which @ ("library" | "librarymenu")) => {
@@ -1833,9 +1837,9 @@ impl App {
                 if let (Some(ball), Some(f)) = (ball, folder) {
                     self.run("library.duplicate", json!({"symbol": ball.0}));
                     self.run("library.move", json!({"items": [{"symbol": ball.0}], "to": f}));
-                    self.library.expanded.insert(anicraft_engine::doc::FolderId(f));
+                    self.library.expanded.insert(add_ani_engine::doc::FolderId(f));
                     self.library_sel = Some(LibraryItem::Symbol(ball));
-                    self.library.sel = vec![anicraft_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(ball))];
+                    self.library.sel = vec![add_ani_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(ball))];
                 }
                 if which == "librarymenu" {
                     crate::library::select_unused(self);
@@ -1847,7 +1851,7 @@ impl App {
                 let folder = self.run("library.new_folder", json!({"name": "Characters"})).and_then(|v| v["folder"].as_u64());
                 self.run("library.new_folder", json!({"name": "Props"}));
                 self.run("draw.rect", json!({"x": 820, "y": 120, "w": 140, "h": 90, "fill": "#e0a030", "object": true}));
-                self.convert_last = crate::convert_symbol::Last { folder: folder.map(anicraft_engine::doc::FolderId), kind: anicraft_engine::doc::SymbolKind::MovieClip };
+                self.convert_last = crate::convert_symbol::Last { folder: folder.map(add_ani_engine::doc::FolderId), kind: add_ani_engine::doc::SymbolKind::MovieClip };
                 crate::convert_symbol::open(self);
             }
             Some("mixed") => {
@@ -1881,12 +1885,12 @@ impl App {
             Some("bitmap") => {
                 // Two placed bitmaps of different images, selected: the Bitmap row with Swap…
                 // says "mixed" (ADR 0053).
-                let dir = std::env::temp_dir().join("anicraft-shot-bitmaps");
+                let dir = std::env::temp_dir().join("add-ani-shot-bitmaps");
                 let _ = std::fs::create_dir_all(&dir);
                 let mut ids = Vec::new();
                 for (name, w, h, px) in [("checker.png", 8u32, 8u32, [40u8, 120, 220, 255]), ("sunset.png", 12, 6, [230, 120, 40, 255])] {
                     let path = dir.join(name);
-                    let Ok(png) = anicraft_engine::render::encode_png(w, h, &px.repeat((w * h) as usize)) else { continue };
+                    let Ok(png) = add_ani_engine::render::encode_png(w, h, &px.repeat((w * h) as usize)) else { continue };
                     if std::fs::write(&path, png).is_err() {
                         continue;
                     }
@@ -1906,7 +1910,7 @@ impl App {
                 // one is traced with the defaults and shows as selected raw shapes; the right
                 // one is selected with the dialog open over it.
                 self.run("layer.new", json!({"name": "Picture"}));
-                let dir = std::env::temp_dir().join("anicraft-shot-trace");
+                let dir = std::env::temp_dir().join("add-ani-shot-trace");
                 let _ = std::fs::create_dir_all(&dir);
                 let (w, h) = (260u32, 180u32);
                 let mut rgba = Vec::with_capacity((w * h * 4) as usize);
@@ -1928,7 +1932,7 @@ impl App {
                     }
                 }
                 let path = dir.join("hills.png");
-                let bitmap = anicraft_engine::render::encode_png(w, h, &rgba).ok().filter(|png| std::fs::write(&path, png).is_ok()).and_then(|_| self.run("file.import_to_library", json!({"path": path.display().to_string(), "name": "hills.png"}))).and_then(|v| v["bitmap"].as_u64());
+                let bitmap = add_ani_engine::render::encode_png(w, h, &rgba).ok().filter(|png| std::fs::write(&path, png).is_ok()).and_then(|_| self.run("file.import_to_library", json!({"path": path.display().to_string(), "name": "hills.png"}))).and_then(|v| v["bitmap"].as_u64());
                 if let Some(b) = bitmap {
                     self.tool = Tool::Select;
                     self.run("library.place", json!({"bitmap": b, "x": 420, "y": 300}));
@@ -1942,7 +1946,7 @@ impl App {
                 // three points and bent at frame 1, bent the other way at frame 24 (a classic
                 // tween between), with the tool in hand and the bitmap's right pin picked.
                 self.run("layer.new", json!({"name": "Warp"}));
-                let dir = std::env::temp_dir().join("anicraft-shot-warp");
+                let dir = std::env::temp_dir().join("add-ani-shot-warp");
                 let _ = std::fs::create_dir_all(&dir);
                 let (w, h) = (240u32, 150u32);
                 let mut rgba = Vec::with_capacity((w * h * 4) as usize);
@@ -1955,7 +1959,7 @@ impl App {
                     }
                 }
                 let path = dir.join("checker.png");
-                let bitmap = anicraft_engine::render::encode_png(w, h, &rgba).ok().filter(|png| std::fs::write(&path, png).is_ok()).and_then(|_| self.run("file.import_to_library", json!({"path": path.display().to_string(), "name": "checker.png"}))).and_then(|v| v["bitmap"].as_u64());
+                let bitmap = add_ani_engine::render::encode_png(w, h, &rgba).ok().filter(|png| std::fs::write(&path, png).is_ok()).and_then(|_| self.run("file.import_to_library", json!({"path": path.display().to_string(), "name": "checker.png"}))).and_then(|v| v["bitmap"].as_u64());
                 let id = |v: Option<Value>, k: &str| v.and_then(|v| v[k].as_u64()).unwrap_or(0);
                 let img = bitmap.map_or(0, |b| id(self.run("library.place", json!({"bitmap": b, "x": 380, "y": 330})), "element"));
                 let banner = id(self.run("draw.rect", json!({"x": 700, "y": 270, "w": 320, "h": 120, "fill": "#e8833a", "stroke": "#4a2c14", "stroke_width": 3, "object": true})), "element");
@@ -1977,7 +1981,7 @@ impl App {
                     self.run("warp.pin_move", json!({"element": el, "pin": p[2], "x": x1 - 10.0, "y": y - 70.0, "frame": 23}));
                 }
                 self.run("timeline.goto", json!({"frame": 0}));
-                self.warp_pin = pins.first().map(|&(el, p, _, _)| (anicraft_engine::doc::ElementId(el), anicraft_engine::doc::warp::PinId(p[2])));
+                self.warp_pin = pins.first().map(|&(el, p, _, _)| (add_ani_engine::doc::ElementId(el), add_ani_engine::doc::warp::PinId(p[2])));
                 self.tool = Tool::Warp;
             }
             Some(which @ ("onion" | "onionmenu")) => {
@@ -2017,7 +2021,7 @@ impl App {
             Some("videoimport") => {
                 // File › Import › Import Video (ADR 0116) with a film described: the two ways
                 // to take it, the options and what it will cost (no ffmpeg needed to show it).
-                let probe = anicraft_engine::video::Probe { width: 1920, height: 1080, duration: Some(8.0), fps: Some(29.97), audio: true };
+                let probe = add_ani_engine::video::Probe { width: 1920, height: 1080, duration: Some(8.0), fps: Some(29.97), audio: true };
                 crate::video_import::open_with(self, PathBuf::from("walk-cycle.mp4"), probe);
                 if let Some(d) = &mut self.video_import {
                     d.mode = crate::video_import::Mode::Frames;
@@ -2032,7 +2036,7 @@ impl App {
                 // (ADR 0061): onion skin on, the top layer outlined in orange and 200 % tall,
                 // the next one left out of onion skin.
                 self.onion.ghosts = true;
-                let ids: Vec<u64> = self.s.timeline().layers.iter().filter(|l| !matches!(l.kind, anicraft_engine::doc::LayerKind::Folder | anicraft_engine::doc::LayerKind::Camera)).map(|l| l.id.0).collect();
+                let ids: Vec<u64> = self.s.timeline().layers.iter().filter(|l| !matches!(l.kind, add_ani_engine::doc::LayerKind::Folder | add_ani_engine::doc::LayerKind::Camera)).map(|l| l.id.0).collect();
                 if let Some(&top) = ids.first() {
                     self.run("layer.set_properties", json!({"layer": top, "outline": true, "color": "#ff8a65", "height": 200}));
                 }
@@ -2060,8 +2064,8 @@ impl App {
                 self.run("edit.select_all", json!({}));
             }
             Some("plugins") => {
-                // The first generator's dialog, previewing (run with ANICRAFT_PLUGINS set).
-                let first = self.s.plugins.list().find(|p| crate::plugins_ui::is_command(p) && !p.manifest().params.is_empty() && p.manifest().selection == anicraft_engine::plugins::SelectionNeed::Optional).map(|p| p.id().to_string());
+                // The first generator's dialog, previewing (run with ADD_ANI_PLUGINS set).
+                let first = self.s.plugins.list().find(|p| crate::plugins_ui::is_command(p) && !p.manifest().params.is_empty() && p.manifest().selection == add_ani_engine::plugins::SelectionNeed::Optional).map(|p| p.id().to_string());
                 match first {
                     Some(id) => crate::plugins_ui::open(self, &id),
                     None => self.show_plugins = true,
@@ -2136,10 +2140,10 @@ impl App {
                 } else if let Some(id) = self.s.visible_elements().iter().find(|e| e.name == "play_btn").map(|e| e.id.0) {
                     self.run("symbol.edit", json!({"id": id}));
                     let tone: Vec<f32> = (0..4410).map(|i| (i as f32 * 0.12).sin() * 0.6 * (-(i as f32) / 900.0).exp()).collect();
-                    let dir = std::env::temp_dir().join("anicraft-demo");
+                    let dir = std::env::temp_dir().join("add-ani-demo");
                     let wav = dir.join("click.wav");
                     let _ = std::fs::create_dir_all(&dir);
-                    if std::fs::write(&wav, anicraft_engine::doc::audio::wav::encode(44_100, 1, &tone, anicraft_engine::doc::audio::wav::Bits::Int16)).is_ok()
+                    if std::fs::write(&wav, add_ani_engine::doc::audio::wav::encode(44_100, 1, &tone, add_ani_engine::doc::audio::wav::Bits::Int16)).is_ok()
                         && let Some(v) = self.run("file.import_to_library", json!({"path": wav.display().to_string()}))
                     {
                         self.run("sound.place", json!({"sound": v["sound"], "frame": 1}));
@@ -2164,7 +2168,7 @@ impl App {
                 let code = if which == "scriptproblems" { problems } else { runs };
                 self.run("script.set", json!({"frame": 0, "text": code, "language": "actionscript3"}));
                 self.run("script.set_class", json!({"class": "com.example.Menu"}));
-                if let Some(button) = self.s.doc.library.iter().find(|s| s.kind == anicraft_engine::doc::SymbolKind::Button).map(|s| s.id.0) {
+                if let Some(button) = self.s.doc.library.iter().find(|s| s.kind == add_ani_engine::doc::SymbolKind::Button).map(|s| s.id.0) {
                     self.run("script.set_class", json!({"symbol": button, "class": "com.example.PlayButton", "base": "flash.display.SimpleButton"}));
                 }
                 crate::actions_panel::open(self, crate::actions_panel::Tab::Frame);
@@ -2184,8 +2188,8 @@ impl App {
                     self.run("draw.rect", json!({"x": 120 + 80 * i, "y": 40, "w": 80, "h": 320, "fill": c, "stroke": null}));
                 }
                 let mask = self.run("layer.new", json!({"name": "Soft mask"})).and_then(|v| v["layer"].as_u64());
-                let stops = vec![anicraft_engine::doc::GradientStop { offset: 0.0, color: anicraft_engine::doc::Rgba::WHITE }, anicraft_engine::doc::GradientStop { offset: 1.0, color: anicraft_engine::doc::Rgba::WHITE.with_alpha(0.0) }];
-                let swatch = self.s.style.fill_paint.replace(anicraft_engine::doc::Paint::radial(anicraft_engine::geom::Vec2::new(320.0, 200.0), 190.0, stops));
+                let stops = vec![add_ani_engine::doc::GradientStop { offset: 0.0, color: add_ani_engine::doc::Rgba::WHITE }, add_ani_engine::doc::GradientStop { offset: 1.0, color: add_ani_engine::doc::Rgba::WHITE.with_alpha(0.0) }];
+                let swatch = self.s.style.fill_paint.replace(add_ani_engine::doc::Paint::radial(add_ani_engine::geom::Vec2::new(320.0, 200.0), 190.0, stops));
                 self.run("draw.ellipse", json!({"x": 130, "y": 10, "w": 380, "h": 380, "stroke": null}));
                 self.s.style.fill_paint = swatch;
                 self.run("layer.toggle_mask", json!({}));
@@ -2204,7 +2208,7 @@ impl App {
                 if which == "softmask"
                     && let Some(m) = mask
                 {
-                    crate::layer_props::open(self, Some(anicraft_engine::doc::LayerId(m)));
+                    crate::layer_props::open(self, Some(add_ani_engine::doc::LayerId(m)));
                 }
             }
             Some("pathedit") => {
@@ -2223,7 +2227,7 @@ impl App {
                     self.run("element.select", json!({"ids": [w]}));
                     self.run("edit.delete", json!({}));
                     self.run("element.select", json!({"ids": [t]}));
-                    self.points = vec![(anicraft_engine::doc::ElementId(t), 1, anicraft_engine::geom::edit::ANCHOR)];
+                    self.points = vec![(add_ani_engine::doc::ElementId(t), 1, add_ani_engine::geom::edit::ANCHOR)];
                 }
                 self.tool = Tool::Subselect;
             }
@@ -2241,12 +2245,12 @@ impl App {
                     self.run("text.style", json!({"start": 22, "end": 26, "underline": true, "url": "https://example.org"}));
                     self.run("text.paragraph", json!({"start": 15, "end": 39, "align": "center"}));
                     let block = self.s.visible_elements().into_iter().find(|e| e.id.0 == id).and_then(|e| match &e.kind {
-                        anicraft_engine::doc::ElementKind::Text(t) => Some((e.transform.apply(anicraft_engine::geom::Vec2::ZERO), t.clone())),
+                        add_ani_engine::doc::ElementKind::Text(t) => Some((e.transform.apply(add_ani_engine::geom::Vec2::ZERO), t.clone())),
                         _ => None,
                     });
                     if let Some((at, t)) = block {
                         self.tool = Tool::Text;
-                        let mut te = TextEditing::new(egui::pos2(at.x, at.y), Some(anicraft_engine::doc::ElementId(id)), Some(&t), &self.s.text_style);
+                        let mut te = TextEditing::new(egui::pos2(at.x, at.y), Some(add_ani_engine::doc::ElementId(id)), Some(&t), &self.s.text_style);
                         te.sel = (0, 6);
                         self.text_edit = Some(te);
                     }
@@ -2363,27 +2367,27 @@ impl App {
                 self.tool = Tool::Transform;
                 self.run("modify.transformation_point", json!({"x": 442, "y": 542}));
                 let (sin, cos) = (-35f32).to_radians().sin_cos();
-                let turn = anicraft_engine::geom::Affine::translate(442.0, 542.0).mul(&anicraft_engine::geom::Affine { m: [cos, sin, -sin, cos, 0.0, 0.0] }).mul(&anicraft_engine::geom::Affine::translate(-442.0, -542.0));
+                let turn = add_ani_engine::geom::Affine::translate(442.0, 542.0).mul(&add_ani_engine::geom::Affine { m: [cos, sin, -sin, cos, 0.0, 0.0] }).mul(&add_ani_engine::geom::Affine::translate(-442.0, -542.0));
                 let [a, b, c, d, e, f] = turn.m;
                 self.run("modify.transform", json!({"a": a, "b": b, "c": c, "d": d, "e": e, "f": f}));
             }
             Some("layeropacity") => {
                 // Layer opacity (ADR 0111, #279): the top two layers faded, each as one, with
                 // the percentage beside their names; Layer Properties open on the active one.
-                let ids: Vec<u64> = self.s.timeline().layers.iter().filter(|l| !matches!(l.kind, anicraft_engine::doc::LayerKind::Folder | anicraft_engine::doc::LayerKind::Camera)).map(|l| l.id.0).collect();
+                let ids: Vec<u64> = self.s.timeline().layers.iter().filter(|l| !matches!(l.kind, add_ani_engine::doc::LayerKind::Folder | add_ani_engine::doc::LayerKind::Camera)).map(|l| l.id.0).collect();
                 for (id, opacity) in ids.iter().zip([40, 65]) {
                     self.run("layer.set_opacity", json!({"layer": id, "opacity": opacity}));
                 }
-                crate::layer_props::open(self, ids.first().map(|id| anicraft_engine::doc::LayerId(*id)));
+                crate::layer_props::open(self, ids.first().map(|id| add_ani_engine::doc::LayerId(*id)));
             }
             Some("points") => {
                 // A pencil stroke and a pen path being edited, with one smooth point selected.
                 let wave: Vec<[f32; 2]> = (0..=240).map(|i| [140.0 + i as f32 * 1.5, 330.0 + (i as f32 * 0.06).sin() * 28.0]).collect();
                 self.run("draw.freehand", json!({"points": wave, "stroke_width": 3}));
                 if let Some(v) = self.run("draw.path", json!({"d": "M 520 90 L 700 120 L 660 260 L 540 230 Z"})) {
-                    let id = anicraft_engine::doc::ElementId(v["element"].as_u64().unwrap_or(0));
+                    let id = add_ani_engine::doc::ElementId(v["element"].as_u64().unwrap_or(0));
                     self.run("path.convert_point", json!({"id": id.0, "cmd": 1, "smooth": true}));
-                    self.points = vec![(id, 1, anicraft_engine::geom::edit::ANCHOR)];
+                    self.points = vec![(id, 1, add_ani_engine::geom::edit::ANCHOR)];
                 }
                 self.tool = Tool::Subselect;
             }
@@ -2429,7 +2433,7 @@ impl App {
                     let r = self.run("raw.move_point", json!({"x": 480, "y": 120, "to_x": 520, "to_y": 214, "snap": 10, "merge": false}));
                     let f = |k: &str| r.as_ref().and_then(|v| v.get(k)).and_then(Value::as_f64).unwrap_or(0.0) as f32;
                     self.raw_points = r.as_ref().and_then(|v| v.get("points")).cloned().unwrap_or(Value::Null);
-                    self.snap_ring = r.as_ref().and_then(|v| v.get("snapped")).filter(|v| v.is_object()).map(|_| anicraft_engine::geom::Vec2::new(f("x"), f("y")));
+                    self.snap_ring = r.as_ref().and_then(|v| v.get("snapped")).filter(|v| v.is_object()).map(|_| add_ani_engine::geom::Vec2::new(f("x"), f("y")));
                     self.drag = Drag::RawPoint { at: egui::pos2(f("x"), f("y")), off: egui::Vec2::ZERO };
                 }
                 self.tool = Tool::Select;
@@ -2453,7 +2457,7 @@ impl App {
                 self.tool = Tool::Subselect;
                 let v = self.run("raw.subselect", json!({"x": 480, "y": 450, "slop": 4}));
                 self.raw_ends = Vec::new();
-                let anchor = anicraft_engine::geom::Vec2::new(600.0, 330.0);
+                let anchor = add_ani_engine::geom::Vec2::new(600.0, 330.0);
                 self.raw_anchors = vec![anchor];
                 let pts = self.s.raw_points(&self.s.selection.on(self.s.layer));
                 if let (Some(_), Some(h)) = (v, pts.handles.iter().find(|h| h.anchor.distance(anchor) < 0.5 && h.at.y > anchor.y)) {
@@ -2479,7 +2483,7 @@ impl App {
                 self.tool = Tool::Subselect;
                 self.run("raw.subselect", json!({"x": 400, "y": 400, "slop": 4}));
                 self.raw_ends = Vec::new();
-                self.raw_anchors = vec![anicraft_engine::geom::Vec2::new(620.0, 270.0)];
+                self.raw_anchors = vec![add_ani_engine::geom::Vec2::new(620.0, 270.0)];
             }
             Some("parenting") | Some("parentmenu") => {
                 // Layer parenting (ADR 0113): an arm of three parented layers, mid-tween, the
@@ -2499,7 +2503,7 @@ impl App {
                 self.run("edit.deselect", json!({}));
                 self.tool = Tool::Line;
                 self.drag = Drag::Shape { start: egui::pos2(240.0, 400.0), cur: egui::pos2(560.0, 140.0) };
-                self.snap_ring = Some(anicraft_engine::geom::Vec2::new(560.0, 140.0));
+                self.snap_ring = Some(add_ani_engine::geom::Vec2::new(560.0, 140.0));
             }
             Some("rulers") | Some("editguides") | Some("editgrid") => {
                 // Rulers, grid and guides (ADR 0076): a rectangle being drawn from one guide
@@ -2515,7 +2519,7 @@ impl App {
                 self.run("edit.deselect", json!({}));
                 self.tool = Tool::Rect;
                 self.drag = Drag::Shape { start: egui::pos2(960.0, 160.0), cur: egui::pos2(1120.0, 400.0) };
-                self.snap_ring = Some(anicraft_engine::geom::Vec2::new(1120.0, 400.0));
+                self.snap_ring = Some(add_ani_engine::geom::Vec2::new(1120.0, 400.0));
                 match which {
                     Some("editguides") => crate::aids_dialog::open_guides(self, true),
                     Some("editgrid") => crate::aids_dialog::open_grid(self),
@@ -2626,13 +2630,13 @@ impl App {
                         })
                         .collect()
                 };
-                let mut names: Vec<String> = anicraft_engine::brush_library::BUILTIN.iter().map(|(k, _)| (*k).to_string()).collect();
+                let mut names: Vec<String> = add_ani_engine::brush_library::BUILTIN.iter().map(|(k, _)| (*k).to_string()).collect();
                 names.push("Wet Ink".into()); // i18n-exempt: a sample brush name
                 let as_stroke = which == "paintbrush";
                 for (i, name) in names.iter().enumerate() {
                     let y = 70.0 + i as f32 * 78.0;
                     self.run("draw.brush", json!({"points": wave(y, 330.0, 560.0), "preset": name, "color": "#1b2a4a", "as_stroke": as_stroke}));
-                    let label = anicraft_engine::brush_library::BUILTIN.iter().find(|(k, _)| k == name).map_or(name.as_str(), |(_, n)| n);
+                    let label = add_ani_engine::brush_library::BUILTIN.iter().find(|(k, _)| k == name).map_or(name.as_str(), |(_, n)| n);
                     self.run("text.create", json!({"x": 60, "y": y - 14.0, "text": label, "size": 22, "color": "#3a4150"}));
                 }
                 self.run("edit.deselect", json!({}));
@@ -2640,13 +2644,13 @@ impl App {
                     self.tool = Tool::Width;
                 } else {
                     self.tool = Tool::Brush;
-                    if let Some(p) = anicraft_engine::brush_library::builtin("ink_pen") {
+                    if let Some(p) = add_ani_engine::brush_library::builtin("ink_pen") {
                         crate::brush_panel::choose(self, &p);
                     }
-                    self.brush.curve = anicraft_engine::geom::pressure::PressureCurve::new(&[[0.0, 0.0], [0.35, 0.62], [0.7, 0.8], [1.0, 1.0]]);
+                    self.brush.curve = add_ani_engine::geom::pressure::PressureCurve::new(&[[0.0, 0.0], [0.35, 0.62], [0.7, 0.8], [1.0, 1.0]]);
                     self.brush_lib.open = which == "brushlibrary";
                     if which == "brushlibrary"
-                        && let Some(p) = anicraft_engine::brush_library::builtin("chalk")
+                        && let Some(p) = add_ani_engine::brush_library::builtin("chalk")
                     {
                         crate::brush_panel::choose(self, &p);
                     }
@@ -2683,7 +2687,7 @@ impl App {
                 self.brush.size = 24.0;
                 self.brush.mode = crate::brushtool::BrushOptions::default().mode;
                 if which == "brushing" {
-                    self.brush_samples = (0..=40).map(|i| (anicraft_engine::geom::Vec2::new(150.0 + i as f32 * 9.0, 610.0 - (i as f32 * 0.16).sin() * 30.0), Some(0.3 + i as f32 / 60.0))).collect();
+                    self.brush_samples = (0..=40).map(|i| (add_ani_engine::geom::Vec2::new(150.0 + i as f32 * 9.0, 610.0 - (i as f32 * 0.16).sin() * 30.0), Some(0.3 + i as f32 / 60.0))).collect();
                     self.drag = Drag::Brush;
                 }
             }
@@ -2718,13 +2722,13 @@ impl App {
                         // Started in the yellow rectangle: it paints only there.
                         self.run("draw.brush", json!({"points": wave(250.0).into_iter().skip(10).collect::<Vec<_>>(), "size": 36, "mode": "inside", "color": "#e8553b"}));
                         // The blue oval selected: Paint Selection keeps to it.
-                        if let Some(oval) = self.s.visible_elements().iter().find(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.fill == Some(anicraft_engine::doc::Paint::Solid(anicraft_engine::doc::Rgba::hex(0x3d8bfd))))).map(|e| e.id.0) {
+                        if let Some(oval) = self.s.visible_elements().iter().find(|e| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.fill == Some(add_ani_engine::doc::Paint::Solid(add_ani_engine::doc::Rgba::hex(0x3d8bfd))))).map(|e| e.id.0) {
                             self.run("element.select", json!({"ids": [oval]}));
                             self.run("draw.brush", json!({"points": wave(380.0), "size": 30, "mode": "selection", "color": "#7cc576"}));
                         }
                         self.run("edit.deselect", json!({}));
                         self.tool = Tool::Brush;
-                        self.brush.mode = anicraft_engine::cmds_brush::PaintMode::Inside;
+                        self.brush.mode = add_ani_engine::cmds_brush::PaintMode::Inside;
                     }
                     "drawingedit" => {
                         self.run("draw.rect", with(json!({"x": 140, "y": 180, "w": 300, "h": 220, "radius": 24, "fill": "#e8553b"})));
@@ -2742,9 +2746,9 @@ impl App {
                         self.run("draw.rect", with(json!({"x": 560, "y": 200, "w": 360, "h": 220, "fill": "#e8553b"})));
                         crate::shape_envelope::open(self);
                         if let Some((_, _, mesh)) = self.s.envelope() {
-                            let mut m = crate::shape_envelope::moved(&mesh, 1, anicraft_engine::geom::Vec2::new(0.0, -80.0));
-                            m = crate::shape_envelope::moved(&m, 13, anicraft_engine::geom::Vec2::new(30.0, 60.0));
-                            m = crate::shape_envelope::moved(&m, 3, anicraft_engine::geom::Vec2::new(40.0, -20.0));
+                            let mut m = crate::shape_envelope::moved(&mesh, 1, add_ani_engine::geom::Vec2::new(0.0, -80.0));
+                            m = crate::shape_envelope::moved(&m, 13, add_ani_engine::geom::Vec2::new(30.0, 60.0));
+                            m = crate::shape_envelope::moved(&m, 3, add_ani_engine::geom::Vec2::new(40.0, -20.0));
                             let points: Vec<[f32; 2]> = m.iter().map(|p| [p.x, p.y]).collect();
                             self.run("modify.envelope_move", json!({"points": points}));
                         }
@@ -2771,7 +2775,7 @@ impl App {
                 self.tool = Tool::Eraser;
                 self.eraser = crate::erasertool::EraserOptions { size: 30.0, ..Default::default() };
                 if which == "erasing" {
-                    self.brush_samples = (0..=40).map(|i| (anicraft_engine::geom::Vec2::new(700.0 + i as f32 * 9.0, 470.0 - (i as f32 * 0.2).sin() * 40.0), None)).collect();
+                    self.brush_samples = (0..=40).map(|i| (add_ani_engine::geom::Vec2::new(700.0 + i as f32 * 9.0, 470.0 - (i as f32 * 0.2).sin() * 40.0), None)).collect();
                     self.drag = Drag::Eraser;
                 }
             }
@@ -2802,7 +2806,7 @@ impl App {
                 }
                 self.run("edit.deselect", json!({}));
                 self.tool = Tool::Brush;
-                if let Some(p) = anicraft_engine::brush_library::builtin("charcoal") {
+                if let Some(p) = add_ani_engine::brush_library::builtin("charcoal") {
                     crate::brush_panel::choose(self, &p);
                 }
             }
@@ -2813,29 +2817,29 @@ impl App {
                 // with the hint that says how to erase inside it.
                 self.run("layer.new", json!({"name": "Erased"}));
                 self.run("draw.object_drawing", json!({"on": false}));
-                let stops = vec![anicraft_engine::doc::GradientStop { offset: 0.0, color: anicraft_engine::doc::Rgba::hex(0xe8553b) }, anicraft_engine::doc::GradientStop { offset: 1.0, color: anicraft_engine::doc::Rgba::hex(0x3d8bfd) }];
-                self.s.style.fill_paint = Some(anicraft_engine::doc::Paint::linear(anicraft_engine::geom::Vec2::new(120.0, 0.0), anicraft_engine::geom::Vec2::new(600.0, 0.0), stops));
+                let stops = vec![add_ani_engine::doc::GradientStop { offset: 0.0, color: add_ani_engine::doc::Rgba::hex(0xe8553b) }, add_ani_engine::doc::GradientStop { offset: 1.0, color: add_ani_engine::doc::Rgba::hex(0x3d8bfd) }];
+                self.s.style.fill_paint = Some(add_ani_engine::doc::Paint::linear(add_ani_engine::geom::Vec2::new(120.0, 0.0), add_ani_engine::geom::Vec2::new(600.0, 0.0), stops));
                 self.s.style.lock_fill = true;
                 self.run("draw.rect", json!({"x": 120, "y": 120, "w": 480, "h": 240, "stroke": null}));
                 self.s.style.fill_paint = None;
                 self.s.style.lock_fill = false;
                 let band: Vec<[f32; 2]> = (0..=60).map(|i| [360.0 + (i as f32 * 0.2).sin() * 40.0, 90.0 + i as f32 * 5.0]).collect();
                 self.run("draw.erase", json!({"points": band, "size": 36}));
-                self.s.style.set_profile(anicraft_engine::doc::ProfilePreset::TaperBoth);
+                self.s.style.set_profile(add_ani_engine::doc::ProfilePreset::TaperBoth);
                 self.run("draw.line", json!({"x0": 120, "y0": 480, "x1": 600, "y1": 480, "stroke": "#1b2a4a", "stroke_width": 28}));
-                self.s.style.set_profile(anicraft_engine::doc::ProfilePreset::Uniform);
+                self.s.style.set_profile(add_ani_engine::doc::ProfilePreset::Uniform);
                 for x in [260.0f32, 440.0] {
                     self.run("draw.erase", json!({"points": [[x, 440.0], [x + 10.0, 520.0]], "size": 44}));
                 }
                 self.run("draw.ellipse", json!({"x": 760, "y": 160, "w": 300, "h": 300, "fill": "#f2c14e", "stroke": "#1b2a4a", "stroke_width": 4}));
                 self.run("edit.select_all", json!({}));
-                let disc = self.s.visible_elements().iter().filter(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge && sh.path.bounds().transformed(&e.transform).min.x >= 740.0)).map(|e| e.id.0).collect::<Vec<_>>();
+                let disc = self.s.visible_elements().iter().filter(|e| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.merge && sh.path.bounds().transformed(&e.transform).min.x >= 740.0)).map(|e| e.id.0).collect::<Vec<_>>();
                 self.run("element.select", json!({"ids": disc}));
                 self.run("modify.convert_to_symbol", json!({"name": "Sun"})); // i18n-exempt: a sample symbol name
                 self.run("edit.deselect", json!({}));
                 self.tool = Tool::Eraser;
                 self.eraser = crate::erasertool::EraserOptions { size: 30.0, ..Default::default() };
-                self.brush_samples = (0..=30).map(|i| (anicraft_engine::geom::Vec2::new(720.0 + i as f32 * 12.0, 310.0), None)).collect();
+                self.brush_samples = (0..=30).map(|i| (add_ani_engine::geom::Vec2::new(720.0 + i as f32 * 12.0, 310.0), None)).collect();
                 crate::erasertool::commit(self, crate::pathtools::Xf { origin: egui::Pos2::ZERO, zoom: 1.0 });
             }
             Some(which @ ("datachart" | "datatable")) => {
@@ -2918,9 +2922,9 @@ impl App {
             }
             Some("plugineases") => {
                 // The demo ball's tween on a plug-in's ease (Smooth Steps 4 of the sample
-                // Stepped Eases), the timeline's ease menu open on it (ANICRAFT_PLUGINS set).
+                // Stepped Eases), the timeline's ease menu open on it (ADD_ANI_PLUGINS set).
                 let ball = self.s.timeline().layers.iter().find(|l| l.keyframes.first().is_some_and(|k| k.tween.is_some() && k.motion.is_none())).map(|l| l.id.0);
-                let ease = anicraft_engine::cmds_ease::plugin_eases(&self.s).into_iter().find(|(_, c)| c.id.starts_with("smooth")).or_else(|| anicraft_engine::cmds_ease::plugin_eases(&self.s).into_iter().next());
+                let ease = add_ani_engine::cmds_ease::plugin_eases(&self.s).into_iter().find(|(_, c)| c.id.starts_with("smooth")).or_else(|| add_ani_engine::cmds_ease::plugin_eases(&self.s).into_iter().next());
                 if let (Some(id), Some((p, c))) = (ball, ease) {
                     self.run("layer.select", json!({"layer": id}));
                     self.run("timeline.goto", json!({"frame": 4}));
@@ -2950,7 +2954,7 @@ impl App {
                     if let Some(ed) = self.ease.as_mut()
                         && which == "easepreset"
                     {
-                        ed.group = Some(anicraft_engine::doc::EaseGroup::Position);
+                        ed.group = Some(add_ani_engine::doc::EaseGroup::Position);
                     }
                     crate::ease_editor::select(self, if which == "ease" { 1 } else { 3 });
                 }
@@ -3044,7 +3048,7 @@ impl App {
                 self.run("bone.solve", json!({"bone": b2, "x": 700, "y": 560, "frame": 0}));
                 self.run("bone.pose", json!({"bone": b1, "angle": -35, "frame": 23}));
                 self.run("timeline.goto", json!({"frame": 0}));
-                self.bone_sel = Some(anicraft_engine::doc::BoneId(b2));
+                self.bone_sel = Some(add_ani_engine::doc::BoneId(b2));
                 self.tool = Tool::Select;
             }
             Some("springbones") => {
@@ -3072,7 +3076,7 @@ impl App {
                 self.run("bone.set_translation", json!({"bone": b3, "axis": "x", "min": -20, "max": 40}));
                 self.run("timeline.goto", json!({"frame": 16}));
                 self.tool = Tool::Select;
-                crate::bone_tool::select(self, self.s.layer, Some(anicraft_engine::doc::BoneId(b3)));
+                crate::bone_tool::select(self, self.s.layer, Some(add_ani_engine::doc::BoneId(b3)));
             }
             Some("shapebones") => {
                 // A tail with bones inside it (ADR 0071): four bones, curled at frame 1 and the
@@ -3094,7 +3098,7 @@ impl App {
                     self.run("bone.pose", json!({"bone": b, "angle": z, "frame": 23}));
                 }
                 self.run("timeline.goto", json!({"frame": 0}));
-                self.bone_sel = bones.get(1).copied().map(anicraft_engine::doc::BoneId);
+                self.bone_sel = bones.get(1).copied().map(add_ani_engine::doc::BoneId);
                 self.tool = Tool::Bind;
             }
             Some("mixedbones") => {
@@ -3151,7 +3155,7 @@ impl App {
                 }
                 self.run("timeline.goto", json!({"frame": 0}));
                 self.tool = Tool::Select;
-                crate::bone_tool::select(self, self.s.layer, Some(anicraft_engine::doc::BoneId(neck)));
+                crate::bone_tool::select(self, self.s.layer, Some(add_ani_engine::doc::BoneId(neck)));
             }
             Some("shapeweights") => {
                 // Painted weights (ADR 0090): the tail of `shapebones` at rest, a point added to
@@ -3186,9 +3190,9 @@ impl App {
                 self.run("timeline.goto", json!({"frame": 0}));
                 self.run("path.add_point", json!({"id": shape, "x": 470.0, "y": mid(470.0) - half(470.0), "slop": 8}));
                 let b2 = bones.get(1).copied().unwrap_or(0);
-                self.bone_sel = Some(anicraft_engine::doc::BoneId(b2));
+                self.bone_sel = Some(add_ani_engine::doc::BoneId(b2));
                 self.tool = Tool::Bind;
-                self.bind = crate::bind_tool::BindOptions { paint: true, radius: 55.0, strength: 35.0, point: Some(14), preview: Some(anicraft_engine::geom::Vec2::new(500.0, mid(500.0) - 20.0)), ..Default::default() };
+                self.bind = crate::bind_tool::BindOptions { paint: true, radius: 55.0, strength: 35.0, point: Some(14), preview: Some(add_ani_engine::geom::Vec2::new(500.0, mid(500.0) - 20.0)), ..Default::default() };
                 // A stroke along the top edge, still under way.
                 self.s.begin_gesture(tr_noop!("Paint Weights"));
                 let at: Vec<[f32; 2]> = (0..25).map(|i| 300.0 + 8.0 * i as f32).map(|x| [x, mid(x) - 20.0]).collect();
@@ -3236,7 +3240,7 @@ impl App {
                 // pushed out on its left side and selected.
                 let wave: Vec<[f32; 2]> = (0..=200).map(|i| [180.0 + i as f32 * 4.0, 420.0 - (i as f32 * 0.035).sin() * 110.0]).collect();
                 if let Some(v) = self.run("draw.freehand", json!({"points": wave, "stroke": "#1b2a4a", "stroke_width": 14, "profile": "taper_both"})) {
-                    let id = anicraft_engine::doc::ElementId(v["element"].as_u64().unwrap_or(0));
+                    let id = add_ani_engine::doc::ElementId(v["element"].as_u64().unwrap_or(0));
                     if let Some(w) = self.run("stroke.set_width_point", json!({"id": id.0, "t": 0.3, "left": 2.4, "right": 0.9})) {
                         self.width_sel = w["index"].as_u64().map(|i| (id, i as usize));
                     }
@@ -3287,7 +3291,7 @@ impl App {
                 if which == "motion" {
                     self.show_panel(crate::dock::Panel::MotionEditor);
                 }
-                self.me_prop = anicraft_engine::doc::Property::Y;
+                self.me_prop = add_ani_engine::doc::Property::Y;
                 self.me_key = Some(0);
                 self.run("timeline.goto", json!({"frame": 6}));
             }
@@ -3296,7 +3300,7 @@ impl App {
                 // frame picked on the lane and dragged three frames later, mid-drag.
                 self.open_panel(Some("motion"));
                 let Some((start, mid)) = self.s.active_layer().and_then(|l| l.keyframes.first()).map(|k| (k.start, k.duration / 2)) else { return };
-                let keys: Vec<(anicraft_engine::doc::Property, u32)> = self.s.active_layer().and_then(|l| l.keyframes.first()).and_then(|k| k.motion.as_ref()).map(|m| m.tracks.iter().filter(|t| t.key_at(mid).is_some()).map(|t| (t.property, mid)).collect()).unwrap_or_default();
+                let keys: Vec<(add_ani_engine::doc::Property, u32)> = self.s.active_layer().and_then(|l| l.keyframes.first()).and_then(|k| k.motion.as_ref()).map(|m| m.tracks.iter().filter(|t| t.key_at(mid).is_some()).map(|t| (t.property, mid)).collect()).unwrap_or_default();
                 self.me_sel = keys;
                 self.me_sel_at = (self.s.layer.0, start);
                 let by = motion_editor::retime(self, start, 3).unwrap_or(0);
@@ -3324,7 +3328,7 @@ impl App {
                     self.run("motion.set_ease", json!({"property": "filter.0.blur_x", "frame": mid + 1, "easing": {"bezier": [0.5, 0.0, 0.3, 1.0]}}));
                     self.s.mark_saved();
                     self.show_panel(crate::dock::Panel::MotionEditor);
-                    self.me_prop = anicraft_engine::doc::Property::from_key("filter.0.blur_x").unwrap_or(anicraft_engine::doc::Property::X);
+                    self.me_prop = add_ani_engine::doc::Property::from_key("filter.0.blur_x").unwrap_or(add_ani_engine::doc::Property::X);
                     self.me_key = Some(0);
                     // The filter rows in view.
                     self.me_vscroll = 6.0;
@@ -3353,8 +3357,8 @@ impl App {
                     // The colour's channels listed (the editor starts a span with them closed).
                     let start = self.s.active_layer().and_then(|l| l.keyframes.first()).map_or(0, |k| k.start);
                     self.me_sel_at = (self.s.layer.0, start);
-                    self.me_open = vec![(0, anicraft_engine::doc::FilterColor::Color)];
-                    self.me_prop = anicraft_engine::doc::Property::from_key("filter.0.color_red").unwrap_or(anicraft_engine::doc::Property::X);
+                    self.me_open = vec![(0, add_ani_engine::doc::FilterColor::Color)];
+                    self.me_prop = add_ani_engine::doc::Property::from_key("filter.0.color_red").unwrap_or(add_ani_engine::doc::Property::X);
                     self.me_key = Some(0);
                     // The filter rows in view.
                     self.me_vscroll = 7.0;
@@ -3454,7 +3458,7 @@ impl App {
                 if which == "motionpins" {
                     self.show_panel(crate::dock::Panel::MotionEditor);
                 }
-                self.me_prop = anicraft_engine::doc::Property::Y;
+                self.me_prop = add_ani_engine::doc::Property::Y;
                 self.me_key = None;
             }
             Some("keeparea") => {
@@ -3472,7 +3476,7 @@ impl App {
                 self.run("timeline.goto", json!({"frame": 12}));
                 self.frame_sel = Some(timeline::FrameSel::cell(self.s.layer, 12));
                 self.show_panel(crate::dock::Panel::MotionEditor);
-                self.me_prop = anicraft_engine::doc::Property::ScaleY;
+                self.me_prop = add_ani_engine::doc::Property::ScaleY;
                 self.me_key = None;
             }
             Some("penpoints") => {
@@ -3483,23 +3487,23 @@ impl App {
                 self.s.style.object_drawing = true;
                 if let Some(id) = self.run("draw.path", json!({"d": "M120 260 C160 180 240 180 280 260 L360 260", "object": true, "fill": null})).and_then(|_| self.s.selection.ids().next()).map(|id| id.0) {
                     self.s.mark_saved();
-                    let v = |x: f32, y: f32| anicraft_engine::geom::Vec2::new(x, y);
+                    let v = |x: f32, y: f32| add_ani_engine::geom::Vec2::new(x, y);
                     let was = [v(440.0, 200.0), v(400.0, 190.0), v(480.0, 210.0)];
                     self.pen = Some(pathtools::PenPath {
                         knots: vec![[v(360.0, 260.0); 3], [v(440.0, 200.0), v(430.0, 250.0), v(450.0, 150.0)]],
                         dragging: true,
                         grip: pathtools::PenGrip::Adjust { was },
-                        extends: Some((anicraft_engine::doc::ElementId(id), false)),
+                        extends: Some((add_ani_engine::doc::ElementId(id), false)),
                     });
                 }
             }
             Some("pen") => {
                 // A pen path still being drawn: a corner, a smooth point with handles, a corner.
                 self.tool = Tool::Pen;
-                let k = |x: f32, y: f32| [anicraft_engine::geom::Vec2::new(x, y); 3];
+                let k = |x: f32, y: f32| [add_ani_engine::geom::Vec2::new(x, y); 3];
                 let mut curve = k(260.0, 140.0);
-                curve[1] = anicraft_engine::geom::Vec2::new(220.0, 180.0);
-                curve[2] = anicraft_engine::geom::Vec2::new(300.0, 100.0);
+                curve[1] = add_ani_engine::geom::Vec2::new(220.0, 180.0);
+                curve[2] = add_ani_engine::geom::Vec2::new(300.0, 100.0);
                 self.pen = Some(pathtools::PenPath { knots: vec![k(120.0, 160.0), curve, k(380.0, 150.0)], ..Default::default() });
             }
             _ => {}
@@ -3605,7 +3609,7 @@ impl App {
                 match v.get("report").and_then(Value::as_str) {
                     // An imported file: say what came across and what didn't, and that saving
                     // makes a new .anicraft document.
-                    Some(r) => self.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                    Some(r) => self.status_ok(tr!("{report} Save to keep it as an ADD Ani document.", report = r)),
                     None => match v["template"].as_str() {
                         Some(t) => self.status_ok(tr!("New document from the template “{name}”", name = crate::i18n::t_dyn(t))),
                         None => self.status_ok(if id == "file.open" || id == "file.open_recent" { tr!("Opened") } else { tr!("New document") }),
@@ -3647,7 +3651,7 @@ impl App {
                 self.status_ok(trn!("Baked the data into {n} new keyframe. {undo} to undo.", "Baked the data into {n} new keyframes. {undo} to undo.", n, undo = self.undo_key()));
             }
             "file.import" | "file.import_to_library" if v.get("sound").is_some() => {
-                let id = anicraft_engine::doc::SoundId(v["sound"].as_u64().unwrap_or(0));
+                let id = add_ani_engine::doc::SoundId(v["sound"].as_u64().unwrap_or(0));
                 self.library_sel = Some(LibraryItem::Sound(id));
                 let name = v["name"].as_str().unwrap_or("");
                 let secs = format!("{:.2}", v["seconds"].as_f64().unwrap_or(0.0));
@@ -3659,7 +3663,7 @@ impl App {
             }
             "file.import_to_library" if v.get("symbol").is_some() => {
                 // A drawing: a graphic symbol (ADR 0065), the Library's current item.
-                self.library_sel = v["symbol"].as_u64().map(|id| LibraryItem::Symbol(anicraft_engine::doc::SymbolId(id)));
+                self.library_sel = v["symbol"].as_u64().map(|id| LibraryItem::Symbol(add_ani_engine::doc::SymbolId(id)));
                 self.status_ok(tr!("Added the graphic symbol “{name}” to the Library. Drag it to the stage to place it.", name = v["name"].as_str().unwrap_or("")));
             }
             "file.import_to_library" => self.status_ok(tr!("Image added to the Library")),
@@ -3984,7 +3988,7 @@ impl App {
         if id == "modify.transform_origin" {
             // The key or the menu moves to the next mode, and says which it is.
             if let Some(v) = self.run(id, json!({})) {
-                let mode = v["mode"].as_str().and_then(anicraft_engine::TransformOrigin::from_key).unwrap_or_default();
+                let mode = v["mode"].as_str().and_then(add_ani_engine::TransformOrigin::from_key).unwrap_or_default();
                 self.status_ok(tr!("Transformation origin: {mode}.", mode = crate::panels::transform_origin_label(mode)));
             }
             return;
@@ -4097,14 +4101,14 @@ impl App {
     }
 
     /// The stage point at the centre of the visible canvas.
-    /// Pastes the system clipboard's picture, when it is newer than what AniCraft copied.
-    /// AniCraft's own Copy leaves a note as text on the system clipboard, so while that note is
+    /// Pastes the system clipboard's picture, when it is newer than what ADD Ani copied.
+    /// ADD Ani's own Copy leaves a note as text on the system clipboard, so while that note is
     /// still there the artwork copied here is the newest thing.
     fn paste_from_system(&mut self) -> bool {
         if !self.system_clipboard {
             return false;
         }
-        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from AniCraft"));
+        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from ADD Ani"));
         if own {
             return false;
         }
@@ -4116,7 +4120,7 @@ impl App {
     /// Places `image` in the middle of the view as a bitmap, in the Library too (as an image
     /// dropped on the stage is), selected. One undo step.
     pub(crate) fn paste_image(&mut self, image: &platform::ClipboardImage) {
-        let png = match anicraft_engine::render::encode_png(image.width, image.height, &image.rgba) {
+        let png = match add_ani_engine::render::encode_png(image.width, image.height, &image.rgba) {
             Ok(png) => png,
             Err(e) => {
                 self.status_err(tr!("The copied picture could not be pasted: {error}", error = e.to_string()));
@@ -4124,7 +4128,7 @@ impl App {
             }
         };
         // The engine imports files: the picture goes through one, removed again at once.
-        let dir = std::env::temp_dir().join(format!("anicraft-paste-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-paste-{}", std::process::id()));
         // The file's name becomes the bitmap's name in the Library, so it is translated.
         let path = dir.join(format!("{}.png", tr!("Pasted image")));
         if let Err(e) = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&path, png)) {
@@ -4199,7 +4203,7 @@ impl App {
     pub fn decode_sounds(&self) {
         let sounds = self.s.doc.sounds.clone();
         if !sounds.is_empty() {
-            let _ = std::thread::Builder::new().name("anicraft-decode".into()).spawn(move || {
+            let _ = std::thread::Builder::new().name("add-ani-decode".into()).spawn(move || {
                 for x in sounds {
                     let _ = x.decoded();
                 }
@@ -4504,7 +4508,7 @@ impl App {
             // The selected layers run from the active one to their far end: that end moves.
             let layers = &self.s.timeline().layers;
             let picked = self.s.picked_layers();
-            let row = |id: &anicraft_engine::doc::LayerId| layers.iter().position(|l| l.id == *id);
+            let row = |id: &add_ani_engine::doc::LayerId| layers.iter().position(|l| l.id == *id);
             if let (Some(at), Some(top), Some(bottom)) = (row(&self.s.layer), picked.first().and_then(row), picked.last().and_then(row)) {
                 let far = if at == top { bottom } else { top };
                 let to = (far as i64 + layer_extend).clamp(0, layers.len() as i64 - 1);
@@ -4515,7 +4519,7 @@ impl App {
             self.toggle_play();
         }
         if nudge != egui::Vec2::ZERO && crate::onion::editing(self) {
-            crate::onion::nudge(self, anicraft_engine::geom::Vec2::new(nudge.x, nudge.y));
+            crate::onion::nudge(self, add_ani_engine::geom::Vec2::new(nudge.x, nudge.y));
         } else if nudge != egui::Vec2::ZERO && !self.s.selection.is_empty() {
             // One undo step: the move, with raw shapes left floating where they land (ADR 0122).
             let own = !self.s.in_gesture();
@@ -4615,21 +4619,26 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_about;
         let nightly = !crate::platform::stable_services_allowed();
-        let title = if nightly { tr!("About AniCraft Nightly") } else { tr!("About AniCraft") };
+        let title = if nightly { tr!("About ADD Ani Nightly") } else { tr!("About ADD Ani") };
         let shown = crate::windows::new(ctx, title).id(egui::Id::unique("about_window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.add(egui::Image::new((app_mark(ctx).id(), egui::vec2(64.0, 64.0))));
             ui.heading(crate::platform::name());
             if nightly {
-                ui.label(tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION")));
-                let commit = env!("ANICRAFT_BUILD_SHA");
+                ui.label(tr!("Version {version}", version = env!("ADD_ANI_BUILT_VERSION")));
+                let commit = env!("ADD_ANI_BUILD_SHA");
                 ui.label(tr!("Built from commit {commit}", commit = &commit[..12.min(commit.len())]));
-                ui.label(tr!("This preview build is managed by ArtCraft Launcher; its updates come from there."));
+                ui.label(tr!("This preview build is managed by ADD Launcher; its updates come from there."));
             } else {
-                ui.label(tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(RELEASE_STAGE)));
+                ui.label(tr!("Version {version} · {stage}", version = env!("ADD_ANI_BUILT_VERSION"), stage = crate::i18n::t(RELEASE_STAGE)));
             }
             ui.label(tr!("Open-source 2D vector animation studio, written in Rust."));
-            ui.label(trn!("{n} engine command — all available headless via anicraft-cli.", "{n} engine commands — all available headless via anicraft-cli.", commands().len()));
+            ui.label(trn!("{n} engine command — all available headless via add-ani-cli.", "{n} engine commands — all available headless via add-ani-cli.", commands().len()));
             ui.colored_label(T.text_dim, "MIT OR Apache-2.0"); // i18n-exempt: licence identifiers
+            ui.label(tr!("Made by ADD Individual Solutions Ltd, based on AniCraft."));
+            ui.horizontal(|ui| {
+                ui.hyperlink_to(tr!("Report a problem"), ISSUES);
+                ui.hyperlink_to(tr!("ADD Ani on GitHub"), GITHUB);
+            });
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));
         });
         crate::a11y::name_title_bar(&shown, title);
@@ -4656,7 +4665,7 @@ impl App {
         ];
         let mut opened: Option<Result<(), String>> = None;
         let shown = crate::windows::new(ctx, tr!("Project Files")).id(egui::Id::unique("files_window")).open(&mut open).collapsible(false).resizable(false).default_width(620.0).show(ctx, |ui| {
-            ui.label(theme::text(theme::Type::Label, tr!("Where AniCraft's documents and files are on this computer")));
+            ui.label(theme::text(theme::Type::Label, tr!("Where ADD Ani's documents and files are on this computer")));
             ui.add_space(4.0);
             egui::Grid::new("files").num_columns(3).spacing([10.0, 6.0]).striped(true).show(ui, |ui| {
                 for (label, path) in &entries {
@@ -4673,7 +4682,7 @@ impl App {
                 ui.end_row();
             });
             ui.add_space(4.0);
-            ui.label(theme::text(theme::Type::Caption, tr!("Saved documents and exports go where you type in the save box; a plain name lands in the folder AniCraft was started from.")));
+            ui.label(theme::text(theme::Type::Caption, tr!("Saved documents and exports go where you type in the save box; a plain name lands in the folder ADD Ani was started from.")));
         });
         crate::a11y::name_title_bar(&shown, tr!("Project Files"));
         match opened {
@@ -4688,15 +4697,15 @@ impl App {
 /// The app icon (`assets/app-icon/`; the PNG carries its rounded corners) as a texture, decoded on
 /// first use and kept in the context. 128 px stays sharp at 64 pt on a 2× display.
 pub(crate) fn app_mark(ctx: &egui::Context) -> egui::TextureHandle {
-    const PNG: &[u8] = include_bytes!("../assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png");
-    let id = egui::Id::unique("anicraft-app-mark");
+    const PNG: &[u8] = include_bytes!("../assets/app-icon/hicolor/128x128/apps/com.addindividualsolutions.add-ani.png");
+    let id = egui::Id::unique("add-ani-app-mark");
     if let Some(tex) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         return tex;
     }
-    let (w, h, rgba) = anicraft_engine::doc::decode_png(PNG).map_or_else(|| (1, 1, vec![0; 4]), |p| (p.width as usize, p.height as usize, p.rgba));
+    let (w, h, rgba) = add_ani_engine::doc::decode_png(PNG).map_or_else(|| (1, 1, vec![0; 4]), |p| (p.width as usize, p.height as usize, p.rgba));
     let image = egui::ColorImage::from_rgba_unmultiplied([w, h], &rgba);
     let options = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-    let tex = ctx.load_texture("anicraft-app-mark", image, options);
+    let tex = ctx.load_texture("add-ani-app-mark", image, options);
     ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
     tex
 }
@@ -4704,7 +4713,7 @@ pub(crate) fn app_mark(ctx: &egui::Context) -> egui::TextureHandle {
 /// Writes a window's screenshot as a PNG (screenshot runs), making its folder if needed.
 pub(crate) fn write_screenshot(path: &std::path::Path, img: &egui::ColorImage) -> Result<(), String> {
     let rgba: Vec<u8> = img.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
-    let png = anicraft_render::encode_png(img.size[0] as u32, img.size[1] as u32, &rgba).map_err(|e| e.to_string())?;
+    let png = add_ani_render::encode_png(img.size[0] as u32, img.size[1] as u32, &rgba).map_err(|e| e.to_string())?;
     if let Some(dir) = path.parent()
         && !dir.as_os_str().is_empty()
     {
@@ -5069,7 +5078,7 @@ impl App {
         // held, and so the next Ctrl/⌘+V comes through (issue #197). A browser sends that key
         // press whatever its clipboard holds.
         if std::mem::take(&mut self.copied) && !platform::WEB {
-            ctx.copy_text(tr!("Copied from AniCraft").to_string());
+            ctx.copy_text(tr!("Copied from ADD Ani").to_string());
         }
 
         // An edit late in this frame (after the stage drew) must be shown without waiting for
@@ -5115,7 +5124,7 @@ mod system_paste_tests {
     #[test]
     fn a_copied_picture_pastes_as_a_bitmap_in_the_middle_of_the_view() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         assert!(!app.system_clipboard, "tests never read this computer's clipboard");
         assert!(!app.paste_from_system());
         let before = app.s.doc.clone();
@@ -5173,7 +5182,7 @@ mod clipboard_key_tests {
 
     fn app() -> (egui::Context, App) {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         let app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         (ctx, app)
     }
@@ -5217,12 +5226,12 @@ mod clipboard_key_tests {
         assert_eq!(elements(&app), before, "copying changes nothing");
         // Ctrl+V pastes a copy (whatever text the system clipboard holds).
         let steps = app.s.history().undo_len();
-        frame(&ctx, &mut app, input(ctrl(), vec![Event::Paste("AniCraft artwork".into())]));
+        frame(&ctx, &mut app, input(ctrl(), vec![Event::Paste("ADD Ani artwork".into())]));
         assert!(elements(&app) > before, "Ctrl+V pasted the artwork");
         assert_eq!(app.s.history().undo_len(), steps + 1, "one undo step");
         // Ctrl+Shift+V is Paste in Place.
         let pasted = elements(&app);
-        frame(&ctx, &mut app, input(ctrl() | Modifiers::SHIFT, vec![Event::Paste("AniCraft artwork".into())]));
+        frame(&ctx, &mut app, input(ctrl() | Modifiers::SHIFT, vec![Event::Paste("ADD Ani artwork".into())]));
         assert!(elements(&app) > pasted, "Ctrl+Shift+V pasted in place");
         // Ctrl+X cuts what is selected (the pasted copy).
         let now = elements(&app);
@@ -5285,7 +5294,7 @@ mod prompt_enter_tests {
     #[test]
     fn enter_confirms_layer_rename() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         app.prompt = Some(Prompt { title: "Rename layer", cmd: "layer.rename", key: "name", text: "Renamed".into(), focus: true });
         let input = |events| egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 940.0))), events, ..Default::default() };
@@ -5302,9 +5311,9 @@ mod prompt_enter_tests {
     fn opening_rename_layer_selects_entire_name() {
         let ctx = egui::Context::default();
 
-        // Start with a genuine new AniCraft document.
-        let document = anicraft_engine::doc::Document::default();
-        let session = anicraft_engine::Session::new(document);
+        // Start with a genuine new ADD Ani document.
+        let document = add_ani_engine::doc::Document::default();
+        let session = add_ani_engine::Session::new(document);
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
 
         // Check the initial document.
@@ -5312,7 +5321,7 @@ mod prompt_enter_tests {
 
         assert_eq!(original, "Layer 1");
 
-        // Invoke AniCraft's REAL Rename Layer command.
+        // Invoke ADD Ani's REAL Rename Layer command.
         app.invoke("layer.rename");
 
         // Verify that the command created the correct prompt.
@@ -5350,9 +5359,9 @@ mod prompt_enter_tests {
     fn opening_rename_scene_selects_entire_name() {
         let ctx = egui::Context::default();
 
-        // Create a real new AniCraft document.
-        let document = anicraft_engine::doc::Document::default();
-        let session = anicraft_engine::Session::new(document);
+        // Create a real new ADD Ani document.
+        let document = add_ani_engine::doc::Document::default();
+        let session = add_ani_engine::Session::new(document);
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
 
         // Get the actual name of the current scene.
@@ -5363,7 +5372,7 @@ mod prompt_enter_tests {
         // Invoke the real Rename Scene command.
         app.invoke("scene.rename");
 
-        // Verify that AniCraft created the correct prompt.
+        // Verify that ADD Ani created the correct prompt.
         let prompt = app.prompt.as_ref().expect("Rename Scene should open a prompt");
 
         assert_eq!(prompt.cmd, "scene.rename");
@@ -5403,14 +5412,14 @@ mod file_dialog_tests {
     /// opened meanwhile.
     #[test]
     fn system_open_waits_for_the_file_dialog() {
-        let dir = std::env::temp_dir().join(format!("anicraft-shell-dialog-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-shell-dialog-open-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (other, existing) = (dir.join("other.anicraft"), dir.join("existing.anicraft"));
-        let mut s = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let mut s = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         s.execute("file.save", &json!({"path": other.display().to_string()})).unwrap();
         s.execute("file.save", &json!({"path": existing.display().to_string()})).unwrap();
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
         let frame = |app: &mut App| {
             let input =
                 egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 940.0))), ..Default::default() };

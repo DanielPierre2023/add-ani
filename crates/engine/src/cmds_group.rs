@@ -5,14 +5,14 @@
 //! ([`ElementKind::Group`]): its transform and colour effect apply to its members, raw shapes
 //! inside merge only with each other, and double-clicking it opens it in place like a symbol
 //! (`symbol.edit`, ADR 0045). Combine Objects is exact boolean geometry on the planar map of merge
-//! drawing (`anicraft_geom::planar`, ADR 0031).
+//! drawing (`add_ani_geom::planar`, ADR 0031).
 
 use crate::merge::{Part, remerge_with};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ColorEffect, Element, ElementId, ElementKind, LayerId, MAX_GROUP_DEPTH, Shape};
-use anicraft_geom::planar::{self, Item};
-use anicraft_geom::{Affine, FillRule, Path, Rect, Vec2};
+use add_ani_doc::{ColorEffect, Element, ElementId, ElementKind, LayerId, MAX_GROUP_DEPTH, Shape};
+use add_ani_geom::planar::{self, Item};
+use add_ani_geom::{Affine, FillRule, Path, Rect, Vec2};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -76,7 +76,7 @@ pub(crate) fn open_groups(s: &Session) -> usize {
 }
 
 /// Centre of `members` in this timeline's space. Empty or non-finite bounds stay at the origin.
-fn members_center(doc: &anicraft_doc::Document, members: &[Arc<Element>]) -> Vec2 {
+fn members_center(doc: &add_ani_doc::Document, members: &[Arc<Element>]) -> Vec2 {
     let mut r = Rect::EMPTY;
     for e in members {
         r = r.union(&e.bounds(doc));
@@ -249,7 +249,7 @@ fn area(path: &Path, rule: FillRule) -> Option<Path> {
 
 /// A drawing object of `path` (keyframe space), its local origin at the centre of its bounds as the
 /// drawing tools place shapes.
-fn object(doc: &mut anicraft_doc::Document, path: &Path, fill: Option<anicraft_doc::Paint>, stroke: Option<anicraft_doc::Stroke>, color: ColorEffect) -> Element {
+fn object(doc: &mut add_ani_doc::Document, path: &Path, fill: Option<add_ani_doc::Paint>, stroke: Option<add_ani_doc::Stroke>, color: ColorEffect) -> Element {
     let c = path.bounds().center();
     let to_local = Affine::translate(-c.x, -c.y);
     Element {
@@ -393,9 +393,9 @@ fn combine(s: &mut Session, op: Op) -> Result<Value> {
 /// how many other loops hold it (an analytic check for the tests).
 #[cfg(test)]
 pub(crate) fn even_odd_area(path: &Path, m: &Affine) -> f64 {
-    let loops: Vec<Vec<anicraft_geom::Vec2>> = path.flatten(m, 0.005).into_iter().map(|l| l.points).filter(|p| p.len() > 2).collect();
-    let signed = |pts: &[anicraft_geom::Vec2]| -> f64 { pts.iter().zip(pts.iter().cycle().skip(1)).map(|(a, b)| f64::from(a.x) * f64::from(b.y) - f64::from(b.x) * f64::from(a.y)).sum::<f64>() * 0.5 };
-    let holds = |pts: &[anicraft_geom::Vec2], p: anicraft_geom::Vec2| pts.iter().zip(pts.iter().cycle().skip(1)).filter(|(a, b)| (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)).count() % 2 == 1;
+    let loops: Vec<Vec<add_ani_geom::Vec2>> = path.flatten(m, 0.005).into_iter().map(|l| l.points).filter(|p| p.len() > 2).collect();
+    let signed = |pts: &[add_ani_geom::Vec2]| -> f64 { pts.iter().zip(pts.iter().cycle().skip(1)).map(|(a, b)| f64::from(a.x) * f64::from(b.y) - f64::from(b.x) * f64::from(a.y)).sum::<f64>() * 0.5 };
+    let holds = |pts: &[add_ani_geom::Vec2], p: add_ani_geom::Vec2| pts.iter().zip(pts.iter().cycle().skip(1)).filter(|(a, b)| (a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x)).count() % 2 == 1;
     let mut total = 0.0;
     for (i, l) in loops.iter().enumerate() {
         // A point just inside the loop's first edge would do; its middle vertex is near enough for

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// Which typeface a text role uses.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FontChoice {
-    /// The fonts AniCraft bundles (Inter / JetBrains Mono, or egui's defaults).
+    /// The fonts ADD Ani bundles (Inter / JetBrains Mono, or egui's defaults).
     #[default]
     Bundled,
     /// A font family installed on this computer.
@@ -47,8 +47,8 @@ pub enum StageRenderer {
     Cpu,
 }
 
-/// How the window itself is drawn (#207, #255): AniCraft picks, or one graphics interface the user
-/// chose for this computer. Takes effect the next time AniCraft starts; whichever is chosen, a
+/// How the window itself is drawn (#207, #255): ADD Ani picks, or one graphics interface the user
+/// chose for this computer. Takes effect the next time ADD Ani starts; whichever is chosen, a
 /// failure falls back to the next way that works (`startup`). Read leniently, so a value a
 /// newer build wrote never resets the other preferences.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,7 +67,7 @@ impl WindowBackend {
     /// The choice's name and what it is for, as Preferences lists it (English keys).
     pub fn describe(self) -> (&'static str, &'static str) {
         match self {
-            WindowBackend::Auto => (tr_noop!("Automatic"), tr_noop!("AniCraft tries the best way for this computer first, and the next one if a way doesn't work.")),
+            WindowBackend::Auto => (tr_noop!("Automatic"), tr_noop!("ADD Ani tries the best way for this computer first, and the next one if a way doesn't work.")),
             WindowBackend::Vulkan => (tr_noop!("Vulkan"), tr_noop!("Try this if the window flickers or goes black with another choice.")),
             WindowBackend::Dx12 => (tr_noop!("DirectX 12"), tr_noop!("Windows' own graphics: try this if the window flickers or goes black with another choice.")),
             WindowBackend::Metal => (tr_noop!("Metal"), tr_noop!("The Mac's own graphics.")),
@@ -151,25 +151,25 @@ pub struct Prefs {
     /// Onion skin options (ADR 0047), kept from session to session.
     pub onion: OnionPrefs,
     /// Publish Settings presets, by name (ADR 0060): yours on this computer, for any document.
-    pub publish_presets: std::collections::BTreeMap<String, anicraft_engine::doc::publish::PublishProfile>,
+    pub publish_presets: std::collections::BTreeMap<String, add_ani_engine::doc::publish::PublishProfile>,
     /// File › Open Recent and the start screen's list (ADR 0059): pinned favourites, then the
     /// last 10 documents opened or saved.
     #[serde(deserialize_with = "lenient_recent")]
-    pub recent: anicraft_engine::cmds_recent::RecentFiles,
-    /// Show the start screen when AniCraft starts without a document to open (ADR 0059).
+    pub recent: add_ani_engine::cmds_recent::RecentFiles,
+    /// Show the start screen when ADD Ani starts without a document to open (ADR 0059).
     pub start_screen: bool,
     /// Brushes of your own (ADR 0068), for the Brush and the Paint Brush.
     #[serde(deserialize_with = "lenient_brushes")]
-    pub brushes: anicraft_engine::brush_library::BrushLibrary,
+    pub brushes: add_ani_engine::brush_library::BrushLibrary,
     /// The Brush's and the Paint Brush's settings as they were left (#331): size, tip,
     /// smoothing, pressure and the rest come back with the next start. None until changed.
     #[serde(deserialize_with = "lenient_brush")]
-    pub brush_tool: Option<anicraft_engine::brush_library::BrushPreset>,
+    pub brush_tool: Option<add_ani_engine::brush_library::BrushPreset>,
     #[serde(deserialize_with = "lenient_brush")]
-    pub paint_brush_tool: Option<anicraft_engine::brush_library::BrushPreset>,
+    pub paint_brush_tool: Option<add_ani_engine::brush_library::BrushPreset>,
     /// Filter presets of your own (ADR 0091), for movie clips and buttons in any document.
     #[serde(deserialize_with = "lenient_filter_presets")]
-    pub filter_presets: anicraft_engine::filter_library::FilterLibrary,
+    pub filter_presets: add_ani_engine::filter_library::FilterLibrary,
     /// The built-in filter presets you have hidden from the presets menu (ADR 0099), by name.
     pub filter_presets_hidden: Vec<String>,
     /// Test Movie plays in a window of its own (ADR 0062); off, or where a system can't open
@@ -184,7 +184,7 @@ pub struct Prefs {
     pub workspaces: crate::dock::Workspaces,
     /// Whether the rulers, grid and guides show and snap (ADR 0076), kept from session to
     /// session; where the guides are and how they look is the document's.
-    pub aids: anicraft_engine::ViewAids,
+    pub aids: add_ani_engine::ViewAids,
     /// The monitor volume for playback, scrubbing, previews and Test Movie (ADR 0095), `0..=1`:
     /// the listener's, never the document's, and never in an export.
     pub sound_volume: f32,
@@ -278,8 +278,8 @@ impl Default for Prefs {
 
 /// The recent files as written, skipping entries that aren't one (a hand-edited file): one bad
 /// entry must not reset every preference.
-fn lenient_recent<'de, D: serde::Deserializer<'de>>(d: D) -> Result<anicraft_engine::cmds_recent::RecentFiles, D::Error> {
-    use anicraft_engine::cmds_recent::{RecentFile, RecentFiles};
+fn lenient_recent<'de, D: serde::Deserializer<'de>>(d: D) -> Result<add_ani_engine::cmds_recent::RecentFiles, D::Error> {
+    use add_ani_engine::cmds_recent::{RecentFile, RecentFiles};
     let v = serde_json::Value::deserialize(d)?;
     let list: Vec<serde_json::Value> = match v {
         serde_json::Value::Array(a) => a.into_iter().take(1000).collect(),
@@ -291,29 +291,29 @@ fn lenient_recent<'de, D: serde::Deserializer<'de>>(d: D) -> Result<anicraft_eng
 
 /// A tool's brush settings as written, values clamped; anything that isn't settings is none
 /// (a hand-edited file), and the tool starts with its defaults.
-fn lenient_brush<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<anicraft_engine::brush_library::BrushPreset>, D::Error> {
+fn lenient_brush<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<add_ani_engine::brush_library::BrushPreset>, D::Error> {
     let v = serde_json::Value::deserialize(d)?;
-    Ok(serde_json::from_value::<anicraft_engine::brush_library::BrushPreset>(v).ok().map(anicraft_engine::brush_library::BrushPreset::sanitized))
+    Ok(serde_json::from_value::<add_ani_engine::brush_library::BrushPreset>(v).ok().map(add_ani_engine::brush_library::BrushPreset::sanitized))
 }
 
 /// Your brushes as written, skipping entries that aren't one (a hand-edited file).
-fn lenient_brushes<'de, D: serde::Deserializer<'de>>(d: D) -> Result<anicraft_engine::brush_library::BrushLibrary, D::Error> {
+fn lenient_brushes<'de, D: serde::Deserializer<'de>>(d: D) -> Result<add_ani_engine::brush_library::BrushLibrary, D::Error> {
     let v = serde_json::Value::deserialize(d)?;
     let list: Vec<serde_json::Value> = match v {
         serde_json::Value::Array(a) => a,
         _ => Vec::new(),
     };
-    Ok(anicraft_engine::brush_library::BrushLibrary::from_values(list))
+    Ok(add_ani_engine::brush_library::BrushLibrary::from_values(list))
 }
 
 /// Your filter presets as written, skipping entries that aren't one (a hand-edited file).
-fn lenient_filter_presets<'de, D: serde::Deserializer<'de>>(d: D) -> Result<anicraft_engine::filter_library::FilterLibrary, D::Error> {
+fn lenient_filter_presets<'de, D: serde::Deserializer<'de>>(d: D) -> Result<add_ani_engine::filter_library::FilterLibrary, D::Error> {
     let v = serde_json::Value::deserialize(d)?;
     let list: Vec<serde_json::Value> = match v {
         serde_json::Value::Array(a) => a,
         _ => Vec::new(),
     };
-    Ok(anicraft_engine::filter_library::FilterLibrary::from_values(list))
+    Ok(add_ani_engine::filter_library::FilterLibrary::from_values(list))
 }
 
 /// Autosave intervals offered in Preferences: `(seconds, label)`.
@@ -531,7 +531,7 @@ mod tests {
 
     #[test]
     fn publish_presets_round_trip_and_hostile_ones_are_dropped() {
-        let mut gif = anicraft_engine::doc::publish::PublishProfile::default();
+        let mut gif = add_ani_engine::doc::publish::PublishProfile::default();
         gif.gif.enabled = true;
         gif.gif.scale = 0.5;
         let mut p = Prefs::default();
@@ -542,7 +542,7 @@ mod tests {
         let p = Prefs::from_json(&hostile);
         assert!(p.publish_presets.is_empty() || p.publish_presets.len() == 1, "{:?}", p.publish_presets.keys());
         if let Some(ok) = p.publish_presets.get("ok") {
-            assert_eq!((ok.gif.scale, ok.audio.bits), (anicraft_engine::doc::publish::MAX_PUBLISH_SCALE, 16));
+            assert_eq!((ok.gif.scale, ok.audio.bits), (add_ani_engine::doc::publish::MAX_PUBLISH_SCALE, 16));
         }
         assert_eq!(Prefs::from_json(r#"{"publish_presets": {"": {}, "a": {"gif": {"enabled": true}}}}"#).publish_presets.len(), 1);
     }

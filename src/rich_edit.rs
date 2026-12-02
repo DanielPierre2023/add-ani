@@ -2,15 +2,15 @@
 //! being typed, kept as the text changes (what is typed continues the style before it), shown
 //! in the editor with their colours, sizes, slant, underline and baseline shift; Properties
 //! styles the selected characters (or what is typed next, at a caret); copying and pasting
-//! inside AniCraft keeps styles, text from other apps comes in plain.
+//! inside ADD Ani keeps styles, text from other apps comes in plain.
 //!
 //! Every style change on an existing block is one `text.edit` with the text, runs and
 //! paragraphs, so it shows on the stage the same frame and undoes as one step.
 
 use crate::app::{App, TextEditing};
-use anicraft_engine::cmds_text::{CharPatch, ParaPatch};
-use anicraft_engine::doc::rich_text as rt;
-use anicraft_engine::doc::{BaselineShift, CharStyle, ElementId, ParagraphStyle, Rgba, TextBlock, TextRun};
+use add_ani_engine::cmds_text::{CharPatch, ParaPatch};
+use add_ani_engine::doc::rich_text as rt;
+use add_ani_engine::doc::{BaselineShift, CharStyle, ElementId, ParagraphStyle, Rgba, TextBlock, TextRun};
 use egui::text::{LayoutJob, TextFormat};
 use serde_json::{Value, json};
 
@@ -23,7 +23,7 @@ pub struct StyledClip {
 
 impl TextEditing {
     /// Editing `block` (or new text in `style`, when there is none) with its top-left at `at`.
-    pub fn new(at: egui::Pos2, element: Option<ElementId>, block: Option<&TextBlock>, style: &anicraft_engine::cmds_text::TextStyle) -> TextEditing {
+    pub fn new(at: egui::Pos2, element: Option<ElementId>, block: Option<&TextBlock>, style: &add_ani_engine::cmds_text::TextStyle) -> TextEditing {
         let (text, runs, paras) = match block {
             Some(b) => (b.text.clone(), b.styled_runs(), b.paragraph_styles()),
             None => {
@@ -120,9 +120,9 @@ fn run_json(r: &TextRun) -> Value {
 
 fn para_json(p: &ParagraphStyle) -> Value {
     let align = match p.align {
-        anicraft_engine::doc::TextAlign::Left => "left",
-        anicraft_engine::doc::TextAlign::Center => "center",
-        anicraft_engine::doc::TextAlign::Right => "right",
+        add_ani_engine::doc::TextAlign::Left => "left",
+        add_ani_engine::doc::TextAlign::Center => "center",
+        add_ani_engine::doc::TextAlign::Right => "right",
     };
     json!({"align": align, "indent": p.indent, "left_margin": p.left_margin, "right_margin": p.right_margin, "line_spacing": p.line_spacing})
 }
@@ -198,7 +198,7 @@ pub fn selection_rows(app: &mut App, ui: &mut egui::Ui) {
         (first, list.iter().any(|p| p.align != first.align), list.iter().any(|p| p.indent != first.indent || p.left_margin != first.left_margin || p.right_margin != first.right_margin), list.iter().any(|p| p.line_spacing != first.line_spacing))
     };
     let first = rt::style_at(&te.runs, a);
-    let mut st = anicraft_engine::cmds_text::TextStyle {
+    let mut st = add_ani_engine::cmds_text::TextStyle {
         font: m.font.clone().unwrap_or(first.font.clone()),
         size: m.size.unwrap_or(first.size),
         bold: m.bold.unwrap_or(false),
@@ -270,7 +270,7 @@ mod tests {
     use super::*;
 
     fn editing(text: &str) -> TextEditing {
-        let mut te = TextEditing::new(egui::Pos2::ZERO, None, None, &anicraft_engine::cmds_text::TextStyle::default());
+        let mut te = TextEditing::new(egui::Pos2::ZERO, None, None, &add_ani_engine::cmds_text::TextStyle::default());
         te.text = text.into();
         te.sync();
         te
@@ -321,11 +321,11 @@ mod tests {
     fn paragraphs_follow_line_breaks_and_selection_rows_mark_mixed() {
         let mut te = editing("one\ntwo");
         te.sel = (0, 0);
-        te.repara(&ParaPatch { align: Some(anicraft_engine::doc::TextAlign::Center), ..ParaPatch::default() });
+        te.repara(&ParaPatch { align: Some(add_ani_engine::doc::TextAlign::Center), ..ParaPatch::default() });
         te.text = "one\ntwo\nthree".into();
         te.sync();
         assert_eq!(te.paras.len(), 3);
-        assert_eq!(te.paras[0].align, anicraft_engine::doc::TextAlign::Center);
+        assert_eq!(te.paras[0].align, add_ani_engine::doc::TextAlign::Center);
         let p = te.edit_params();
         assert_eq!(p["paragraphs"].as_array().map(Vec::len), Some(3));
         te.sel = (0, 5);

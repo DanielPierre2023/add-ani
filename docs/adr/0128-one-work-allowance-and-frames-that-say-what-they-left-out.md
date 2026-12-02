@@ -77,7 +77,7 @@ are appended (onion skins, the hit-area overlay). It is a plain field of the res
 `evaluate` stays a pure function of the document and the frame.
 
 * **The stage** says once, in the status bar, as an error that stays: "Some artwork on this
-  frame is left out: it holds more than AniCraft draws at once. Nothing is lost. Look for
+  frame is left out: it holds more than ADD Ani draws at once. Nothing is lost. Look for
   symbols nested many times over." It says it again only after a frame that was whole. The
   check is skipped while playing, where it would cost an evaluation every frame; the frame
   playback stops on is checked.
@@ -86,7 +86,7 @@ are appended (onion skins, the hit-area overlay). It is a plain field of the res
   `file.export_png_sequence`, `file.export_svg_sequence`, `file.export_sprite_sheet`,
   `file.export_gif`, `file.export_apng`, `file.export_webp`, `file.export_video`. A result
   without the keys is a whole frame, so nothing that reads results today changes.
-  `anicraft-cli info` reports it for the frame shown, and the MCP `render` tool says it in the
+  `add-ani-cli info` reports it for the frame shown, and the MCP `render` tool says it in the
   picture's caption.
 * An export is not refused. A partial picture with a warning is more use to someone repairing a
   damaged file than no picture, and the warning is in the result an agent or a script reads.
@@ -99,7 +99,7 @@ outline commands, and making exhaustion something a caller can see. Its author i
 
 Not taken: its commits (they rewrite the same functions #497 rewrote, from a base two hundred
 commits old); the per-entry lookup charge (above); a public budget type that callers pass in
-(no caller outside `anicraft-doc` needs to share one, and the player does it inside the crate);
+(no caller outside `add-ani-doc` needs to share one, and the player does it inside the crate);
 charging both keyframes of a tween before interpolating (the tweened elements are charged when
 they are visited, outline included, which bounds how often the work repeats); and refusing
 **Paste** at a point when the clipboard's bounds were cut short (the paste still lands, offset by

@@ -31,7 +31,7 @@
 //!
 //! The chunk bodies joined are one zlib stream that inflates to exactly
 //! `row bytes × height`: rows top-down, four bytes a pixel, A, R, G, B, the colour premultiplied
-//! by alpha. [`DatBitmap::rgba`] is straight (not premultiplied) RGBA8, as AniCraft's document
+//! by alpha. [`DatBitmap::rgba`] is straight (not premultiplied) RGBA8, as ADD Ani's document
 //! model keeps pixels.
 //!
 //! Only format `05`, compressed, has been observed. Other pixel formats, uncompressed rows and
@@ -61,7 +61,7 @@
 pub const MAX_EDGE: u32 = 8192;
 /// Most bytes a bitmap's pixel data may inflate to (`MAX_EDGE² × 4`, 256 MiB).
 pub const MAX_PIXEL_BYTES: usize = MAX_EDGE as usize * MAX_EDGE as usize * 4;
-/// Most sample values (all channels) a sound may hold: what AniCraft's audio decoder accepts
+/// Most sample values (all channels) a sound may hold: what ADD Ani's audio decoder accepts
 /// (about 12 minutes of 44.1 kHz stereo).
 pub const MAX_SOUND_SAMPLES: u64 = 64 * 1024 * 1024;
 
@@ -82,13 +82,13 @@ pub enum DatError {
     #[error("the data is cut short")]
     Truncated,
     /// A variant that hasn't been observed, so isn't guessed at.
-    #[error("{0}, which AniCraft doesn't read yet")]
+    #[error("{0}, which ADD Ani doesn't read yet")]
     Unsupported(String),
     /// A width or height of 0, or over [`MAX_EDGE`]; or rows narrower than their pixels.
     #[error("the image is empty, larger than 8192 px a side, or its rows are too short")]
     BadSize,
     /// Over [`MAX_SOUND_SAMPLES`].
-    #[error("longer than AniCraft plays")]
+    #[error("longer than ADD Ani plays")]
     TooLong,
     /// Inconsistent with itself.
     #[error("damaged data: {0}")]

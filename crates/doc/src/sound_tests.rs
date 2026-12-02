@@ -2,13 +2,13 @@
 
 use super::*;
 use crate::{Element, ElementId, Keyframe, Layer, LayerId, LayerKind, Scene, Symbol};
-use anicraft_audio::{MixOptions, mix};
-use anicraft_audio::mix::lerp;
+use add_ani_audio::{MixOptions, mix};
+use add_ani_audio::mix::lerp;
 
 /// A sound of `n` frames at 8 kHz whose sample `i` is `i / 1000`.
 fn ramp_sound(id: u64, n: usize) -> Sound {
     let s: Vec<f32> = (0..n).map(|i| i as f32 / 1000.0).collect();
-    Sound::from_data(SoundId(id), "ramp.wav", anicraft_audio::wav::encode(8000, 1, &s, anicraft_audio::wav::Bits::Float32)).unwrap()
+    Sound::from_data(SoundId(id), "ramp.wav", add_ani_audio::wav::encode(8000, 1, &s, add_ani_audio::wav::Bits::Float32)).unwrap()
 }
 
 fn keys(keys: &[(u32, u32, Option<FrameSound>)]) -> Vec<Arc<Keyframe>> {

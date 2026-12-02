@@ -7,9 +7,9 @@
 
 use super::*;
 use crate::binning::{self as bn, Binned, PAINT_VEC4S, TILE, piece_cover, solid_of};
-use anicraft_doc::{BlendMode, ColorEffect, ColorTransform, DisplayItem, ElementId, ElementKind, GradientStop, Group, LayerId, LayerKind, MaskMode, Paint, Rgba, Stroke, sample};
-use anicraft_geom::{Affine, FillRule, Path, Vec2};
-use anicraft_render::{paint::Premul, render};
+use add_ani_doc::{BlendMode, ColorEffect, ColorTransform, DisplayItem, ElementId, ElementKind, GradientStop, Group, LayerId, LayerKind, MaskMode, Paint, Rgba, Stroke, sample};
+use add_ani_geom::{Affine, FillRule, Path, Vec2};
+use add_ani_render::{paint::Premul, render};
 use std::sync::OnceLock;
 
 /// Mean-error target from the roadmap (M3): 1/255 per channel.
@@ -121,7 +121,7 @@ fn an_oom_with_a_device_error_lowers_the_budget_and_reports_the_device_error() {
 
 #[test]
 fn filtered_scratch_counts_the_extra_allocations_for_higher_filter_quality() {
-    use anicraft_doc::{Filter, FilterParam};
+    use add_ani_doc::{Filter, FilterParam};
 
     let v = view(24, 24, None);
     let bin = || binning::bin(&prepare_scene(&list(vec![]), &v).unwrap().0, v.width, v.height).unwrap();
@@ -136,11 +136,11 @@ fn filtered_scratch_counts_the_extra_allocations_for_higher_filter_quality() {
     shadow.set_param(FilterParam::Quality, 1.0);
     job.layers.push(LayerJob {
         at: 0, job: Box::new(Job { binned: bin(), layers: vec![] }), view: v,
-        ops: vec![anicraft_render::filters::resolve(&shadow, 1.0)],
+        ops: vec![add_ani_render::filters::resolve(&shadow, 1.0)],
     });
     let low_quality = cost(&job);
     shadow.set_param(FilterParam::Quality, 3.0);
-    job.layers[0].ops[0] = anicraft_render::filters::resolve(&shadow, 1.0);
+    job.layers[0].ops[0] = add_ani_render::filters::resolve(&shadow, 1.0);
     assert!(cost(&job) > low_quality, "extra passes have scratch costs at the same layer size");
 }
 
@@ -164,15 +164,15 @@ fn scenes() -> Vec<(&'static str, DisplayList, View)> {
     // Lines whose pieces overlap (ADR 0110): a wide wave, a see-through knot that crosses
     // itself, dashes whose round caps run into one another, and mitered corners. The oracle
     // hands over one outline for each, so both renderers cover every pixel once.
-    let line = |d: &str, color: Rgba, width: f32, style: anicraft_doc::StrokeStyle| {
+    let line = |d: &str, color: Rgba, width: f32, style: add_ani_doc::StrokeStyle| {
         let mut i = item(Path::from_svg(d).unwrap_or_default(), Paint::Solid(Rgba::WHITE));
         i.fill = None;
-        i.stroke = Some(anicraft_doc::Stroke::new(color, width).with_style(style));
+        i.stroke = Some(add_ani_doc::Stroke::new(color, width).with_style(style));
         i
     };
-    let round = anicraft_doc::StrokeStyle::default();
-    let close = anicraft_doc::StrokeStyle { dash: anicraft_doc::Dash::dashed(12.0, 5.0), ..round.clone() };
-    let miter = anicraft_doc::StrokeStyle { cap: anicraft_doc::Cap::Square, join: anicraft_doc::Join::Miter, miter_limit: 8.0, dash: None };
+    let round = add_ani_doc::StrokeStyle::default();
+    let close = add_ani_doc::StrokeStyle { dash: add_ani_doc::Dash::dashed(12.0, 5.0), ..round.clone() };
+    let miter = add_ani_doc::StrokeStyle { cap: add_ani_doc::Cap::Square, join: add_ani_doc::Join::Miter, miter_limit: 8.0, dash: None };
     out.push((
         "lines",
         list(vec![
@@ -197,17 +197,17 @@ fn scenes() -> Vec<(&'static str, DisplayList, View)> {
     let three = stops(&[(0.0, red), (0.5, Rgba::new(1.0, 0.9, 0.3, 1.0)), (1.0, blue)]);
     let mut refl = Paint::linear(Vec2::new(20.0, 0.0), Vec2::new(50.0, 0.0), three.clone());
     if let Paint::Linear { spread, linear_rgb, .. } = &mut refl {
-        *spread = anicraft_doc::Spread::Reflect;
+        *spread = add_ani_doc::Spread::Reflect;
         *linear_rgb = true;
     }
     let mut rep = Paint::linear(Vec2::new(0.0, 0.0), Vec2::new(14.0, 9.0), three.clone());
     if let Paint::Linear { spread, .. } = &mut rep {
-        *spread = anicraft_doc::Spread::Repeat;
+        *spread = add_ani_doc::Spread::Repeat;
     }
     let mut foc = Paint::radial(Vec2::ZERO, 1.0, three).with_frame(&Affine::translate(140.0, 60.0).mul(&Affine::rotate(0.6)).mul(&Affine::scale(40.0, 20.0)), None);
     if let Paint::Radial { focal, spread, .. } = &mut foc {
         *focal = 0.6;
-        *spread = anicraft_doc::Spread::Repeat;
+        *spread = add_ani_doc::Spread::Repeat;
     }
     let mut rep_item = item(Path::rect(0.0, 60.0, 90.0, 50.0), rep);
     rep_item.transform = Affine::translate(5.0, 0.0);
@@ -222,12 +222,12 @@ fn scenes() -> Vec<(&'static str, DisplayList, View)> {
     // Variable-width strokes (ADR 0018) come prepared by the oracle, so the GPU draws them alike.
     let mut taper = item(Path::line(Vec2::new(10.0, 80.0), Vec2::new(150.0, 15.0)), Paint::Solid(red));
     taper.fill = None;
-    taper.stroke = Some(Stroke::new(Rgba::BLACK, 12.0).with_profile(anicraft_doc::ProfilePreset::TaperBoth.profile()));
+    taper.stroke = Some(Stroke::new(Rgba::BLACK, 12.0).with_profile(add_ani_doc::ProfilePreset::TaperBoth.profile()));
     let mut bulge = item(Path::ellipse(80.0, 50.0, 55.0, 28.0), Paint::Solid(Rgba::new(0.3, 0.8, 0.5, 1.0)));
-    bulge.stroke = Some(Stroke::new(Rgba::new(0.1, 0.1, 0.4, 1.0), 8.0).with_profile(anicraft_doc::ProfilePreset::Bulge.profile()));
+    bulge.stroke = Some(Stroke::new(Rgba::new(0.1, 0.1, 0.4, 1.0), 8.0).with_profile(add_ani_doc::ProfilePreset::Bulge.profile()));
     out.push(("variable-width strokes", list(vec![bulge, taper]), view(160, 100, Some(Rgba::WHITE))));
     // Caps, joins and dashes (ADR 0046) also come prepared by the oracle.
-    use anicraft_doc::{Cap, Dash, Join, StrokeStyle};
+    use add_ani_doc::{Cap, Dash, Join, StrokeStyle};
     let mut zag = Path::new();
     zag.move_to(Vec2::new(12.0, 80.0));
     for p in [Vec2::new(45.0, 20.0), Vec2::new(78.0, 80.0), Vec2::new(111.0, 20.0)] {
@@ -240,7 +240,7 @@ fn scenes() -> Vec<(&'static str, DisplayList, View)> {
     dashed.stroke = Some(Stroke::new(Rgba::new(0.1, 0.1, 0.4, 1.0), 4.0).with_style(StrokeStyle { cap: Cap::Butt, join: Join::Bevel, dash: Dash::dashed(9.0, 5.0), ..StrokeStyle::default() }));
     let mut dots = item(Path::line(Vec2::new(10.0, 92.0), Vec2::new(150.0, 92.0)), Paint::Solid(red));
     dots.fill = None;
-    dots.stroke = Some(Stroke::new(red, 5.0).with_profile(anicraft_doc::ProfilePreset::TaperEnd.profile()).with_style(StrokeStyle { dash: Dash::dotted(3.0), ..StrokeStyle::default() }));
+    dots.stroke = Some(Stroke::new(red, 5.0).with_profile(add_ani_doc::ProfilePreset::TaperEnd.profile()).with_style(StrokeStyle { dash: Dash::dotted(3.0), ..StrokeStyle::default() }));
     out.push(("styled strokes", list(vec![dashed, zig, dots]), view(160, 100, Some(Rgba::WHITE))));
     // Larger than the surface on every side; colour effects (onion-skin style tint and alpha).
     let mut huge = item(Path::ellipse(50.0, 40.0, 300.0, 200.0), Paint::Solid(red));
@@ -468,10 +468,10 @@ fn emulate(b: &Binned, v: &View) -> Vec<Premul> {
                         let d = q - Vec2::new(nn[2], nn[3]);
                         // As fine.wgsl: spread code and focal point in the first vec4.
                         let o = b.paints[base];
-                        let t = if kind == 1 { d.x * g[0] + d.y * g[1] } else { anicraft_render::paint::focal_t(d * g[2], o[1]) };
+                        let t = if kind == 1 { d.x * g[0] + d.y * g[1] } else { add_ani_render::paint::focal_t(d * g[2], o[1]) };
                         let t = match o[0] as u32 {
-                            1 => anicraft_doc::Spread::Reflect.apply(t),
-                            2 => anicraft_doc::Spread::Repeat.apply(t),
+                            1 => add_ani_doc::Spread::Reflect.apply(t),
+                            2 => add_ani_doc::Spread::Repeat.apply(t),
                             _ => t,
                         };
                         let i = (t.clamp(0.0, 1.0) * 255.0 + 0.5) as usize & 255;
@@ -517,7 +517,7 @@ fn emulate(b: &Binned, v: &View) -> Vec<Premul> {
 fn entry_cover(pieces: &[[f32; 4]], backdrop: u32, rule: u32, lx: usize, ly: usize) -> f32 {
     if rule == bn::HAIRLINE {
         let p = Vec2::new(lx as f32 + 0.5, ly as f32 + 0.5);
-        let d = pieces.iter().fold(2.0f32, |d, s| d.min(anicraft_render::hairline::seg_dist(p, Vec2::new(s[0], s[1]), Vec2::new(s[2], s[3]))));
+        let d = pieces.iter().fold(2.0f32, |d, s| d.min(add_ani_render::hairline::seg_dist(p, Vec2::new(s[0], s[1]), Vec2::new(s[2], s[3]))));
         return (1.0 - d).clamp(0.0, 1.0);
     }
     let mut wnd = backdrop as i32 as f32;
@@ -596,12 +596,12 @@ fn f32_diff(a: &[Premul], b: &[Premul]) -> (f64, f32) {
 
 /// The sample seen through a camera (ADR 0027): zoomed, turned and tinted, the sky a layer
 /// deep, so every transform the camera adds reaches the GPU's fills.
-fn camera_sample() -> anicraft_doc::Document {
+fn camera_sample() -> add_ani_doc::Document {
     let mut doc = sample::demo();
-    let cam = anicraft_doc::Camera { center: Vec2::new(700.0, 380.0), zoom: 1.6, rotation: -0.15, color: anicraft_doc::ColorEffect::Tint { color: Rgba::hex(0x3366ff), amount: 0.3 } };
-    let mut layer = anicraft_doc::Layer::new(LayerId(9_000), "Camera");
-    layer.kind = anicraft_doc::LayerKind::Camera;
-    let mut k = anicraft_doc::Keyframe::new(0, doc.frame_count());
+    let cam = add_ani_doc::Camera { center: Vec2::new(700.0, 380.0), zoom: 1.6, rotation: -0.15, color: add_ani_doc::ColorEffect::Tint { color: Rgba::hex(0x3366ff), amount: 0.3 } };
+    let mut layer = add_ani_doc::Layer::new(LayerId(9_000), "Camera");
+    layer.kind = add_ani_doc::LayerKind::Camera;
+    let mut k = add_ani_doc::Keyframe::new(0, doc.frame_count());
     k.elements.push(Arc::new(cam.to_element(ElementId(9_001))));
     layer.keyframes = vec![Arc::new(k)];
     let tl = doc.timeline_mut(0);
@@ -615,7 +615,7 @@ fn camera_sample() -> anicraft_doc::Document {
 /// The sample with what ADR 0029 draws on the GPU, built the way artists build it: the Sun
 /// layer is a mask the Hills show through, the ball symbol multiplies at 60 % and the star
 /// symbol (itself a nested symbol) fades to half.
-fn composited_sample() -> anicraft_doc::Document {
+fn composited_sample() -> add_ani_doc::Document {
     let mut doc = sample::demo();
     let tl = doc.timeline_mut(0);
     let sun = tl.layers.get(2).map(|l| l.id);
@@ -644,9 +644,9 @@ fn composited_sample() -> anicraft_doc::Document {
 }
 
 /// A rounded panel with 9-slice guides, placed stretched, scaled up and turned.
-fn nine_slice_sample() -> anicraft_doc::Document {
-    use anicraft_doc::{Element, ElementId, ElementKind, Keyframe, Layer, LayerId, ScaleGrid, Shape, Stroke, Symbol, SymbolId, SymbolKind, Timeline};
-    let mut d = anicraft_doc::Document { stage: anicraft_doc::Stage { width: 320, height: 200, ..Default::default() }, ..Default::default() };
+fn nine_slice_sample() -> add_ani_doc::Document {
+    use add_ani_doc::{Element, ElementId, ElementKind, Keyframe, Layer, LayerId, ScaleGrid, Shape, Stroke, Symbol, SymbolId, SymbolKind, Timeline};
+    let mut d = add_ani_doc::Document { stage: add_ani_doc::Stage { width: 320, height: 200, ..Default::default() }, ..Default::default() };
     let mut shape = Shape::filled(Path::rounded_rect(0.0, 0.0, 60.0, 30.0, 8.0), Paint::Solid(Rgba::hex(0x2a9d8f)));
     shape.stroke = Some(Stroke::new(Rgba::hex(0x264653), 2.0));
     let el = |id, transform, kind| std::sync::Arc::new(Element { id: ElementId(id), name: String::new(), transform, color: ColorEffect::default(), kind });
@@ -669,20 +669,20 @@ fn binned_coverage_matches_the_oracle_on_the_cpu() {
     let mut all = scenes();
     let doc = sample::demo();
     for (f, s) in [(0u32, 0.5f32), (13, 0.37), (40, 1.0)] {
-        all.push(("sample", anicraft_doc::evaluate(&doc, f), View::stage(&doc, s)));
+        all.push(("sample", add_ani_doc::evaluate(&doc, f), View::stage(&doc, s)));
     }
     let cam = camera_sample();
     for (f, s) in [(0u32, 0.5f32), (20, 0.8)] {
-        all.push(("camera", anicraft_doc::evaluate(&cam, f), View::stage(&cam, s)));
+        all.push(("camera", add_ani_doc::evaluate(&cam, f), View::stage(&cam, s)));
     }
     let comp = composited_sample();
     for (f, s) in [(0u32, 0.4f32), (30, 0.6)] {
-        all.push(("composited sample", anicraft_doc::evaluate(&comp, f), View::stage(&comp, s)));
+        all.push(("composited sample", add_ani_doc::evaluate(&comp, f), View::stage(&comp, s)));
     }
     // A 9-sliced instance (ADR 0055) reaches the stage through evaluation: cut outlines, strokes
     // at their own width.
     let nine = nine_slice_sample();
-    all.push(("9-slice", anicraft_doc::evaluate(&nine, 0), View::stage(&nine, 0.7)));
+    all.push(("9-slice", add_ani_doc::evaluate(&nine, 0), View::stage(&nine, 0.7)));
     for (name, dl, v) in all {
         let (scene, _) = prepare_scene(&dl, &v).unwrap();
         let b = binning::bin(&scene, v.width, v.height).unwrap();
@@ -698,7 +698,7 @@ fn binned_coverage_matches_the_oracle_on_the_cpu() {
 fn binned_coverage_matches_the_oracle_on_stress_frames() {
     let doc = sample::stress(20, 100, 48);
     for (f, s, at) in [(0u32, 1.0f32, (0.0, 0.0)), (30, 0.5, (0.0, 0.0)), (7, 2.3, (-900.0, -700.0)), (41, 0.73, (-11.5, -3.25))] {
-        let dl = anicraft_doc::evaluate(&doc, f);
+        let dl = add_ani_doc::evaluate(&doc, f);
         let v = View { transform: Affine::translate(at.0, at.1).mul(&Affine::scale(s, s)), width: 1920, height: 1080, background: Some(Rgba::WHITE) };
         let (scene, _) = prepare_scene(&dl, &v).unwrap();
         let b = binning::bin(&scene, v.width, v.height).unwrap();
@@ -711,13 +711,13 @@ fn binned_coverage_matches_the_oracle_on_stress_frames() {
 #[test]
 fn the_composited_sample_really_has_masks_and_groups() {
     let comp = composited_sample();
-    let dl = anicraft_doc::evaluate(&comp, 10);
+    let dl = add_ani_doc::evaluate(&comp, 10);
     assert!(dl.items.iter().any(|i| i.masks.is_some()) && dl.items.iter().any(|i| i.clip.is_some()));
     assert!(dl.groups.iter().any(|g| g.blend == BlendMode::Multiply) && dl.groups.iter().any(|g| (g.alpha - 0.5).abs() < 1e-6));
     // ...and that they show: it differs from the plain sample.
     let v = View::stage(&comp, 0.25);
     let (a, _) = render(&dl, &v).unwrap();
-    let (b, _) = render(&anicraft_doc::evaluate(&sample::demo(), 10), &v).unwrap();
+    let (b, _) = render(&add_ani_doc::evaluate(&sample::demo(), 10), &v).unwrap();
     assert!(f32_diff(&a.data, &b.data).0 > 1e-3);
 }
 
@@ -803,7 +803,7 @@ fn nesting_deeper_than_the_shader_holds_goes_to_the_cpu() {
 fn degenerate_geometry_bins_without_trouble() {
     // NaN and infinite points, zero-area polygons, edges far outside the surface; clip and
     // group indices past their tables.
-    let fill = |clip, group| anicraft_render::Fill {
+    let fill = |clip, group| add_ani_render::Fill {
         polys: vec![
             vec![Vec2::new(f32::NAN, 0.0), Vec2::new(5.0, 5.0), Vec2::new(1.0, f32::INFINITY)],
             vec![Vec2::new(3.0, 3.0), Vec2::new(3.0, 3.0), Vec2::new(3.0, 3.0)],
@@ -811,8 +811,8 @@ fn degenerate_geometry_bins_without_trouble() {
             vec![Vec2::new(1.0, 1.0)],
         ],
         rule: FillRule::NonZero,
-        shader: anicraft_render::paint::Shader::Solid([1.0; 4]),
-        bounds: anicraft_render::raster::IRect { x0: 0, y0: 0, x1: 32, y1: 32 },
+        shader: add_ani_render::paint::Shader::Solid([1.0; 4]),
+        bounds: add_ani_render::raster::IRect { x0: 0, y0: 0, x1: 32, y1: 32 },
         clip,
         group,
         layer: None,
@@ -821,7 +821,7 @@ fn degenerate_geometry_bins_without_trouble() {
     // A fill naming a layer that isn't there draws nothing.
     let mut lost = fill(None, None);
     lost.layer = Some(3);
-    let scene = anicraft_render::Scene { fills: vec![fill(None, None), fill(Some(7), Some(9)), lost], clips: Vec::new(), groups: Vec::new(), layers: Vec::new() };
+    let scene = add_ani_render::Scene { fills: vec![fill(None, None), fill(Some(7), Some(9)), lost], clips: Vec::new(), groups: Vec::new(), layers: Vec::new() };
     let b = binning::bin(&scene, 32, 32).unwrap();
     assert!(b.geo.iter().flatten().all(|v| v.is_finite()));
 }
@@ -863,11 +863,11 @@ fn shaders_take_no_signed_remainder() {
 
 /// One device for all tests: the graphics card, or else the software adapter (CI runners have
 /// lavapipe or WARP); `None` (with the reasons printed) when there is neither.
-/// `ANICRAFT_TEST_GPU=software` tests on the software adapter even where there is a card.
+/// `ADD_ANI_TEST_GPU=software` tests on the software adapter even where there is a card.
 fn gpu() -> Option<&'static GpuRenderer> {
     static GPU: OnceLock<Option<GpuRenderer>> = OnceLock::new();
     GPU.get_or_init(|| {
-        let card = if std::env::var("ANICRAFT_TEST_GPU").is_ok_and(|v| v == "software") { Err(GpuError::Unavailable("software asked for".into())) } else { GpuRenderer::new() };
+        let card = if std::env::var("ADD_ANI_TEST_GPU").is_ok_and(|v| v == "software") { Err(GpuError::Unavailable("software asked for".into())) } else { GpuRenderer::new() };
         match card.or_else(|e| GpuRenderer::software().map_err(|s| format!("{e}; software: {s}"))) {
             Ok(g) => {
                 eprintln!("GPU parity tests on {}", g.adapter);
@@ -918,7 +918,7 @@ fn gpu_matches_the_oracle_on_masks_groups_and_blend_modes() {
     }
     let comp = composited_sample();
     for (f, s) in [(0u32, 1.0f32), (7, 0.5), (24, 1.5), (40, 0.37)] {
-        let d = assert_parity(g, "composited sample", &anicraft_doc::evaluate(&comp, f), &View::stage(&comp, s));
+        let d = assert_parity(g, "composited sample", &add_ani_doc::evaluate(&comp, f), &View::stage(&comp, s));
         eprintln!("composited sample {f} at {s}: mean {:.5} / max {} / {} of {} px differ", d.mean, d.max, d.differing, d.pixels);
     }
 }
@@ -930,7 +930,7 @@ fn gpu_matches_the_oracle_on_the_sample_scene() {
     let cam = camera_sample();
     let frames = doc.frame_count();
     for (d, f, s) in [(&doc, 0u32, 1.0f32), (&doc, 7, 0.5), (&doc, 13, 0.37), (&doc, frames / 2, 1.5), (&doc, frames.saturating_sub(1), 0.25), (&cam, 0, 1.0), (&cam, 20, 0.5)] {
-        assert_parity(g, &format!("frame {f} at {s}"), &anicraft_doc::evaluate(d, f), &View::stage(d, s));
+        assert_parity(g, &format!("frame {f} at {s}"), &add_ani_doc::evaluate(d, f), &View::stage(d, s));
     }
 }
 
@@ -938,7 +938,7 @@ fn gpu_matches_the_oracle_on_the_sample_scene() {
 fn gpu_matches_the_oracle_on_many_shapes_and_tiles() {
     let Some(g) = gpu() else { return };
     let doc = sample::stress(6, 300, 24);
-    let dl = anicraft_doc::evaluate(&doc, 5);
+    let dl = add_ani_doc::evaluate(&doc, 5);
     // A whole frame and an offset, zoomed tile like the stage asks for.
     for v in [View::stage(&doc, 0.5), View { transform: Affine::translate(-512.0, -256.0).mul(&Affine::scale(1.7, 1.7)), width: 512, height: 512, background: Some(doc.stage.background) }] {
         assert_parity(g, "stress", &dl, &v);
@@ -953,7 +953,7 @@ fn gpu_hands_back_what_it_does_not_draw_and_stays_usable() {
         let groups: Vec<Group> = (0..depth)
             .map(|i| {
                 let mut grp = group(i.checked_sub(1).map(|p| p as u32), 1.0, BlendMode::Normal);
-                grp.filters = Arc::from(vec![anicraft_doc::Filter::Blur { blur_x: 2.0, blur_y: 2.0, quality: 1 }]);
+                grp.filters = Arc::from(vec![add_ani_doc::Filter::Blur { blur_x: 2.0, blur_y: 2.0, quality: 1 }]);
                 grp
             })
             .collect();
@@ -1011,7 +1011,7 @@ fn a_lost_device_turns_every_call_into_an_error_and_says_why() {
 fn gpu_renders_from_many_threads_at_once() {
     let Some(g) = gpu() else { return };
     let doc = composited_sample();
-    let dl = anicraft_doc::evaluate(&doc, 9);
+    let dl = add_ani_doc::evaluate(&doc, 9);
     let v = View::stage(&doc, 0.25);
     let first = g.render(&dl, &v, Output::Premul8).unwrap().premul8;
     use rayon::prelude::*;
@@ -1022,7 +1022,7 @@ fn gpu_renders_from_many_threads_at_once() {
 // ----- bitmaps and filters (ADR 0032) ---------------------------------------------------------
 
 /// A `w × h` test image: a hue ramp with an alpha ramp, so every tap and every seam differs.
-fn pixels(w: u32, h: u32, seed: u32) -> Arc<anicraft_doc::Pixels> {
+fn pixels(w: u32, h: u32, seed: u32) -> Arc<add_ani_doc::Pixels> {
     let mut rgba = Vec::with_capacity(w as usize * h as usize * 4);
     for y in 0..h {
         for x in 0..w {
@@ -1030,11 +1030,11 @@ fn pixels(w: u32, h: u32, seed: u32) -> Arc<anicraft_doc::Pixels> {
             rgba.extend_from_slice(&[(v % 256) as u8, ((v / 3 + 80) % 256) as u8, ((x * 255) / w.max(1)) as u8, (255 - (y * 200) / h.max(1)) as u8]);
         }
     }
-    Arc::new(anicraft_doc::Pixels { width: w, height: h, rgba })
+    Arc::new(add_ani_doc::Pixels { width: w, height: h, rgba })
 }
 
-fn bitmap_item(path: Path, px: &Arc<anicraft_doc::Pixels>, repeat: bool, matrix: Affine) -> DisplayItem {
-    let mut i = item(path, Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat, matrix });
+fn bitmap_item(path: Path, px: &Arc<add_ani_doc::Pixels>, repeat: bool, matrix: Affine) -> DisplayItem {
+    let mut i = item(path, Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat, matrix });
     i.image = Some(px.clone());
     i
 }
@@ -1064,8 +1064,8 @@ fn bitmap_scenes() -> Vec<(&'static str, DisplayList, View)> {
     advanced.color = ColorTransform { mul: [-1.0, 0.5, 0.2, 0.6], add: [1.0, 0.1, 0.4, 0.2] };
     out.push(("bitmap colour effects", list(vec![tinted, nan, advanced]), view(64, 48, Some(Rgba::new(0.1, 0.1, 0.3, 1.0)))));
     // A short (malformed) buffer: transparent past its end; an empty image draws nothing.
-    let short = Arc::new(anicraft_doc::Pixels { width: 4, height: 4, rgba: vec![200; 20] });
-    let empty = Arc::new(anicraft_doc::Pixels { width: 0, height: 3, rgba: Vec::new() });
+    let short = Arc::new(add_ani_doc::Pixels { width: 4, height: 4, rgba: vec![200; 20] });
+    let empty = Arc::new(add_ani_doc::Pixels { width: 0, height: 3, rgba: Vec::new() });
     out.push(("malformed bitmaps", list(vec![bitmap_item(Path::rect(0.0, 0.0, 30.0, 30.0), &short, false, Affine::scale(7.0, 7.0)), bitmap_item(Path::rect(10.0, 0.0, 10.0, 30.0), &empty, true, Affine::IDENTITY)]), view(32, 32, white)));
     // Inside a mask and a faded group, over a gradient.
     let grad = item(Path::rect(0.0, 0.0, 80.0, 60.0), Paint::linear(Vec2::new(0.0, 0.0), Vec2::new(80.0, 60.0), stops(&[(0.0, Rgba::BLACK), (1.0, Rgba::new(1.0, 0.8, 0.0, 1.0))])));
@@ -1079,7 +1079,7 @@ fn bitmap_scenes() -> Vec<(&'static str, DisplayList, View)> {
     hard_tiled.smooth = false;
     out.push(("bitmaps without smoothing", list(vec![hard_tiled, hard]), view(100, 80, white)));
     // Warped (ADR 0079): bent by three pins, folded a little, faded; the oracle's prepared image.
-    use anicraft_doc::warp::{Pin, PinId, Warp};
+    use add_ani_doc::warp::{Pin, PinId, Warp};
     let pin = |id: u64, rest: (f32, f32), at: (f32, f32)| Pin { id: PinId(id), rest: Vec2::new(rest.0, rest.1), at: Vec2::new(at.0, at.1) };
     let mut warp = Warp::new(Arc::new(Path::rect(0.0, 0.0, 40.0, 30.0)), 8);
     warp.pins = vec![pin(1, (2.0, 15.0), (6.0, 20.0)), pin(2, (20.0, 15.0), (24.0, 14.0)), pin(3, (38.0, 15.0), (52.0, 40.0))];
@@ -1107,13 +1107,13 @@ fn gpu_matches_the_oracle_on_bitmap_fills() {
     assert_eq!(g.cached_images(), held);
     assert!(held.1 <= IMAGE_BUDGET + 4 * 31 * 17);
     // Sixteen images in one picture draw on the GPU; a seventeenth is the CPU's.
-    let many: Vec<Arc<anicraft_doc::Pixels>> = (0..17).map(|i| pixels(3, 2, 100 + i)).collect();
+    let many: Vec<Arc<add_ani_doc::Pixels>> = (0..17).map(|i| pixels(3, 2, 100 + i)).collect();
     let items = |n: usize| list(many.iter().take(n).enumerate().map(|(i, p)| bitmap_item(Path::rect(i as f32 * 4.0, 0.0, 4.0, 8.0), p, true, Affine::IDENTITY)).collect());
     assert_parity(g, "sixteen bitmaps", &items(16), &view(72, 8, Some(Rgba::WHITE)));
     assert!(matches!(g.render(&items(17), &view(72, 8, None), Output::Premul8), Err(GpuError::NeedsFull(NeedsFull::Bitmaps))));
 }
 
-fn filtered_group(filters: Vec<anicraft_doc::Filter>) -> Group {
+fn filtered_group(filters: Vec<add_ani_doc::Filter>) -> Group {
     Group { parent: None, alpha: 1.0, blend: BlendMode::Normal, filters: Arc::from(filters), clip: None }
 }
 
@@ -1136,7 +1136,7 @@ fn failed_filtered_renders_keep_uploads_charged_until_the_queue_fence() {
         let limit = flight.limit;
         flight.make_room(limit, wait).unwrap();
     }
-    let oversized = Arc::new(anicraft_doc::Pixels {
+    let oversized = Arc::new(add_ani_doc::Pixels {
         width: g.limits.max_texture_dimension_2d + 1,
         height: 1,
         rgba: Vec::new(),
@@ -1156,7 +1156,7 @@ fn failed_filtered_renders_keep_uploads_charged_until_the_queue_fence() {
         items.push(in_group(bitmap_item(Path::rect(16.0, 16.0, 8.0, 8.0), &bitmap, true, Affine::IDENTITY), 0));
         let mut dl = list(items.clone());
         dl.items.push(bitmap_item(Path::rect(52.0, 6.0, 10.0, 10.0), &oversized, true, Affine::IDENTITY));
-        dl.groups.push(filtered_group(vec![anicraft_doc::Filter::Blur { blur_x: 4.0, blur_y: 4.0, quality: 1 }]));
+        dl.groups.push(filtered_group(vec![add_ani_doc::Filter::Blur { blur_x: 4.0, blur_y: 4.0, quality: 1 }]));
         let (mut job, _, _, _) = g.prepare(&dl, &view, Binning::Cpu).unwrap();
         let [child] = job.layers.as_mut_slice() else { panic!("expected one filtered child") };
 
@@ -1194,8 +1194,8 @@ fn failed_filtered_renders_keep_uploads_charged_until_the_queue_fence() {
 
 /// Every filter, its sides and switches, on a small symbol: a red square with a translucent
 /// blue circle over it.
-fn filters_to_test() -> Vec<(&'static str, anicraft_doc::Filter)> {
-    use anicraft_doc::{Filter as F, FilterSide as S};
+fn filters_to_test() -> Vec<(&'static str, add_ani_doc::Filter)> {
+    use add_ani_doc::{Filter as F, FilterSide as S};
     let ramp = stops(&[(0.0, Rgba::new(1.0, 1.0, 1.0, 0.0)), (0.4, Rgba::new(0.0, 1.0, 0.3, 0.8)), (1.0, Rgba::new(0.1, 0.0, 1.0, 1.0))]);
     let bevel_ramp = stops(&[(0.0, Rgba::new(1.0, 1.0, 0.8, 1.0)), (0.5, Rgba::new(0.0, 0.0, 0.0, 0.0)), (1.0, Rgba::new(0.2, 0.0, 0.3, 1.0))]);
     let shadow = |inner, knockout, hide_object| F::DropShadow { blur_x: 5.0, blur_y: 8.0, strength: 1.3, quality: 2, angle: 35.0, distance: 6.0, color: Rgba::new(0.1, 0.0, 0.2, 0.8), inner, knockout, hide_object };
@@ -1251,7 +1251,7 @@ fn gpu_matches_the_oracle_on_every_filter() {
 #[test]
 fn gpu_matches_the_oracle_on_filtered_symbols_in_context() {
     let Some(g) = gpu() else { return };
-    use anicraft_doc::Filter as F;
+    use add_ani_doc::Filter as F;
     let blur = F::Blur { blur_x: 4.0, blur_y: 4.0, quality: 2 };
     let shadow = F::DropShadow { blur_x: 4.0, blur_y: 4.0, strength: 1.0, quality: 1, angle: 45.0, distance: 5.0, color: Rgba::BLACK, inner: false, knockout: false, hide_object: false };
     let glow = F::Glow { blur_x: 6.0, blur_y: 6.0, strength: 1.5, quality: 1, color: Rgba::new(1.0, 0.9, 0.0, 1.0), inner: false, knockout: false };
@@ -1297,11 +1297,11 @@ fn gpu_matches_the_oracle_on_filtered_symbols_in_context() {
 
 /// The composited sample with what ADR 0032 adds, as artists use it: the ball casts a drop
 /// shadow and is bevelled, the star glows, and a bitmap fills the sky.
-fn filtered_sample() -> anicraft_doc::Document {
-    use anicraft_doc::Filter as F;
+fn filtered_sample() -> add_ani_doc::Document {
+    use add_ani_doc::Filter as F;
     let mut doc = composited_sample();
-    let png = anicraft_render::encode_png(48, 32, &pixels(48, 32, 7).rgba).unwrap();
-    let bm = anicraft_doc::Bitmap::from_png(anicraft_doc::BitmapId(77), "sky", png).unwrap();
+    let png = add_ani_render::encode_png(48, 32, &pixels(48, 32, 7).rgba).unwrap();
+    let bm = add_ani_doc::Bitmap::from_png(add_ani_doc::BitmapId(77), "sky", png).unwrap();
     doc.bitmaps.push(Arc::new(bm));
     let tl = doc.timeline_mut(0);
     for (i, layer) in tl.layers.iter_mut().enumerate() {
@@ -1310,19 +1310,19 @@ fn filtered_sample() -> anicraft_doc::Document {
             for e in &mut Arc::make_mut(k).elements {
                 if let ElementKind::Symbol { filters, .. } = &mut Arc::make_mut(e).kind {
                     *filters = Vec::from_iter(match i {
-                        0 => vec![F::DropShadow { blur_x: 8.0, blur_y: 8.0, strength: 0.8, quality: 2, angle: 45.0, distance: 10.0, color: Rgba::BLACK, inner: false, knockout: false, hide_object: false }, F::Bevel { blur_x: 5.0, blur_y: 5.0, strength: 1.0, quality: 1, angle: 45.0, distance: 4.0, shadow_color: Rgba::BLACK, highlight_color: Rgba::WHITE, side: anicraft_doc::FilterSide::Inner, knockout: false }],
+                        0 => vec![F::DropShadow { blur_x: 8.0, blur_y: 8.0, strength: 0.8, quality: 2, angle: 45.0, distance: 10.0, color: Rgba::BLACK, inner: false, knockout: false, hide_object: false }, F::Bevel { blur_x: 5.0, blur_y: 5.0, strength: 1.0, quality: 1, angle: 45.0, distance: 4.0, shadow_color: Rgba::BLACK, highlight_color: Rgba::WHITE, side: add_ani_doc::FilterSide::Inner, knockout: false }],
                         _ => vec![F::Glow { blur_x: 12.0, blur_y: 12.0, strength: 1.4, quality: 2, color: Rgba::new(1.0, 0.85, 0.2, 1.0), inner: false, knockout: false }],
-                    }.into_iter().map(anicraft_doc::FilterEntry::from));
+                    }.into_iter().map(add_ani_doc::FilterEntry::from));
                 }
             }
         }
     }
-    let shape = anicraft_doc::Shape { path: Arc::new(Path::rect(0.0, 0.0, 1280.0, 300.0)), merge: false, fill: Some(Paint::Bitmap { bitmap: anicraft_doc::BitmapId(77), repeat: true, matrix: Affine::scale(5.0, 5.0) }), stroke: None, fill_rule: FillRule::NonZero, warp: None };
-    let sky = anicraft_doc::Element { id: ElementId(9_100), name: "sky".into(), transform: Affine::IDENTITY, color: ColorEffect::default(), kind: ElementKind::Shape(shape) };
+    let shape = add_ani_doc::Shape { path: Arc::new(Path::rect(0.0, 0.0, 1280.0, 300.0)), merge: false, fill: Some(Paint::Bitmap { bitmap: add_ani_doc::BitmapId(77), repeat: true, matrix: Affine::scale(5.0, 5.0) }), stroke: None, fill_rule: FillRule::NonZero, warp: None };
+    let sky = add_ani_doc::Element { id: ElementId(9_100), name: "sky".into(), transform: Affine::IDENTITY, color: ColorEffect::default(), kind: ElementKind::Shape(shape) };
     let frames = doc.frame_count();
-    let mut k = anicraft_doc::Keyframe::new(0, frames);
+    let mut k = add_ani_doc::Keyframe::new(0, frames);
     k.elements.push(Arc::new(sky));
-    let mut layer = anicraft_doc::Layer::new(LayerId(9_101), "Sky");
+    let mut layer = add_ani_doc::Layer::new(LayerId(9_101), "Sky");
     layer.keyframes = vec![Arc::new(k)];
     doc.timeline_mut(0).layers.push(Arc::new(layer));
     doc
@@ -1332,10 +1332,10 @@ fn filtered_sample() -> anicraft_doc::Document {
 fn gpu_matches_the_oracle_on_the_filtered_sample() {
     let Some(g) = gpu() else { return };
     let doc = filtered_sample();
-    let dl0 = anicraft_doc::evaluate(&doc, 0);
+    let dl0 = add_ani_doc::evaluate(&doc, 0);
     assert!(dl0.groups.iter().any(|g| !g.filters.is_empty()) && dl0.items.iter().any(|i| i.image.is_some()), "the sample has filters and a bitmap");
     for (f, s) in [(0u32, 1.0f32), (7, 0.5), (24, 1.5), (40, 0.37)] {
-        let dl = anicraft_doc::evaluate(&doc, f);
+        let dl = add_ani_doc::evaluate(&doc, f);
         let d = assert_parity(g, "filtered sample", &dl, &View::stage(&doc, s));
         eprintln!("filtered sample {f} at {s}: mean {:.5} / max {} / {} of {} px differ", d.mean, d.max, d.differing, d.pixels);
         // And a stage tile as the stage asks for it (512 px, zoomed and panned).
@@ -1351,7 +1351,7 @@ fn gpu_matches_the_oracle_on_the_filtered_sample() {
 /// glow.
 #[test]
 fn gpu_matches_the_oracle_on_filtered_text() {
-    use anicraft_doc::{Filter as F, FilterSide, TextBlock, TextField, TextKind};
+    use add_ani_doc::{Filter as F, FilterSide, TextBlock, TextField, TextKind};
     let Some(g) = gpu() else { return };
     let mut glyphs = Path::ellipse(30.0, 22.0, 18.0, 14.0);
     glyphs.cmds.extend(Path::rect(56.0, 8.0, 14.0, 30.0).cmds);
@@ -1372,7 +1372,7 @@ fn gpu_matches_the_oracle_on_filtered_text() {
         box_height: 44.0,
         field,
         on_path: None,
-        filters: filters.into_iter().map(anicraft_doc::FilterEntry::from).collect(),
+        filters: filters.into_iter().map(add_ani_doc::FilterEntry::from).collect(),
         ..TextBlock::default()
     };
     let mut field = TextField::new(TextKind::Dynamic);
@@ -1380,13 +1380,13 @@ fn gpu_matches_the_oracle_on_filtered_text() {
     let shadow = F::DropShadow { blur_x: 6.0, blur_y: 6.0, strength: 0.8, quality: 2, angle: 45.0, distance: 8.0, color: Rgba::BLACK, inner: false, knockout: false, hide_object: false };
     let glow = F::Glow { blur_x: 10.0, blur_y: 10.0, strength: 1.5, quality: 2, color: Rgba::new(1.0, 0.3, 0.1, 1.0), inner: false, knockout: false };
     let bevel = F::Bevel { blur_x: 4.0, blur_y: 4.0, strength: 1.2, quality: 2, angle: 45.0, distance: 3.0, shadow_color: Rgba::BLACK, highlight_color: Rgba::WHITE, side: FilterSide::Inner, knockout: false };
-    let mut doc = anicraft_doc::Document { stage: anicraft_doc::Stage { width: 220, height: 160, fps: 24.0, background: Rgba::new(0.9, 0.95, 1.0, 1.0) }, ..Default::default() };
-    let text = |id: u64, at: (f32, f32), color: ColorEffect, block: TextBlock| Arc::new(anicraft_doc::Element { id: ElementId(id), name: String::new(), transform: Affine::translate(at.0, at.1).mul(&Affine::rotate(0.08)), color, kind: ElementKind::Text(Arc::new(block)) });
+    let mut doc = add_ani_doc::Document { stage: add_ani_doc::Stage { width: 220, height: 160, fps: 24.0, background: Rgba::new(0.9, 0.95, 1.0, 1.0) }, ..Default::default() };
+    let text = |id: u64, at: (f32, f32), color: ColorEffect, block: TextBlock| Arc::new(add_ani_doc::Element { id: ElementId(id), name: String::new(), transform: Affine::translate(at.0, at.1).mul(&Affine::rotate(0.08)), color, kind: ElementKind::Text(Arc::new(block)) });
     let els = vec![text(1, (20.0, 12.0), ColorEffect::default(), block(None, vec![bevel])), text(2, (40.0, 84.0), ColorEffect::Alpha(0.5), block(Some(field), vec![shadow, glow]))];
     if let Some(k) = Arc::make_mut(&mut doc.timeline_mut(0).layers[0]).keyframe_mut(0) {
         k.elements = els;
     }
-    let dl = anicraft_doc::evaluate(&doc, 0);
+    let dl = add_ani_doc::evaluate(&doc, 0);
     assert_eq!(dl.groups.iter().map(|g| g.filters.len()).collect::<Vec<_>>(), [1, 2], "each text is a filtered group");
     for s in [1.0f32, 0.5, 1.7] {
         let d = assert_parity(g, "filtered text", &dl, &View::stage(&doc, s));
@@ -1402,23 +1402,23 @@ fn gpu_binned_scenes() -> Vec<(String, DisplayList, View)> {
     let plain = |dl: &DisplayList| dl.items.iter().all(|i| i.clip.is_none() && i.group.is_none());
     let mut out: Vec<(String, DisplayList, View)> = scenes().into_iter().filter(|(_, dl, _)| plain(dl)).map(|(n, dl, v)| (n.to_string(), dl, v)).collect();
     let demo = sample::demo();
-    out.push(("sample".into(), anicraft_doc::evaluate(&demo, 13), View::stage(&demo, 0.37)));
+    out.push(("sample".into(), add_ani_doc::evaluate(&demo, 13), View::stage(&demo, 0.37)));
     let doc = sample::stress(20, 100, 48);
     for (f, s, at) in [(0u32, 1.0f32, (0.0, 0.0)), (30, 0.5, (0.0, 0.0)), (7, 2.3, (-900.0, -700.0)), (41, 0.73, (-11.5, -3.25))] {
-        let dl = anicraft_doc::evaluate(&doc, f);
+        let dl = add_ani_doc::evaluate(&doc, f);
         let v = View { transform: Affine::translate(at.0, at.1).mul(&Affine::scale(s, s)), width: 1920, height: 1080, background: Some(Rgba::WHITE) };
         out.push((format!("stress frame {f} at {s}"), dl, v));
     }
     // Onion skin's outlines: the frames before and after as hairlines, under the playhead's.
     let mut dl = DisplayList::default();
     for f in [25u32, 27, 33, 35] {
-        let mut part = anicraft_doc::evaluate(&doc, f);
+        let mut part = add_ani_doc::evaluate(&doc, f);
         for i in &mut part.items {
             i.outline = Some(Rgba::hex(if f < 30 { 0x4f8dff } else { 0x4cd07d }).with_alpha(0.4));
         }
         dl.append(part);
     }
-    dl.append(anicraft_doc::evaluate(&doc, 30));
+    dl.append(add_ani_doc::evaluate(&doc, 30));
     out.push(("stress with outlined frames".into(), dl, View::stage(&doc, 0.8)));
     out
 }
@@ -1492,7 +1492,7 @@ fn gpu_binned_frames_match_the_oracle() {
 
 /// The sample with faded layers (ADR 0111): every scene layer at its own opacity, one of them
 /// in a faded folder, and the layers inside every symbol at 70 %.
-fn faded_layers_sample() -> anicraft_doc::Document {
+fn faded_layers_sample() -> add_ani_doc::Document {
     let mut doc = sample::demo();
     for sym in doc.library.iter_mut() {
         for l in Arc::make_mut(sym).timeline.layers.iter_mut() {
@@ -1503,7 +1503,7 @@ fn faded_layers_sample() -> anicraft_doc::Document {
     for (i, layer) in tl.layers.iter_mut().enumerate() {
         Arc::make_mut(layer).opacity = [0.35, 0.8, 0.5, 0.65][i % 4];
     }
-    let mut folder = anicraft_doc::Layer::new(LayerId(9_100), "Folder");
+    let mut folder = add_ani_doc::Layer::new(LayerId(9_100), "Folder");
     folder.kind = LayerKind::Folder;
     folder.opacity = 0.5;
     if let Some(first) = tl.layers.first_mut() {
@@ -1516,7 +1516,7 @@ fn faded_layers_sample() -> anicraft_doc::Document {
 #[test]
 fn faded_layers_are_groups_the_binner_takes() {
     let doc = faded_layers_sample();
-    let dl = anicraft_doc::evaluate(&doc, 7);
+    let dl = add_ani_doc::evaluate(&doc, 7);
     assert!(dl.groups.len() >= 4 && dl.groups.iter().any(|g| g.parent.is_some()), "{} groups", dl.groups.len());
     assert!(dl.groups.iter().any(|g| (g.alpha - 0.175).abs() < 1e-6), "the folder's opacity multiplies in");
 }
@@ -1526,7 +1526,7 @@ fn gpu_matches_the_oracle_on_faded_layers() {
     let Some(g) = gpu() else { return };
     let doc = faded_layers_sample();
     for (f, s) in [(0u32, 1.0f32), (7, 0.5), (24, 1.5), (40, 0.37)] {
-        let d = assert_parity(g, "faded layers", &anicraft_doc::evaluate(&doc, f), &View::stage(&doc, s));
+        let d = assert_parity(g, "faded layers", &add_ani_doc::evaluate(&doc, f), &View::stage(&doc, s));
         eprintln!("faded layers {f} at {s}: mean {:.5} / max {} / {} of {} px differ", d.mean, d.max, d.differing, d.pixels);
     }
 }

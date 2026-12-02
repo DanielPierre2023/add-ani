@@ -1,36 +1,36 @@
 # shellcheck shell=bash
-# Shared setup for AniCraft's own native nightly archives; stable packaging does not source this
+# Shared setup for ADD Ani's own native nightly archives; stable packaging does not source this
 # file. PhotoCraft's `packaging/nightly-common.sh`, with this app's names and its GUI build.
 
 nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${ANICRAFT_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'ANICRAFT_BUILD_CHANNEL must be nightly-v1'
-  [[ "${ANICRAFT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${ANICRAFT_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${ANICRAFT_VERSION##*.g}" == "${ANICRAFT_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${ANICRAFT_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${ANICRAFT_VERSION#*-nightly.}"
+  [[ "${ADD_ANI_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'ADD_ANI_BUILD_CHANNEL must be nightly-v1'
+  [[ "${ADD_ANI_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${ADD_ANI_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${ADD_ANI_VERSION##*.g}" == "${ADD_ANI_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${ADD_ANI_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${ADD_ANI_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${ANICRAFT_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${ADD_ANI_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ANICRAFT_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ADD_ANI_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
   if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
     nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
   fi
-  # env.sh keeps the established notice copier and reads ANICRAFT_VERSION into VERSION; the values
+  # env.sh keeps the established notice copier and reads ADD_ANI_VERSION into VERSION; the values
   # required above prohibit its stable fallbacks. build.rs (src/build_channel.rs) compiles the
   # channel and the prepared feed identity in, so the binary prints that exact version and never
   # Cargo's 0.3.0.
-  export ANICRAFT_BUILD_CHANNEL ANICRAFT_VERSION ANICRAFT_BUILD_SHA ANICRAFT_BUILD_DATE
+  export ADD_ANI_BUILD_CHANNEL ADD_ANI_VERSION ADD_ANI_BUILD_SHA ADD_ANI_BUILD_DATE
   # shellcheck source=env.sh
   . "$ROOT/packaging/env.sh"
-  [[ "$VERSION" == "$ANICRAFT_VERSION" ]] || nightly_die 'the prepared version and env.sh disagree'
+  [[ "$VERSION" == "$ADD_ANI_VERSION" ]] || nightly_die 'the prepared version and env.sh disagree'
   export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/nightly-v1/$os-$arch"
   NIGHTLY_RUST_TARGET="$target"
   mkdir -p "$CARGO_TARGET_DIR"
@@ -40,16 +40,16 @@ nightly_init() {
 
 # Compile only: macOS runs the version query after signing (packaging/macos/nightly-verify.sh).
 # The GUI alone, with the default features of a stable build (sound output and the GPU stage): the
-# nightly archive has no anicraft-cli.
+# nightly archive has no add-ani-cli.
 nightly_compile_gui() {
-  (cd "$ROOT" && cargo build --release --locked -p anicraft --target "$NIGHTLY_RUST_TARGET")
+  (cd "$ROOT" && cargo build --release --locked -p add-ani --target "$NIGHTLY_RUST_TARGET")
   # Not `$(... && printf)`: its status 1 on a non-Windows target would end the build under set -e.
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/anicraft"
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/add-ani"
   if [[ "$NIGHTLY_RUST_TARGET" == *windows* ]]; then
     NIGHTLY_GUI+=".exe"
   fi
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ANICRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ADD_ANI_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
 nightly_build_gui() {
@@ -58,8 +58,8 @@ nightly_build_gui() {
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
   # The line the flavor prints: the contract's `<App> <version> (nightly-v1)` (`src/main.rs`,
   # `src/build_flavor.rs`). The Launcher and the shared producer parse this same line.
-  [[ "$actual" == "AniCraft $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ANICRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  [[ "$actual" == "ADD Ani $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$ADD_ANI_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).

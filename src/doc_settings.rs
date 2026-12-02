@@ -6,7 +6,7 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, Type, form_row, text, with_type};
-use anicraft_engine::doc::Stage;
+use add_ani_engine::doc::Stage;
 use egui::Key;
 use serde_json::json;
 
@@ -101,8 +101,8 @@ fn accept(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::Document;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::Document;
 
     fn app(ctx: &egui::Context) -> App {
         App::with_context(ctx, Session::new(Document::default()), Some(std::path::PathBuf::from("unused.png")))
@@ -152,7 +152,7 @@ mod tests {
     /// Animate's key for Document Settings.
     #[test]
     fn document_settings_has_animates_shortcut() {
-        let spec = anicraft_engine::find_command("doc.set_stage").expect("the command exists");
+        let spec = add_ani_engine::find_command("doc.set_stage").expect("the command exists");
         assert_eq!(spec.shortcut, Some("Ctrl+J"));
         assert_eq!(spec.menu, "Modify");
     }

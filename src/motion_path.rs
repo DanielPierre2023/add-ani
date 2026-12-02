@@ -24,9 +24,9 @@
 use crate::app::{App, Drag, Tool};
 use crate::pathtools::Xf;
 use crate::theme::{T, Type, font};
-use anicraft_engine::doc::{ElementId, Pin, Props};
-use anicraft_engine::geom::edit::{ANCHOR, C1, C2};
-use anicraft_engine::geom::{Affine, Path, PathCmd, Vec2};
+use add_ani_engine::doc::{ElementId, Pin, Props};
+use add_ani_engine::geom::edit::{ANCHOR, C1, C2};
+use add_ani_engine::geom::{Affine, Path, PathCmd, Vec2};
 use egui::{Key, Modifiers, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
@@ -92,7 +92,7 @@ impl Shown {
 /// frame of its span is selected and it moves at all.
 pub fn shown(app: &App) -> Option<Shown> {
     let tl = app.s.timeline();
-    let layer = app.s.active_layer().filter(|l| l.visible && l.kind == anicraft_engine::doc::LayerKind::Normal)?;
+    let layer = app.s.active_layer().filter(|l| l.visible && l.kind == add_ani_engine::doc::LayerKind::Normal)?;
     let k = layer.keyframe_at(app.s.frame)?;
     let m = k.motion.as_ref()?;
     let target = m.target_index(&k.elements).and_then(|i| k.elements.get(i))?;
@@ -106,7 +106,7 @@ pub fn shown(app: &App) -> Option<Shown> {
     let base = Props::of(target);
     let path = m.path.clone().or_else(|| m.path_from_tracks(&base))?;
     let dots = m.positions(&base, k.duration);
-    let mut keys: Vec<u32> = [anicraft_engine::doc::Property::X, anicraft_engine::doc::Property::Y].into_iter().filter_map(|p| m.track(p)).flat_map(|t| t.keys.iter().map(|k| k.frame)).filter(|f| *f < k.duration).collect();
+    let mut keys: Vec<u32> = [add_ani_engine::doc::Property::X, add_ani_engine::doc::Property::Y].into_iter().filter_map(|p| m.track(p)).flat_map(|t| t.keys.iter().map(|k| k.frame)).filter(|f| *f < k.duration).collect();
     keys.sort_unstable();
     keys.dedup();
     let pins = m.pinned_anchors(&base);
@@ -856,7 +856,7 @@ mod tests {
 
         fn app_and_ctx() -> (App, egui::Context) {
             let ctx = egui::Context::default();
-            let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+            let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
             // Screenshot mode: default preferences, no autosave, no plug-in folder.
             let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
             app.open_panel(Some("motionpoints"));

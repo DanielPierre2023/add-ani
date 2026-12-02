@@ -1,7 +1,7 @@
 //! The player's engine side (ADR 0024): plug-in frame scripts run on the WebAssembly host, a
 //! JSON view of the player state for scripts and agents, and headless test runs.
 //!
-//! The player itself is pure (`anicraft_doc::player`); this module gives it a
+//! The player itself is pure (`add_ani_doc::player`); this module gives it a
 //! [`ScriptHost`] over the session's plug-in registry. A frame script is a `frame-script`
 //! plug-in entry point: it runs in a fresh instance when the playhead enters its keyframe,
 //! reads the player state (`{"op":"player"}`), emits actions (`{"op":"action"}`) and logs to
@@ -9,13 +9,13 @@
 //! its scripts, so a script that loops forever costs one frame's budget, then stops with a
 //! message.
 
-use anicraft_doc::actions::as3::Problem;
-use anicraft_doc::actions::{Action, CompileResult, FrameScript, MAX_ACTIONS, PluginScript, check_actions};
-use anicraft_doc::player::{Event, Node, NodeKind, PlayerState, ScriptContext, ScriptHost, ScriptRun, Step, TimelineRef};
-use anicraft_doc::field::{CaretBox, CaretLine, FieldLook};
-use anicraft_doc::{Document, LayerKind, SymbolKind, TextBlock, Timeline, player};
-use anicraft_geom::Vec2;
-use anicraft_plugins::{Host, Kind, Limits, Registry};
+use add_ani_doc::actions::as3::Problem;
+use add_ani_doc::actions::{Action, CompileResult, FrameScript, MAX_ACTIONS, PluginScript, check_actions};
+use add_ani_doc::player::{Event, Node, NodeKind, PlayerState, ScriptContext, ScriptHost, ScriptRun, Step, TimelineRef};
+use add_ani_doc::field::{CaretBox, CaretLine, FieldLook};
+use add_ani_doc::{Document, LayerKind, SymbolKind, TextBlock, Timeline, player};
+use add_ani_geom::Vec2;
+use add_ani_plugins::{Host, Kind, Limits, Registry};
 use serde_json::{Map, Value, json};
 
 /// Most movie clips the `player` view lists.
@@ -94,23 +94,23 @@ impl ScriptHost for ScriptRunner<'_> {
         }
     }
 
-    fn lay_out_field(&mut self, block: &TextBlock, shown: &str, rich: Option<&anicraft_doc::html_text::RichStyles>) -> Option<FieldLook> {
+    fn lay_out_field(&mut self, block: &TextBlock, shown: &str, rich: Option<&add_ani_doc::html_text::RichStyles>) -> Option<FieldLook> {
         field_look(block, shown, rich)
     }
 }
 
 /// A field's text laid out with this computer's fonts, as the player draws and edits it
 /// (ADR 0066).
-pub fn field_look(block: &TextBlock, shown: &str, rich: Option<&anicraft_doc::html_text::RichStyles>) -> Option<FieldLook> {
+pub fn field_look(block: &TextBlock, shown: &str, rich: Option<&add_ani_doc::html_text::RichStyles>) -> Option<FieldLook> {
     let f = block.field.as_ref()?;
-    let fonts = anicraft_text::Fonts::get();
+    let fonts = add_ani_text::Fonts::get();
     // Styled text (`htmlText`, ADR 0107) is laid out run by run, one piece per colour.
     let (l, colors) = match rich {
         Some(r) => crate::cmds_text::field_layout_rich(fonts, block, f, shown, r).ok()?,
         None => (crate::cmds_text::field_layout(fonts, &crate::cmds_text::style_of(block), f, block.box_width, shown).ok()?, Vec::new()),
     };
-    let pieces: Vec<(anicraft_doc::Rgba, std::sync::Arc<anicraft_geom::Path>)> = if colors.len() > 1 || colors.first().is_some_and(|c| *c != block.color) { l.pieces.iter().filter_map(|(k, p)| Some((*colors.get(*k as usize)?, std::sync::Arc::new(p.clone())))).collect() } else { Vec::new() };
-    let boxes = |c: &anicraft_text::CaretLine| c.boxes.iter().map(|b| CaretBox { start: b.start, end: b.end, x0: b.x0, x1: b.x1, rtl: b.rtl }).collect();
+    let pieces: Vec<(add_ani_doc::Rgba, std::sync::Arc<add_ani_geom::Path>)> = if colors.len() > 1 || colors.first().is_some_and(|c| *c != block.color) { l.pieces.iter().filter_map(|(k, p)| Some((*colors.get(*k as usize)?, std::sync::Arc::new(p.clone())))).collect() } else { Vec::new() };
+    let boxes = |c: &add_ani_text::CaretLine| c.boxes.iter().map(|b| CaretBox { start: b.start, end: b.end, x0: b.x0, x1: b.x1, rtl: b.rtl }).collect();
     let mut lines: Vec<CaretLine> = l.carets.into_iter().map(|c| CaretLine { start: c.start, end: c.end, rtl: c.rtl, boxes: boxes(&c), stops: c.stops }).collect();
     if lines.is_empty() {
         lines.push(CaretLine { start: 0, end: 0, stops: vec![(0, 0.0)], ..CaretLine::default() });
@@ -153,7 +153,7 @@ impl Host for FrameHost<'_, '_> {
 pub fn path_name(nodes: &[Node], i: usize) -> String {
     let mut names = Vec::new();
     let mut cur = i;
-    for _ in 0..=anicraft_doc::MAX_SYMBOL_DEPTH {
+    for _ in 0..=add_ani_doc::MAX_SYMBOL_DEPTH {
         let Some(n) = nodes.get(cur) else { break };
         if n.kind == NodeKind::Root {
             break;
@@ -176,7 +176,7 @@ pub fn state_view(doc: &Document, st: &PlayerState, nodes: &[Node], here: Option
         .take(MAX_VIEW_CLIPS)
         .map(|(i, n)| json!({"path": path_name(nodes, i), "name": n.name, "frame": n.frame, "frames": n.frames, "playing": st.clips.get(&n.path).is_some_and(|c| c.playing)}))
         .collect();
-    let path_of = |p: &Option<Vec<anicraft_doc::ElementId>>| p.as_ref().and_then(|p| nodes.iter().position(|n| &n.path == p)).map(|i| path_name(nodes, i));
+    let path_of = |p: &Option<Vec<add_ani_doc::ElementId>>| p.as_ref().and_then(|p| nodes.iter().position(|n| &n.path == p)).map(|i| path_name(nodes, i));
     let mut v = json!({
         "scene": st.scene,
         "scene_name": doc.scenes.get(st.scene).map(|s| s.name.clone()),
@@ -223,7 +223,7 @@ pub struct Movie {
     pub output: Vec<(u64, String)>,
     /// Sounds started since the owner last took them ([`Movie::take_sounds`]), with the step
     /// that started each (ADR 0039).
-    sounds: Vec<(u64, anicraft_doc::sound::Started)>,
+    sounds: Vec<(u64, add_ani_doc::sound::Started)>,
 }
 
 /// Most output lines a [`Movie`] keeps.
@@ -278,7 +278,7 @@ impl Movie {
 
     /// The sounds started since the last call, with the step (tick) that started each: what
     /// a window playing the movie should start hearing.
-    pub fn take_sounds(&mut self) -> Vec<(u64, anicraft_doc::sound::Started)> {
+    pub fn take_sounds(&mut self) -> Vec<(u64, add_ani_doc::sound::Started)> {
         std::mem::take(&mut self.sounds)
     }
 }
@@ -293,9 +293,9 @@ pub fn parse_key(v: &Value) -> Result<u32, String> {
             let one = t.chars().count() == 1 && t.chars().all(|c| c.is_ascii_alphanumeric());
             if one {
                 let c = t.to_ascii_uppercase();
-                return anicraft_doc::actions::as3::ir::key_code(&c).or_else(|| anicraft_doc::actions::as3::ir::key_code(&format!("NUMBER_{c}"))).ok_or_else(|| format!("unknown key '{t}'"));
+                return add_ani_doc::actions::as3::ir::key_code(&c).or_else(|| add_ani_doc::actions::as3::ir::key_code(&format!("NUMBER_{c}"))).ok_or_else(|| format!("unknown key '{t}'"));
             }
-            anicraft_doc::actions::as3::ir::key_code(&t.to_ascii_uppercase()).ok_or_else(|| format!("unknown key '{t}' (a key code, a letter, or a Keyboard name such as LEFT or SPACE)"))
+            add_ani_doc::actions::as3::ir::key_code(&t.to_ascii_uppercase()).ok_or_else(|| format!("unknown key '{t}' (a key code, a letter, or a Keyboard name such as LEFT or SPACE)"))
         }
         _ => Err("a key event needs a \"key\": a key code, a letter, or a Keyboard name such as LEFT".into()),
     }

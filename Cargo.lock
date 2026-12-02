@@ -111,6 +111,253 @@ dependencies = [
 ]
 
 [[package]]
+name = "add-ani"
+version = "0.3.0"
+dependencies = [
+ "add-ani-audio",
+ "add-ani-cli",
+ "add-ani-doc",
+ "add-ani-engine",
+ "add-ani-geom",
+ "add-ani-gpu",
+ "add-ani-guide",
+ "add-ani-render",
+ "arboard",
+ "cpal",
+ "craft-update",
+ "eframe",
+ "egui",
+ "fmv-macos-events",
+ "fontdb",
+ "js-sys",
+ "pollster 1.0.1",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wat",
+ "web-sys",
+ "web-time",
+ "winreg",
+ "winresource",
+ "winsafe",
+]
+
+[[package]]
+name = "add-ani-actions"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "add-ani-audio"
+version = "0.3.0"
+dependencies = [
+ "craft-audio",
+]
+
+[[package]]
+name = "add-ani-cli"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-engine",
+ "add-ani-fla",
+ "add-ani-geom",
+ "add-ani-guide",
+ "add-ani-render",
+ "clap",
+ "clap_complete",
+ "clap_mangen",
+ "getrandom 0.3.4",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wat",
+]
+
+[[package]]
+name = "add-ani-doc"
+version = "0.3.0"
+dependencies = [
+ "add-ani-actions",
+ "add-ani-audio",
+ "add-ani-geom",
+ "craft-image-codecs 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-mime",
+ "craft-palette",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "add-ani-engine"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-fla",
+ "add-ani-geom",
+ "add-ani-plugins",
+ "add-ani-render",
+ "add-ani-svg",
+ "add-ani-text",
+ "add-ani-xfl",
+ "add-ani-xml",
+ "craft-anicraft-format",
+ "craft-csv",
+ "craft-gif",
+ "craft-image-codecs 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
+ "craft-image-codecs 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-webp",
+ "miniz_oxide 0.8.9",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wasm-bindgen-test",
+ "wat",
+ "web-time",
+]
+
+[[package]]
+name = "add-ani-fla"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-flamedia",
+ "add-ani-geom",
+ "add-ani-text",
+ "add-ani-xml",
+ "craft-cfb",
+ "craft-xfl",
+ "craft-xml 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11)",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "add-ani-flamedia"
+version = "0.3.0"
+dependencies = [
+ "craft-audio",
+ "miniz_oxide 0.8.9",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "add-ani-geom"
+version = "0.3.0"
+dependencies = [
+ "i_overlay",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "add-ani-gpu"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-geom",
+ "add-ani-render",
+ "bytemuck",
+ "naga",
+ "pollster 1.0.1",
+ "rayon",
+ "thiserror 2.0.21",
+ "web-time",
+ "wgpu",
+]
+
+[[package]]
+name = "add-ani-guide"
+version = "0.3.0"
+dependencies = [
+ "craft-html",
+ "pulldown-cmark",
+ "serde_json",
+]
+
+[[package]]
+name = "add-ani-plugins"
+version = "0.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "wasmi",
+ "wat",
+]
+
+[[package]]
+name = "add-ani-render"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-geom",
+ "boa_engine",
+ "craft-html",
+ "craft-image-codecs 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-lottie",
+ "craft-svg",
+ "rayon",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "add-ani-svg"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-geom",
+ "add-ani-text",
+ "add-ani-xml",
+ "craft-svg",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "add-ani-text"
+version = "0.3.0"
+dependencies = [
+ "add-ani-geom",
+ "craft-text",
+ "fontdb",
+ "harfrust",
+ "skrifa",
+]
+
+[[package]]
+name = "add-ani-xfl"
+version = "0.3.0"
+dependencies = [
+ "add-ani-doc",
+ "add-ani-flamedia",
+ "add-ani-geom",
+ "add-ani-text",
+ "add-ani-xml",
+ "craft-image-codecs 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-video",
+ "craft-xfl",
+ "miniz_oxide 0.8.9",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "add-ani-xml"
+version = "0.3.0"
+dependencies = [
+ "craft-xfl",
+ "craft-xml 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11)",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -222,253 +469,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
 dependencies = [
  "libc",
-]
-
-[[package]]
-name = "anicraft"
-version = "0.3.0"
-dependencies = [
- "anicraft-audio",
- "anicraft-cli",
- "anicraft-doc",
- "anicraft-engine",
- "anicraft-geom",
- "anicraft-gpu",
- "anicraft-guide",
- "anicraft-render",
- "arboard",
- "cpal",
- "craft-update",
- "eframe",
- "egui",
- "fmv-macos-events",
- "fontdb",
- "js-sys",
- "pollster 1.0.1",
- "rfd",
- "serde",
- "serde_json",
- "sys-locale",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "wat",
- "web-sys",
- "web-time",
- "winreg",
- "winresource",
- "winsafe",
-]
-
-[[package]]
-name = "anicraft-actions"
-version = "0.3.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "anicraft-audio"
-version = "0.3.0"
-dependencies = [
- "craft-audio",
-]
-
-[[package]]
-name = "anicraft-cli"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-engine",
- "anicraft-fla",
- "anicraft-geom",
- "anicraft-guide",
- "anicraft-render",
- "clap",
- "clap_complete",
- "clap_mangen",
- "getrandom 0.3.4",
- "serde_json",
- "thiserror 2.0.21",
- "wat",
-]
-
-[[package]]
-name = "anicraft-doc"
-version = "0.3.0"
-dependencies = [
- "anicraft-actions",
- "anicraft-audio",
- "anicraft-geom",
- "craft-image-codecs 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
- "craft-mime",
- "craft-palette",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "anicraft-engine"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-fla",
- "anicraft-geom",
- "anicraft-plugins",
- "anicraft-render",
- "anicraft-svg",
- "anicraft-text",
- "anicraft-xfl",
- "anicraft-xml",
- "craft-anicraft-format",
- "craft-csv",
- "craft-gif",
- "craft-image-codecs 0.1.0 (git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
- "craft-image-codecs 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
- "craft-webp",
- "miniz_oxide 0.8.9",
- "rayon",
- "regex",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "wasm-bindgen-test",
- "wat",
- "web-time",
-]
-
-[[package]]
-name = "anicraft-fla"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-flamedia",
- "anicraft-geom",
- "anicraft-text",
- "anicraft-xml",
- "craft-cfb",
- "craft-xfl",
- "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11)",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "anicraft-flamedia"
-version = "0.3.0"
-dependencies = [
- "craft-audio",
- "miniz_oxide 0.8.9",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "anicraft-geom"
-version = "0.3.0"
-dependencies = [
- "i_overlay",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "anicraft-gpu"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-geom",
- "anicraft-render",
- "bytemuck",
- "naga",
- "pollster 1.0.1",
- "rayon",
- "thiserror 2.0.21",
- "web-time",
- "wgpu",
-]
-
-[[package]]
-name = "anicraft-guide"
-version = "0.3.0"
-dependencies = [
- "craft-html",
- "pulldown-cmark",
- "serde_json",
-]
-
-[[package]]
-name = "anicraft-plugins"
-version = "0.3.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "wasmi",
- "wat",
-]
-
-[[package]]
-name = "anicraft-render"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-geom",
- "boa_engine",
- "craft-html",
- "craft-image-codecs 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
- "craft-lottie",
- "craft-svg",
- "rayon",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "anicraft-svg"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-geom",
- "anicraft-text",
- "anicraft-xml",
- "craft-svg",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "anicraft-text"
-version = "0.3.0"
-dependencies = [
- "anicraft-geom",
- "craft-text",
- "fontdb",
- "harfrust",
- "skrifa",
-]
-
-[[package]]
-name = "anicraft-xfl"
-version = "0.3.0"
-dependencies = [
- "anicraft-doc",
- "anicraft-flamedia",
- "anicraft-geom",
- "anicraft-text",
- "anicraft-xml",
- "craft-image-codecs 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
- "craft-video",
- "craft-xfl",
- "miniz_oxide 0.8.9",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "anicraft-xml"
-version = "0.3.0"
-dependencies = [
- "craft-xfl",
- "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11)",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1342,7 +1342,7 @@ dependencies = [
 [[package]]
 name = "craft-anicraft-format"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=08da5e1486ee640de1d2cccd8fe8dd32b1d3b62c#08da5e1486ee640de1d2cccd8fe8dd32b1d3b62c"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=08da5e1486ee640de1d2cccd8fe8dd32b1d3b62c#08da5e1486ee640de1d2cccd8fe8dd32b1d3b62c"
 dependencies = [
  "serde",
  "serde_json",
@@ -1351,10 +1351,10 @@ dependencies = [
 [[package]]
 name = "craft-audio"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004#e2bf53f2bdba4828e21097774a568ed9c74b0004"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004#e2bf53f2bdba4828e21097774a568ed9c74b0004"
 dependencies = [
- "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004)",
- "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004)",
+ "craft-media 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004)",
+ "craft-xml 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004)",
  "log",
  "symphonia",
  "thiserror 2.0.21",
@@ -1363,17 +1363,17 @@ dependencies = [
 [[package]]
 name = "craft-cfb"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11#b67b9f90c50091a3090f93fa054c34e409edba11"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11#b67b9f90c50091a3090f93fa054c34e409edba11"
 
 [[package]]
 name = "craft-codepage"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 
 [[package]]
 name = "craft-csv"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1381,7 +1381,7 @@ dependencies = [
 [[package]]
 name = "craft-gif"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "gif",
 ]
@@ -1389,15 +1389,15 @@ dependencies = [
 [[package]]
 name = "craft-html"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 
 [[package]]
 name = "craft-image-codecs"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
 dependencies = [
- "craft-jpeg 0.1.0 (git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
- "craft-metadata 0.1.0 (git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
+ "craft-jpeg 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
+ "craft-metadata 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
  "crc32fast",
  "exr",
  "flate2",
@@ -1419,10 +1419,10 @@ dependencies = [
 [[package]]
 name = "craft-image-codecs"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
- "craft-jpeg 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
- "craft-metadata 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-jpeg 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-metadata 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
  "exr",
  "flate2",
  "half",
@@ -1442,7 +1442,7 @@ dependencies = [
 [[package]]
 name = "craft-jpeg"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1450,7 +1450,7 @@ dependencies = [
 [[package]]
 name = "craft-jpeg"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1458,7 +1458,7 @@ dependencies = [
 [[package]]
 name = "craft-lottie"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=83cb1133dd2bdd0d655ba2300f88863f0f53db0b#83cb1133dd2bdd0d655ba2300f88863f0f53db0b"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=83cb1133dd2bdd0d655ba2300f88863f0f53db0b#83cb1133dd2bdd0d655ba2300f88863f0f53db0b"
 dependencies = [
  "craft-zip",
  "serde_json",
@@ -1468,7 +1468,7 @@ dependencies = [
 [[package]]
 name = "craft-media"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004#e2bf53f2bdba4828e21097774a568ed9c74b0004"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004#e2bf53f2bdba4828e21097774a568ed9c74b0004"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1476,16 +1476,16 @@ dependencies = [
 [[package]]
 name = "craft-media"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=fd91be74f078d7062945ff6512cf65afea0c73ac#fd91be74f078d7062945ff6512cf65afea0c73ac"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=fd91be74f078d7062945ff6512cf65afea0c73ac#fd91be74f078d7062945ff6512cf65afea0c73ac"
 
 [[package]]
 name = "craft-metadata"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
 dependencies = [
  "brotli-decompressor",
  "chrono",
- "craft-tiff 0.1.0 (git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
+ "craft-tiff 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b)",
  "quick-xml 0.41.0",
  "serde",
 ]
@@ -1493,11 +1493,11 @@ dependencies = [
 [[package]]
 name = "craft-metadata"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "brotli-decompressor",
  "chrono",
- "craft-tiff 0.1.0 (git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
+ "craft-tiff 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18)",
  "quick-xml 0.41.0",
  "serde",
 ]
@@ -1505,7 +1505,7 @@ dependencies = [
 [[package]]
 name = "craft-mime"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "chrono",
  "craft-codepage",
@@ -1515,14 +1515,14 @@ dependencies = [
 [[package]]
 name = "craft-palette"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=de97c35f2b2af01c62371647e57a6affeab456fd#de97c35f2b2af01c62371647e57a6affeab456fd"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=de97c35f2b2af01c62371647e57a6affeab456fd#de97c35f2b2af01c62371647e57a6affeab456fd"
 
 [[package]]
 name = "craft-svg"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=d20a82481b1f7b1d32c818b19c620338af9755d3#d20a82481b1f7b1d32c818b19c620338af9755d3"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=d20a82481b1f7b1d32c818b19c620338af9755d3#d20a82481b1f7b1d32c818b19c620338af9755d3"
 dependencies = [
- "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=d20a82481b1f7b1d32c818b19c620338af9755d3)",
+ "craft-xml 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=d20a82481b1f7b1d32c818b19c620338af9755d3)",
  "flate2",
  "kurbo",
  "quick-xml 0.41.0",
@@ -1533,7 +1533,7 @@ dependencies = [
 [[package]]
 name = "craft-text"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "unicode-bidi",
  "unicode-bidi-mirroring",
@@ -1542,7 +1542,7 @@ dependencies = [
 [[package]]
 name = "craft-tiff"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=55b1d7f3c598b600a130ae63f4a40334a230ae7b#55b1d7f3c598b600a130ae63f4a40334a230ae7b"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -1551,7 +1551,7 @@ dependencies = [
 [[package]]
 name = "craft-tiff"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=f0f4758c01581d79577b9bf5046c06f4e77b1f18#f0f4758c01581d79577b9bf5046c06f4e77b1f18"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -1560,7 +1560,7 @@ dependencies = [
 [[package]]
 name = "craft-update"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a#6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a#6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a"
 dependencies = [
  "chrono",
  "dunce",
@@ -1585,9 +1585,9 @@ dependencies = [
 [[package]]
 name = "craft-video"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=fd91be74f078d7062945ff6512cf65afea0c73ac#fd91be74f078d7062945ff6512cf65afea0c73ac"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=fd91be74f078d7062945ff6512cf65afea0c73ac#fd91be74f078d7062945ff6512cf65afea0c73ac"
 dependencies = [
- "craft-media 0.1.0 (git+https://github.com/storytold/craft-libs?rev=fd91be74f078d7062945ff6512cf65afea0c73ac)",
+ "craft-media 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=fd91be74f078d7062945ff6512cf65afea0c73ac)",
  "miniz_oxide 0.8.9",
  "thiserror 2.0.21",
 ]
@@ -1595,7 +1595,7 @@ dependencies = [
 [[package]]
 name = "craft-webp"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=0c144b7d983899d4b5b281046dd03a8b1ab35fbb#0c144b7d983899d4b5b281046dd03a8b1ab35fbb"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=0c144b7d983899d4b5b281046dd03a8b1ab35fbb#0c144b7d983899d4b5b281046dd03a8b1ab35fbb"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1603,9 +1603,9 @@ dependencies = [
 [[package]]
 name = "craft-xfl"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11#b67b9f90c50091a3090f93fa054c34e409edba11"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11#b67b9f90c50091a3090f93fa054c34e409edba11"
 dependencies = [
- "craft-xml 0.1.0 (git+https://github.com/storytold/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11)",
+ "craft-xml 0.1.0 (git+https://github.com/DanielPierre2023/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11)",
  "miniz_oxide 0.8.9",
  "thiserror 2.0.21",
 ]
@@ -1613,7 +1613,7 @@ dependencies = [
 [[package]]
 name = "craft-xml"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11#b67b9f90c50091a3090f93fa054c34e409edba11"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=b67b9f90c50091a3090f93fa054c34e409edba11#b67b9f90c50091a3090f93fa054c34e409edba11"
 dependencies = [
  "quick-xml 0.41.0",
  "serde",
@@ -1623,7 +1623,7 @@ dependencies = [
 [[package]]
 name = "craft-xml"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=d20a82481b1f7b1d32c818b19c620338af9755d3#d20a82481b1f7b1d32c818b19c620338af9755d3"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=d20a82481b1f7b1d32c818b19c620338af9755d3#d20a82481b1f7b1d32c818b19c620338af9755d3"
 dependencies = [
  "quick-xml 0.41.0",
  "serde",
@@ -1633,7 +1633,7 @@ dependencies = [
 [[package]]
 name = "craft-xml"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004#e2bf53f2bdba4828e21097774a568ed9c74b0004"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=e2bf53f2bdba4828e21097774a568ed9c74b0004#e2bf53f2bdba4828e21097774a568ed9c74b0004"
 dependencies = [
  "quick-xml 0.41.0",
  "serde",
@@ -1643,7 +1643,7 @@ dependencies = [
 [[package]]
 name = "craft-zip"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=83cb1133dd2bdd0d655ba2300f88863f0f53db0b#83cb1133dd2bdd0d655ba2300f88863f0f53db0b"
+source = "git+https://github.com/DanielPierre2023/craft-libs?rev=83cb1133dd2bdd0d655ba2300f88863f0f53db0b#83cb1133dd2bdd0d655ba2300f88863f0f53db0b"
 dependencies = [
  "flate2",
  "thiserror 2.0.21",

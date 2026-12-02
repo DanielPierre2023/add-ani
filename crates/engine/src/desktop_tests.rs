@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 
 /// A fresh folder with a fake AppImage in a folder whose name has a space, and a data folder.
 fn setup(tag: &str) -> (PathBuf, PathBuf, PathBuf) {
-    let root = std::env::temp_dir().join(format!("anicraft-desktop-{tag}-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("add-ani-desktop-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let apps = root.join("My Apps");
     std::fs::create_dir_all(&apps).unwrap();
-    let appimage = apps.join("AniCraft-0.1.0-x86_64.AppImage");
+    let appimage = apps.join("ADD Ani-0.1.0-x86_64.AppImage");
     std::fs::write(&appimage, b"\x7fELF fake").unwrap();
     let data = root.join("share");
     (root, appimage, data)
@@ -24,14 +24,14 @@ fn value<'a>(entry: &'a str, key: &str) -> Option<&'a str> {
 
 #[test]
 fn the_entry_starts_the_appimage_and_keeps_the_packaged_fields() {
-    let entry = desktop_entry(Path::new("/home/ana/Apps/AniCraft.AppImage")).unwrap();
+    let entry = desktop_entry(Path::new("/home/ana/Apps/ADD Ani.AppImage")).unwrap();
     assert!(entry.contains("[Desktop Entry]\n"));
-    assert_eq!(value(&entry, "Exec"), Some("\"/home/ana/Apps/AniCraft.AppImage\" %f"));
-    assert_eq!(value(&entry, "TryExec"), Some("/home/ana/Apps/AniCraft.AppImage"));
-    assert_eq!(value(&entry, MARKER_KEY), Some("/home/ana/Apps/AniCraft.AppImage"));
+    assert_eq!(value(&entry, "Exec"), Some("\"/home/ana/Apps/ADD Ani.AppImage\" %f"));
+    assert_eq!(value(&entry, "TryExec"), Some("/home/ana/Apps/ADD Ani.AppImage"));
+    assert_eq!(value(&entry, MARKER_KEY), Some("/home/ana/Apps/ADD Ani.AppImage"));
     // Everything else is the packaged entry, so menus, docks and file types match the packages.
     for key in ["Type", "Name", "Icon", "StartupWMClass", "Categories", "MimeType", "Terminal"] {
-        let packaged = include_str!("../../../packaging/linux/ai.storyteller.anicraft.desktop");
+        let packaged = include_str!("../../../packaging/linux/com.addindividualsolutions.add-ani.desktop");
         assert_eq!(value(&entry, key), value(packaged, key), "{key}");
     }
     assert_eq!(value(&entry, "Icon"), Some(APP_ID));
@@ -78,7 +78,7 @@ fn install_writes_the_entry_mime_types_and_icons_and_is_idempotent() {
     assert!(again.written.is_empty());
     assert_eq!(again.unchanged.len(), owned_files().len());
     // Moved to another folder: only the entry is rewritten.
-    let moved = root.join("AniCraft.AppImage");
+    let moved = root.join("ADD Ani.AppImage");
     std::fs::copy(&appimage, &moved).unwrap();
     let r = install(&moved, &data).unwrap();
     assert_eq!(r.written.len(), 1);
@@ -87,7 +87,7 @@ fn install_writes_the_entry_mime_types_and_icons_and_is_idempotent() {
     let mut stray = Vec::new();
     for rel in owned_files() {
         let dir = data.join(rel).parent().unwrap().to_path_buf();
-        stray.extend(std::fs::read_dir(dir).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".anicraft-tmp")).map(|e| e.path()));
+        stray.extend(std::fs::read_dir(dir).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".add-ani-tmp")).map(|e| e.path()));
     }
     assert!(stray.is_empty(), "{stray:?}");
     let _ = std::fs::remove_dir_all(root);
@@ -114,14 +114,14 @@ fn remove_deletes_exactly_what_install_wrote_and_is_idempotent() {
 }
 
 #[test]
-fn an_entry_anicraft_did_not_write_is_never_replaced_or_removed() {
+fn an_entry_add_ani_did_not_write_is_never_replaced_or_removed() {
     let (root, appimage, data) = setup("foreign");
     let entry = data.join("applications").join(format!("{APP_ID}.desktop"));
     std::fs::create_dir_all(entry.parent().unwrap()).unwrap();
-    std::fs::write(&entry, "[Desktop Entry]\nName=My own AniCraft\nExec=/opt/mine/anicraft\n").unwrap();
+    std::fs::write(&entry, "[Desktop Entry]\nName=My own ADD Ani\nExec=/opt/mine/add-ani\n").unwrap();
     assert!(install(&appimage, &data).is_err());
     assert!(uninstall(&data).is_err());
-    assert!(std::fs::read_to_string(&entry).unwrap().contains("My own AniCraft"));
+    assert!(std::fs::read_to_string(&entry).unwrap().contains("My own ADD Ani"));
     assert!(read_status(&data).foreign);
     let _ = std::fs::remove_dir_all(root);
 }

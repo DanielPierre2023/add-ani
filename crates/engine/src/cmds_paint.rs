@@ -1,7 +1,7 @@
 //! Paint Bucket, Ink Bottle and Eyedropper; the fill swatch's gradients and bitmaps, Lock Fill
 //! and the Gradient Transform tool (ADR 0074).
 //!
-//! AniCraft shapes are independent objects (like object drawing), so a fill for an area
+//! ADD Ani shapes are independent objects (like object drawing), so a fill for an area
 //! enclosed by several shapes has to be found, not looked up:
 //!
 //! 1. Click on a filled shape: it is recoloured.
@@ -19,11 +19,11 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{BitmapId, ColorEffect, DisplayItem, Element, ElementId, ElementKind, GradientStop, MAX_FOCAL, MAX_GRADIENT_STOPS, Paint, Rgba, Shape, Spread, Stroke};
-use anicraft_geom::trace::contours;
-use anicraft_geom::{Affine, FillRule, Path, Rect, Vec2, fit_curve};
-use anicraft_render::raster::{Coverage, IRect};
-use anicraft_render::stroke::stroke_polygons;
+use add_ani_doc::{BitmapId, ColorEffect, DisplayItem, Element, ElementId, ElementKind, GradientStop, MAX_FOCAL, MAX_GRADIENT_STOPS, Paint, Rgba, Shape, Spread, Stroke};
+use add_ani_geom::trace::contours;
+use add_ani_geom::{Affine, FillRule, Path, Rect, Vec2, fit_curve};
+use add_ani_render::raster::{Coverage, IRect};
+use add_ani_render::stroke::stroke_polygons;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -218,7 +218,7 @@ fn enclosed_region(items: &[DisplayItem], at: Vec2, gap: f32) -> Result<Option<P
             let hw = (st.width * 0.5 * it.transform.mean_scale() / cell).max(0.5);
             let walls = match &st.profile {
                 // A variable-width line walls off what it covers.
-                Some(pr) => anicraft_render::stroke::variable_polygons(&lines, hw, pr, to_px.inverse().as_ref(), to_px.determinant() < 0.0),
+                Some(pr) => add_ani_render::stroke::variable_polygons(&lines, hw, pr, to_px.inverse().as_ref(), to_px.determinant() < 0.0),
                 None => stroke_polygons(&lines, hw),
             };
             polys.push((walls, FillRule::NonZero));
@@ -436,7 +436,7 @@ fn pick_style(s: &mut Session, p: &Value) -> Result<Value> {
             st.use_stroke = true;
             // Caps, joins and dashes as drawn (dashes scale with the shape, like the width).
             st.line = stroke.style.scaled(scale).sanitized();
-            let preset = anicraft_doc::ProfilePreset::ALL.into_iter().find(|pr| pr.profile() == stroke.profile);
+            let preset = add_ani_doc::ProfilePreset::ALL.into_iter().find(|pr| pr.profile() == stroke.profile);
             let profile = match preset {
                 Some(pr) => {
                     st.set_profile(pr);
@@ -694,7 +694,7 @@ fn set_selected_fills(s: &mut Session, spec: &FillSpec) -> Result<Value> {
 }
 
 /// The size of the image a bitmap fill shows (`None`: not a bitmap, or missing).
-pub fn image_size(doc: &anicraft_doc::Document, p: &Paint) -> Option<(f32, f32)> {
+pub fn image_size(doc: &add_ani_doc::Document, p: &Paint) -> Option<(f32, f32)> {
     match p {
         Paint::Bitmap { bitmap, .. } => doc.bitmap(*bitmap).map(|b| (b.width as f32, b.height as f32)),
         _ => None,
@@ -703,7 +703,7 @@ pub fn image_size(doc: &anicraft_doc::Document, p: &Paint) -> Option<(f32, f32)>
 
 /// Where element `e`'s gradient or bitmap fill lies: its frame (see [`Paint::frame`]) in the
 /// space being edited. `None` for anything else.
-pub fn fill_frame(doc: &anicraft_doc::Document, e: &Element) -> Option<Affine> {
+pub fn fill_frame(doc: &add_ani_doc::Document, e: &Element) -> Option<Affine> {
     let ElementKind::Shape(sh) = &e.kind else { return None };
     let f = sh.fill.as_ref()?;
     Some(e.transform.mul(&f.frame(image_size(doc, f))?))

@@ -14,7 +14,7 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{T, Type, text, to_color32, with_type};
-use anicraft_engine::doc::{ElementKind, GradientStop, MAX_FOCAL, MAX_GRADIENT_STOPS, Paint, Rgba, Spread, ramp_at};
+use add_ani_engine::doc::{ElementKind, GradientStop, MAX_FOCAL, MAX_GRADIENT_STOPS, Paint, Rgba, Spread, ramp_at};
 use egui::{Id, Key, Rect, Response, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -243,7 +243,7 @@ fn gradient_swatches(ui: &mut egui::Ui, paint: Option<&Paint>) -> Option<FillEdi
     const CELL: f32 = 16.0;
     const PER_ROW: usize = 16;
     let all = crate::swatches_panel::for_pickers(ui.ctx());
-    let grads: Vec<&anicraft_engine::doc::Swatch> = all.iter().filter(|s| s.paint.is_gradient()).take(PER_ROW * 2).collect();
+    let grads: Vec<&add_ani_engine::doc::Swatch> = all.iter().filter(|s| s.paint.is_gradient()).take(PER_ROW * 2).collect();
     if grads.is_empty() {
         return None;
     }
@@ -512,7 +512,7 @@ fn stop_bar(ui: &mut egui::Ui, popup: Id, stops: &mut Vec<GradientStop>) -> Opti
 mod tests {
     use super::*;
     use crate::app::Tool;
-    use anicraft_engine::geom::Vec2;
+    use add_ani_engine::geom::Vec2;
     use std::path::PathBuf;
 
     fn stop(offset: f32, c: u32) -> GradientStop {
@@ -569,7 +569,7 @@ mod tests {
         if let Paint::Radial { focal, .. } = &mut radial {
             *focal = 0.4;
         }
-        for p in [None, Some(Paint::Solid(Rgba::hex(0x3d8bfd))), Some(Paint::linear(Vec2::ZERO, Vec2::new(10.0, 0.0), two)), Some(radial), Some(Paint::Bitmap { bitmap: anicraft_engine::doc::BitmapId(7), repeat: true, matrix: anicraft_engine::geom::Affine::IDENTITY })] {
+        for p in [None, Some(Paint::Solid(Rgba::hex(0x3d8bfd))), Some(Paint::linear(Vec2::ZERO, Vec2::new(10.0, 0.0), two)), Some(radial), Some(Paint::Bitmap { bitmap: add_ani_engine::doc::BitmapId(7), repeat: true, matrix: add_ani_engine::geom::Affine::IDENTITY })] {
             assert_eq!(picker_once(p.as_ref(), &bitmaps), None, "{p:?}");
         }
     }
@@ -577,7 +577,7 @@ mod tests {
     #[test]
     fn edits_from_the_picker_reach_the_swatch_and_the_selection() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 100, "h": 80, "fill": "#ff0000", "stroke": null}));
         app.tool = Tool::Select;
         assert!(matches!(current(&app), (Paint::Solid(_), true)));
@@ -621,7 +621,7 @@ mod tests {
     fn a_fill_keeps_its_alpha_and_the_picker_names_it() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 40, "h": 30, "fill": "#ff000080", "stroke": null}));
         let Paint::Solid(c) = current(&app).0 else { panic!("a solid fill"); };
         assert!((c.a - 128.0 / 255.0).abs() < 1e-3, "{c:?}");

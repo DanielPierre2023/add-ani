@@ -2,8 +2,8 @@
 //! on two layers; the marquee across layers with raw parts; locked and hidden layers.
 
 use crate::Session;
-use anicraft_doc::{Element, ElementId, ElementKind, LayerId};
-use anicraft_geom::Rect;
+use add_ani_doc::{Element, ElementId, ElementKind, LayerId};
+use add_ani_geom::Rect;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -206,11 +206,11 @@ fn properties_edits_apply_to_each_layer() {
     run(&mut s, "element.set_transform", json!({"rotation": 45}));
     for (l, id) in [(top, a), (bottom, b)] {
         let e = element(&s, l, id).unwrap();
-        assert_eq!(e.color, anicraft_doc::ColorEffect::Alpha(0.5));
+        assert_eq!(e.color, add_ani_doc::ColorEffect::Alpha(0.5));
         assert_eq!(e.name, "both");
         assert!((e.transform.decompose().rotation.to_degrees() - 45.0).abs() < 1e-3);
         let ElementKind::Shape(sh) = &e.kind else { panic!() };
-        assert_eq!(sh.fill.as_ref().map(anicraft_doc::Paint::primary_color), Some(anicraft_doc::Rgba::hex(0xff0000)));
+        assert_eq!(sh.fill.as_ref().map(add_ani_doc::Paint::primary_color), Some(add_ani_doc::Rgba::hex(0xff0000)));
         assert_eq!(sh.stroke.as_ref().map(|st| st.width), Some(7.0));
     }
 }
@@ -331,7 +331,7 @@ fn copy_and_paste_keep_each_layer() {
 fn convert_to_symbol_keeps_the_layers_inside_and_lands_on_the_topmost() {
     let (mut s, top, bottom, a, b) = two_layers();
     let center = s.selection_bounds().center();
-    let px = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+    let px = |s: &Session| add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap();
     let was = px(&s);
     let steps = s.history_len();
     let v = run(&mut s, "modify.convert_to_symbol", json!({"name": "Both"}));
@@ -515,13 +515,13 @@ fn every_command_survives_a_selection_on_two_layers() {
             for (l, _) in s.selection.iter() {
                 assert!(s.selectable(l), "{}: selection on an unselectable layer", spec.id);
             }
-            let _ = anicraft_render::render_frame(&s.doc, 0, 0.25);
+            let _ = add_ani_render::render_frame(&s.doc, 0, 0.25);
         }
     }
 }
 
 /// Timings across layers (ADR 0044's table; run with
-/// `cargo test -p anicraft-engine selection_timings -- --ignored --nocapture`).
+/// `cargo test -p add-ani-engine selection_timings -- --ignored --nocapture`).
 #[test]
 #[ignore]
 fn selection_timings() {
@@ -615,13 +615,13 @@ fn select_with_toggle_takes_one_out_and_puts_it_back_across_layers() {
 #[test]
 fn break_apart_turns_an_image_into_a_raw_shape_with_a_bitmap_fill() {
     let mut s = Session::default();
-    let id = anicraft_doc::BitmapId(s.doc.alloc_id());
-    let png = anicraft_render::encode_png(8, 6, &[0, 0, 255, 255].repeat(48)).unwrap();
-    s.doc.bitmaps.push(Arc::new(anicraft_doc::Bitmap::from_png(id, "photo.png", png).unwrap()));
+    let id = add_ani_doc::BitmapId(s.doc.alloc_id());
+    let png = add_ani_render::encode_png(8, 6, &[0, 0, 255, 255].repeat(48)).unwrap();
+    s.doc.bitmaps.push(Arc::new(add_ani_doc::Bitmap::from_png(id, "photo.png", png).unwrap()));
     run(&mut s, "library.place", json!({"bitmap": id.0, "x": 100, "y": 80}));
     let image = |s: &Session| -> Vec<bool> {
         s.visible_elements().iter().filter_map(|e| match &e.kind {
-            ElementKind::Shape(sh) if matches!(sh.fill, Some(anicraft_doc::Paint::Bitmap { bitmap, .. }) if bitmap == id) => Some(sh.merge),
+            ElementKind::Shape(sh) if matches!(sh.fill, Some(add_ani_doc::Paint::Bitmap { bitmap, .. }) if bitmap == id) => Some(sh.merge),
             _ => None,
         }).collect()
     };

@@ -27,14 +27,14 @@
 use crate::app::App;
 use crate::icons::Icon;
 use crate::theme::{T, Type, text};
-use anicraft_engine::doc::audio::Voice;
-use anicraft_engine::doc::player::Event;
-use anicraft_engine::doc::player::PlayerState;
-use anicraft_engine::doc::sound::{self, frame_start};
-use anicraft_engine::doc::{Document, SoundId, evaluate_player};
-use anicraft_engine::geom::{Affine, Vec2};
-use anicraft_engine::player::{Movie, ScriptRunner};
-use anicraft_engine::render::{View, render};
+use add_ani_engine::doc::audio::Voice;
+use add_ani_engine::doc::player::Event;
+use add_ani_engine::doc::player::PlayerState;
+use add_ani_engine::doc::sound::{self, frame_start};
+use add_ani_engine::doc::{Document, SoundId, evaluate_player};
+use add_ani_engine::geom::{Affine, Vec2};
+use add_ani_engine::player::{Movie, ScriptRunner};
+use add_ani_engine::render::{View, render};
 use std::sync::Arc;
 
 /// Most frames played in one UI frame when the window falls behind (a slow frame skips ahead
@@ -175,7 +175,7 @@ pub fn open(app: &mut App) {
     let seed = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
     let movie = Movie::start_seeded(&doc, if app.shot.is_some() { 0 } else { seed }, &mut runner);
     let name = app.s.path.as_ref().and_then(|p| p.file_stem()).map(|n| n.to_string_lossy().into_owned());
-    let skipped = anicraft_engine::player::kept_scripts(&doc).iter().filter(|k| !k.runs()).count();
+    let skipped = add_ani_engine::player::kept_scripts(&doc).iter().filter(|k| !k.runs()).count();
     // Show Hit Areas, and the window's size and place, stay as they were across a restart.
     let old = app.test_movie.as_ref();
     let hit_areas = old.is_some_and(|t| t.hit_areas);
@@ -406,7 +406,7 @@ fn inside(app: &mut App, ctx: &egui::Context, why: crate::platform::Inside) -> A
 
 /// The window's contents, wherever it is: the controls, the movie under the pointer and the
 /// keyboard, and the Output. Returns whether Restart was clicked.
-fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &mut crate::sound::SoundOut, ui: &mut egui::Ui, note: Option<&str>) -> bool {
+fn body(tm: &mut TestMovie, plugins: &add_ani_engine::plugins::Registry, out: &mut crate::sound::SoundOut, ui: &mut egui::Ui, note: Option<&str>) -> bool {
     let ctx = ui.ctx().clone();
     let mut restart = false;
     let (sw, sh) = (tm.doc.stage.width as f32, tm.doc.stage.height as f32);
@@ -528,7 +528,7 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
                         }
                     }
                     // Typing, pasting and input methods go into the field with the keyboard.
-                    egui::Event::Text(t) | egui::Event::Paste(t) | egui::Event::Ime(egui::ImeEvent::Commit(t)) => events.extend(t.chars().take(anicraft_engine::player::MAX_TYPED).map(Event::Char)),
+                    egui::Event::Text(t) | egui::Event::Paste(t) | egui::Event::Ime(egui::ImeEvent::Commit(t)) => events.extend(t.chars().take(add_ani_engine::player::MAX_TYPED).map(Event::Char)),
                     egui::Event::Copy => copy = field,
                     _ => {}
                 }
@@ -544,7 +544,7 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
     if inside && tm.movie.state.hover.is_some() {
         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     } else if inside && let Some(p) = tm.pointer
-        && anicraft_engine::doc::player::field_at(&tm.doc, &tm.movie.state, p).is_some()
+        && add_ani_engine::doc::player::field_at(&tm.doc, &tm.movie.state, p).is_some()
     {
         ctx.set_cursor_icon(egui::CursorIcon::Text);
     }
@@ -552,7 +552,7 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
     if resp.has_focus()
         && let Some(r) = focused_rect(tm, rect, k)
     {
-        let password = focused_block(tm).and_then(|t| t.field.as_ref().map(|f| f.lines == anicraft_engine::doc::LineType::Password)).unwrap_or(false);
+        let password = focused_block(tm).and_then(|t| t.field.as_ref().map(|f| f.lines == add_ani_engine::doc::LineType::Password)).unwrap_or(false);
         let purpose = if password { egui::IMEPurpose::Password } else { egui::IMEPurpose::Normal };
         ctx.output_mut(|o| o.ime = Some(egui::output::IMEOutput { purpose, rect: r, cursor_rect: egui::Rect::from_min_size(r.left_bottom(), egui::vec2(1.0, 1.0)), should_interrupt_composition: false }));
     }
@@ -592,7 +592,7 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
         let mut dl = evaluate_player(&tm.doc, &tm.movie.state);
         if tm.hit_areas {
             let (tint, alpha) = crate::theme::hit_area();
-            dl.append(anicraft_engine::doc::player::hit_overlay(&tm.doc, &tm.movie.state, tint, alpha));
+            dl.append(add_ani_engine::doc::player::hit_overlay(&tm.doc, &tm.movie.state, tint, alpha));
         }
         let view = View { transform: Affine::scale(scale, scale), width: px[0], height: px[1], background: Some(tm.doc.stage.background) };
         if let Ok((pm, _)) = render(&dl, &view) {
@@ -619,7 +619,7 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
         // time they pass; the Output's first lines say which and why.
         if tm.skipped > 0 {
             let what = trn!("{n} frame script doesn't run", "{n} frame scripts don't run", tm.skipped);
-            ui.label(text(Type::Caption, what).color(T.error)).on_hover_text(tr!("Kept with the document, but outside the ActionScript 3.0 subset AniCraft runs (or on a timeline that doesn't run scripts). The first Output lines say why; the Actions panel shows each problem in place."));
+            ui.label(text(Type::Caption, what).color(T.error)).on_hover_text(tr!("Kept with the document, but outside the ActionScript 3.0 subset ADD Ani runs (or on a timeline that doesn't run scripts). The first Output lines say why; the Actions panel shows each problem in place."));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.add_enabled(n > 0, egui::Button::new(tr!("Clear"))).clicked() {
@@ -662,9 +662,9 @@ pub fn demo_typing(app: &mut App) {
 }
 
 /// The block of the field that has the keyboard.
-fn focused_block(tm: &TestMovie) -> Option<Arc<anicraft_engine::doc::TextBlock>> {
+fn focused_block(tm: &TestMovie) -> Option<Arc<add_ani_engine::doc::TextBlock>> {
     let path = tm.movie.state.focus.as_ref()?;
-    anicraft_engine::doc::player::tree(&tm.doc, &tm.movie.state).into_iter().find(|n| &n.path == path)?.text
+    add_ani_engine::doc::player::tree(&tm.doc, &tm.movie.state).into_iter().find(|n| &n.path == path)?.text
 }
 
 /// The focused field's selected text (Copy).
@@ -672,7 +672,7 @@ fn selected_text(tm: &TestMovie) -> Option<String> {
     let t = focused_block(tm)?;
     let path = tm.movie.state.focus.as_ref()?;
     // A password's text is never copied.
-    if t.field.as_ref().is_some_and(|f| f.lines == anicraft_engine::doc::LineType::Password) {
+    if t.field.as_ref().is_some_and(|f| f.lines == add_ani_engine::doc::LineType::Password) {
         return None;
     }
     let s = tm.movie.state.fields.get(path).map(|f| f.selected(&t)).unwrap_or_default();
@@ -680,15 +680,15 @@ fn selected_text(tm: &TestMovie) -> Option<String> {
 }
 
 /// A field's box on screen, for the picture at `rect` drawn `k` points per stage pixel.
-fn screen_rect(n: &anicraft_engine::doc::player::Node, t: &anicraft_engine::doc::TextBlock, rect: egui::Rect, k: f32) -> egui::Rect {
-    let b = anicraft_engine::geom::Rect::new(0.0, 0.0, t.box_width, t.box_height).transformed(&n.xf);
+fn screen_rect(n: &add_ani_engine::doc::player::Node, t: &add_ani_engine::doc::TextBlock, rect: egui::Rect, k: f32) -> egui::Rect {
+    let b = add_ani_engine::geom::Rect::new(0.0, 0.0, t.box_width, t.box_height).transformed(&n.xf);
     egui::Rect::from_min_max(rect.min + egui::vec2(b.min.x, b.min.y) * k, rect.min + egui::vec2(b.max.x, b.max.y) * k)
 }
 
 /// The focused field's box on screen.
 fn focused_rect(tm: &TestMovie, rect: egui::Rect, k: f32) -> Option<egui::Rect> {
     let path = tm.movie.state.focus.as_ref()?;
-    let nodes = anicraft_engine::doc::player::tree(&tm.doc, &tm.movie.state);
+    let nodes = add_ani_engine::doc::player::tree(&tm.doc, &tm.movie.state);
     let n = nodes.iter().find(|n| &n.path == path)?;
     let (t, _) = n.field()?;
     Some(screen_rect(n, t, rect, k))
@@ -698,10 +698,10 @@ fn focused_rect(tm: &TestMovie, rect: egui::Rect, k: f32) -> Option<egui::Rect> 
 /// (a password as a password input, a multiline one as a multiline input) and a dynamic field as
 /// a label, named by its instance name, with its text as its value (ADR 0066).
 fn field_nodes(ui: &mut egui::Ui, tm: &TestMovie, rect: egui::Rect, k: f32) {
-    use anicraft_engine::doc::{LineType, TextKind};
+    use add_ani_engine::doc::{LineType, TextKind};
     use egui::accesskit::Role;
     let st = &tm.movie.state;
-    for n in anicraft_engine::doc::player::tree(&tm.doc, st).iter().filter(|n| n.hittable).take(256) {
+    for n in add_ani_engine::doc::player::tree(&tm.doc, st).iter().filter(|n| n.hittable).take(256) {
         let Some((t, f)) = n.field() else { continue };
         let r = screen_rect(n, t, rect, k).intersect(rect);
         if !r.is_positive() {
@@ -766,7 +766,7 @@ mod tests {
     #[test]
     fn keys_go_to_the_movie_while_it_has_them() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::interactive());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::interactive());
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         app.run("layer.select", json!({"index": 0}));
         // i18n-exempt: script source, document content
@@ -795,12 +795,12 @@ mod tests {
     #[test]
     fn an_open_button_names_its_states_widens_its_frames_and_shows_its_hit_area() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::interactive());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::interactive());
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         frame(&ctx, &mut app, vec![]);
         let zoom = app.tl_cell_w;
         assert!(crate::timeline::button_states(&app).is_none(), "on the stage, frames are numbered");
-        let button = app.s.doc.library.iter().find(|s| s.kind == anicraft_engine::doc::SymbolKind::Button).map(|s| s.id.0);
+        let button = app.s.doc.library.iter().find(|s| s.kind == add_ani_engine::doc::SymbolKind::Button).map(|s| s.id.0);
         app.run("symbol.edit", json!({"symbol": button}));
         app.run("timeline.goto", json!({"frame": 1}));
         frame(&ctx, &mut app, vec![]);
@@ -831,7 +831,7 @@ mod tests {
     fn the_window_of_its_own_has_the_keyboard_and_closes_with_esc_or_ctrl_w() {
         let ctx = egui::Context::default();
         ctx.set_embed_viewports(false);
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::interactive());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::interactive());
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         app.run("layer.select", json!({"index": 0}));
         // i18n-exempt: script source, document content
@@ -889,7 +889,7 @@ mod tests {
         use egui::Key as K;
         for (k, code) in [(K::A, 65), (K::Z, 90), (K::Num0, 48), (K::Num9, 57), (K::ArrowLeft, 37), (K::ArrowUp, 38), (K::ArrowRight, 39), (K::ArrowDown, 40), (K::Space, 32), (K::Enter, 13), (K::Tab, 9), (K::Backspace, 8), (K::F1, 112), (K::F12, 123), (K::Comma, 188)] {
             assert_eq!(key_code(k), Some(code), "{k:?}");
-            assert!(anicraft_engine::doc::actions::as3::ir::key_code(match k {
+            assert!(add_ani_engine::doc::actions::as3::ir::key_code(match k {
                 K::ArrowLeft => "LEFT",
                 K::Space => "SPACE",
                 K::A => "A",
@@ -898,7 +898,7 @@ mod tests {
             })
             .is_some());
         }
-        assert_eq!(anicraft_engine::doc::actions::as3::ir::key_code("LEFT"), key_code(K::ArrowLeft));
-        assert_eq!(anicraft_engine::doc::actions::as3::ir::key_code("NUMBER_7"), key_code(K::Num7));
+        assert_eq!(add_ani_engine::doc::actions::as3::ir::key_code("LEFT"), key_code(K::ArrowLeft));
+        assert_eq!(add_ani_engine::doc::actions::as3::ir::key_code("NUMBER_7"), key_code(K::Num7));
     }
 }

@@ -1,7 +1,7 @@
 {
   "format": "anicraft",
   "version": 3,
-  "generator": "AniCraft 0.3.0",
+  "generator": "ADD Ani 0.3.0",
   "paths": [
     "M0 0L20 0L20 20L0 20Z",
     "M0 -5L100 -5L100 5L0 5Z"

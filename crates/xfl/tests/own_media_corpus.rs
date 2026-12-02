@@ -1,6 +1,6 @@
-//! Differential checks of Animate's own media payloads (`bin/*.dat`, `anicraft_flamedia`)
+//! Differential checks of Animate's own media payloads (`bin/*.dat`, `add_ani_flamedia`)
 //! against the local ground-truth corpus, run only when it is available:
-//! `ANICRAFT_FLA_CORPUS=/path/to/corpus cargo test -p anicraft-xfl --test own_media_corpus`.
+//! `ADD_ANI_FLA_CORPUS=/path/to/corpus cargo test -p add-ani-xfl --test own_media_corpus`.
 //!
 //! The corpus files are EDAP Tools sample rigs (CC BY-NC-SA), so they stay out of the
 //! repository; these tests observe what imports, they don't commit fixtures. Every modern twin
@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 
 fn corpus() -> Option<PathBuf> {
-    std::env::var_os("ANICRAFT_FLA_CORPUS").map(PathBuf::from)
+    std::env::var_os("ADD_ANI_FLA_CORPUS").map(PathBuf::from)
 }
 
 /// Lists a folder of the corpus; one that can't be listed fails the test, so a corpus read
@@ -51,7 +51,7 @@ fn every_twins_badge_decodes_from_animates_own_bitmap_data() {
     let mut badges = Vec::new();
     let mut opened = Vec::new();
     for path in twins(&dir) {
-        let (doc, report) = anicraft_xfl::import_path(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let (doc, report) = add_ani_xfl::import_path(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         opened.push(path.display().to_string());
         let summary = report.summary();
         assert!(!summary.contains("Animate's own format"), "{}: {summary}", path.display());
@@ -94,9 +94,9 @@ fn every_twins_badge_decodes_from_animates_own_bitmap_data() {
 #[test]
 fn the_movie_templates_raw_pcm_sounds_come_across() {
     let Some(dir) = corpus() else { return };
-    let (doc, report) = anicraft_xfl::import_path(&dir.join("movietemplate-animate.fla")).expect("imports");
+    let (doc, report) = add_ani_xfl::import_path(&dir.join("movietemplate-animate.fla")).expect("imports");
     let summary = report.summary();
-    assert!(!summary.contains("sounds in formats AniCraft can't decode"), "{summary}");
+    assert!(!summary.contains("sounds in formats ADD Ani can't decode"), "{summary}");
     let mut sounds: Vec<_> = doc.sounds.iter().map(|s| (s.name.clone(), s.rate, s.channels, s.frames)).collect();
     sounds.sort();
     assert_eq!(

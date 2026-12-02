@@ -8,7 +8,7 @@
 //! A chord is written in registry notation, modifiers in a fixed order: `Ctrl+Alt+Shift+K`.
 
 use crate::app::{Tool, VIEW_SHORTCUTS, VIEW_UNBOUND};
-use anicraft_engine::{SHORTCUT_ALIASES, commands};
+use add_ani_engine::{SHORTCUT_ALIASES, commands};
 use egui::{Key, Modifiers};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};

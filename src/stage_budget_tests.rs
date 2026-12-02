@@ -16,7 +16,7 @@ fn frame(ctx: &egui::Context, app: &mut App, time: f64, events: Vec<Event>) -> f
 
 /// The app showing the sample, the pointer over the stage, the view drawn.
 fn sample_app(ctx: &egui::Context) -> (App, f64) {
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = App::with_context(ctx, session, Some(std::path::PathBuf::from("unused.png")));
     let mut t = 0.0;
     for _ in 0..3 {
@@ -109,7 +109,7 @@ fn resident_mb() -> Option<f64> {
 }
 
 /// Memory and frame times over a long session, on the CPU stage:
-/// `cargo test --release --bin anicraft stage_memory_and_frame_times -- --ignored --nocapture`.
+/// `cargo test --release --bin add-ani stage_memory_and_frame_times -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, not a check"]
 fn stage_memory_and_frame_times() {

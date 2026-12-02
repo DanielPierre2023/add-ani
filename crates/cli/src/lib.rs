@@ -1,6 +1,6 @@
-//! AniCraft headless front end: the command line, the JSON-lines `serve` loop and the MCP
+//! ADD Ani headless front end: the command line, the JSON-lines `serve` loop and the MCP
 //! server (`mcp`). Every operation goes through the engine's command registry. `run` is the whole
-//! program, so it can be tested in-process as well as through the binary; `anicraft-cli --help`
+//! program, so it can be tested in-process as well as through the binary; `add-ani-cli --help`
 //! lists the subcommands. The conventions are RFC-0018's: exit 0, 1 (a command failed) or 2 (a
 //! usage error), results on stdout, `error: <message>` on stderr.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -18,8 +18,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use anicraft_engine::access::{self, Roots};
-use anicraft_engine::{Session, commands, format};
+use add_ani_engine::access::{self, Roots};
+use add_ani_engine::{Session, commands, format};
 use serde_json::{Value, json};
 
 use args::{
@@ -28,7 +28,7 @@ use args::{
 };
 pub use error::CliError;
 
-/// Writes a line. A closed pipe (`anicraft-cli commands | head`) is not worth an error: the rest
+/// Writes a line. A closed pipe (`add-ani-cli commands | head`) is not worth an error: the rest
 /// of the output is dropped.
 macro_rules! outln {
     ($to:expr, $($arg:tt)*) => {
@@ -58,7 +58,7 @@ where
     if let Some(argument) = nightly_protocol_argument(&args) {
         return failed(CliError::NightlyProtocol { argument }, err);
     }
-    // `--screenshot` is a desktop-app feature: hand over to the `anicraft` binary next to us.
+    // `--screenshot` is a desktop-app feature: hand over to the `add-ani` binary next to us.
     if args.iter().any(|a| a == "--screenshot") {
         return delegate_to_desktop(&args).unwrap_or_else(|e| failed(e, err));
     }
@@ -90,7 +90,7 @@ fn nightly_protocol_argument(argv: &[OsString]) -> Option<String> {
 /// Runs the desktop app next to this binary with the same arguments, and returns the exit code it
 /// ended with: 128 + the signal when a signal ended it, as the shell reports it.
 fn delegate_to_desktop(argv: &[OsString]) -> Result<i32, CliError> {
-    let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(format!("anicraft{}", std::env::consts::EXE_SUFFIX))));
+    let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(format!("add-ani{}", std::env::consts::EXE_SUFFIX))));
     let Some(exe) = exe.filter(|p| p.exists()) else { return Err(CliError::NoDesktopApp) };
     let status = std::process::Command::new(&exe).args(argv).status().map_err(|source| CliError::StartDesktop { path: exe, source })?;
     Ok(exit_code_of(status))
@@ -142,7 +142,7 @@ fn dispatch(cli: Cli, mut out: &mut dyn Write, err: &mut dyn Write) -> Result<()
         Command::New(a) => new_document(&a, out)?,
         Command::Guide(GuideArgs { search: Some(GuideCommand::Search(a)), .. }) => guide_search(&a, out)?,
         Command::Guide(GuideArgs { output: Some(dir), .. }) => {
-            let n = anicraft_guide::write_site(&dir).map_err(|source| CliError::Io { path: dir.clone(), source })?;
+            let n = add_ani_guide::write_site(&dir).map_err(|source| CliError::Io { path: dir.clone(), source })?;
             outln!(out, "wrote {n} files of the user guide to {}; open {}/index.html", dir.display(), dir.display());
         }
         Command::Guide(_) => {}
@@ -240,9 +240,9 @@ pub(crate) fn execute_in(roots: Option<&Arc<Roots>>, run: impl FnOnce() -> Resul
 pub fn open_session(src: Source<'_>) -> Result<Session, CliError> {
     match src {
         Source::New => Ok(Session::default()),
-        Source::Sample => Ok(Session::new(anicraft_doc::sample::demo())),
+        Source::Sample => Ok(Session::new(add_ani_doc::sample::demo())),
         // An Animate document imports as File › Open does (#226), untitled.
-        Source::File(p) if anicraft_engine::is_animate(p) => {
+        Source::File(p) if add_ani_engine::is_animate(p) => {
             let mut s = Session::default();
             exec(&mut s, "file.open", &json!({"path": unicode(p)?}))?;
             Ok(s)
@@ -256,7 +256,7 @@ pub fn open_session(src: Source<'_>) -> Result<Session, CliError> {
     }
 }
 
-/// [`open_session`], with the plug-ins of `--plugins <folder>` (or `ANICRAFT_PLUGINS`) loaded.
+/// [`open_session`], with the plug-ins of `--plugins <folder>` (or `ADD_ANI_PLUGINS`) loaded.
 fn session(plugins: &Plugins, src: Source<'_>, err: &mut dyn Write) -> Result<Session, CliError> {
     let mut s = open_session(src)?;
     if let Some(folder) = &plugins.plugins {
@@ -292,21 +292,21 @@ fn range_params(p: &mut Value, range: &args::Range) {
 fn fla_dump(a: &FlaDumpArgs, out: &mut dyn Write) -> Result<(), CliError> {
     // A file over the container's cap is refused by its size, and the read stops one byte past
     // the cap, so one that grows in between is refused before parsing too.
-    let (path, max) = (a.file.as_path(), anicraft_fla::cfb::MAX_FILE);
+    let (path, max) = (a.file.as_path(), add_ani_fla::cfb::MAX_FILE);
     let io = |source| CliError::Io { path: path.to_owned(), source };
     let fla = |source| CliError::Fla { path: path.to_owned(), source };
-    if anicraft_engine::vfs::len(path).map_err(io)? > max {
-        return Err(fla(anicraft_fla::cfb::Error::TooLarge));
+    if add_ani_engine::vfs::len(path).map_err(io)? > max {
+        return Err(fla(add_ani_fla::cfb::Error::TooLarge));
     }
-    let data = anicraft_engine::vfs::read_bounded(path, max).map_err(io)?;
+    let data = add_ani_engine::vfs::read_bounded(path, max).map_err(io)?;
     if data.len() as u64 > max {
-        return Err(fla(anicraft_fla::cfb::Error::TooLarge));
+        return Err(fla(add_ani_fla::cfb::Error::TooLarge));
     }
-    if !anicraft_fla::is_legacy(&data) {
+    if !add_ani_fla::is_legacy(&data) {
         return Err(CliError::NotLegacyFla { path: path.to_owned() });
     }
     // With --stream, only that stream is read: another one's damage can't fail it.
-    let streams = anicraft_fla::dump_only(&data, a.stream.as_deref()).map_err(fla)?;
+    let streams = add_ani_fla::dump_only(&data, a.stream.as_deref()).map_err(fla)?;
     let list: Vec<Value> = streams
         .iter()
         .map(|s| {
@@ -476,11 +476,11 @@ fn new_document(a: &NewArgs, out: &mut dyn Write) -> Result<(), CliError> {
 /// the ranking the book's search page uses (ADR 0096).
 fn guide_search(a: &SearchArgs, out: &mut dyn Write) -> Result<(), CliError> {
     let words = a.words.join(" ");
-    if anicraft_guide::search::terms(&words).is_empty() {
+    if add_ani_guide::search::terms(&words).is_empty() {
         return Err(CliError::NoSearchTerms);
     }
     let hits =
-        anicraft_guide::search::search(anicraft_guide::PAGES, &anicraft_guide::search::sections(anicraft_guide::PAGES), &words, a.limit as usize);
+        add_ani_guide::search::search(add_ani_guide::PAGES, &add_ani_guide::search::sections(add_ani_guide::PAGES), &words, a.limit as usize);
     if a.json {
         let list: Vec<Value> =
             hits.iter().map(|h| json!({"chapter": h.chapter, "heading": h.heading, "url": h.url, "snippet": h.snippet, "score": h.score})).collect();
@@ -558,9 +558,9 @@ pub const TIME_BUDGETS: &[(&str, &str, f64)] = &[
 /// One crash-recovery autosave of `doc` as the app does it: an `Autosaver` in a scratch
 /// recovery folder, timing what the editing thread pays (the hand-off) apart from the
 /// background serialize + atomic write (temp file, flush to disk, rename).
-fn bench_autosave(doc: &anicraft_doc::Document) -> Value {
-    use anicraft_engine::recovery::{Autosaver, Outcome, SessionLock};
-    let dir = std::env::temp_dir().join(format!("anicraft-bench-recovery-{}", std::process::id()));
+fn bench_autosave(doc: &add_ani_doc::Document) -> Value {
+    use add_ani_engine::recovery::{Autosaver, Outcome, SessionLock};
+    let dir = std::env::temp_dir().join(format!("add-ani-bench-recovery-{}", std::process::id()));
     let Ok(mut saver) = SessionLock::acquire(&dir).and_then(Autosaver::start) else { return json!({"error": "no scratch folder"}) };
     let t = Instant::now();
     saver.write(doc.clone(), None);
@@ -606,7 +606,7 @@ pub fn check_budgets(out: &Value) -> (Vec<Value>, Vec<String>) {
 }
 
 /// Performance probe on a generated stress document. Run in release for meaningful numbers:
-/// `cargo run --release -p anicraft-cli -- bench`. With `--check yes`, the default scenario
+/// `cargo run --release -p add-ani-cli -- bench`. With `--check yes`, the default scenario
 /// is compared with [`TIME_BUDGETS`] and a missed budget is an error.
 pub(crate) fn bench(a: &BenchArgs, stdout: &mut dyn Write) -> Result<(), CliError> {
     if a.stroke.is_some() || a.stroke_file.is_some() {
@@ -617,9 +617,9 @@ pub(crate) fn bench(a: &BenchArgs, stdout: &mut dyn Write) -> Result<(), CliErro
     if check && cfg!(debug_assertions) {
         return Err(CliError::CheckNeedsRelease);
     }
-    use anicraft_doc::{evaluate, sample};
-    use anicraft_engine::history::document_bytes;
-    use anicraft_render::{View, render};
+    use add_ani_doc::{evaluate, sample};
+    use add_ani_engine::history::document_bytes;
+    use add_ani_render::{View, render};
 
     let layers = a.layers.unwrap_or(50);
     let shapes = a.shapes.unwrap_or(200);
@@ -648,7 +648,7 @@ pub(crate) fn bench(a: &BenchArgs, stdout: &mut dyn Write) -> Result<(), CliErro
         }
     });
     // 400% zoom on the stage centre: most shapes are off-screen and culled.
-    let zoomed = View { transform: anicraft_geom::Affine::translate(-2880.0, -1620.0).mul(&anicraft_geom::Affine::scale(4.0, 4.0)), ..view };
+    let zoomed = View { transform: add_ani_geom::Affine::translate(-2880.0, -1620.0).mul(&add_ani_geom::Affine::scale(4.0, 4.0)), ..view };
     let mut culled = 0;
     let zoom_ms = avg_ms(12, |i| {
         if let Ok((_, st)) = render(&evaluate(&doc, (i * 20) % frames.max(1)), &zoomed) {
@@ -675,7 +675,7 @@ pub(crate) fn bench(a: &BenchArgs, stdout: &mut dyn Write) -> Result<(), CliErro
         let _ = s.undo();
     });
     let hit_us = avg_ms(500, |i| {
-        let _ = s.hit_test(anicraft_geom::Vec2::new((i * 37 % 1920) as f32, (i * 53 % 1080) as f32), 2.0);
+        let _ = s.hit_test(add_ani_geom::Vec2::new((i * 37 % 1920) as f32, (i * 53 % 1080) as f32), 2.0);
     }) * 1000.0;
 
     let out = json!({
@@ -735,13 +735,13 @@ pub(crate) fn read_line<R: BufRead>(input: &mut R, max: usize) -> std::io::Resul
 }
 
 /// Over `serve` and `mcp` a caller may not name the program a command runs (ADR 0004 spirit: an
-/// assistant must not start arbitrary executables); the person sets `ANICRAFT_FFMPEG` instead.
+/// assistant must not start arbitrary executables); the person sets `ADD_ANI_FFMPEG` instead.
 /// Direct CLI use (`exec`, `run`) keeps the `ffmpeg` parameter. Every command that takes one
 /// means the same by it (Export Video, Import Video, video info, relinking a layer's video), so
 /// the parameter is refused by name: a new command that runs ffmpeg is covered when it is added.
 pub(crate) fn refuse_remote_ffmpeg(_cmd: &str, params: &Value) -> Result<(), String> {
     if params.get("ffmpeg").is_some_and(|v| !v.is_null()) {
-        return Err("the ffmpeg parameter is not accepted here: set the ANICRAFT_FFMPEG environment variable to choose the program".into());
+        return Err("the ffmpeg parameter is not accepted here: set the ADD_ANI_FFMPEG environment variable to choose the program".into());
     }
     Ok(())
 }
@@ -781,7 +781,7 @@ pub fn serve<R: BufRead, W: Write>(s: &mut Session, input: R, out: &mut W) -> st
 
 /// [`serve`], inside automation roots when given.
 pub fn serve_in<R: BufRead, W: Write>(s: &mut Session, roots: Option<&Arc<Roots>>, input: R, out: &mut W) -> std::io::Result<()> {
-    writeln!(out, "{}", json!({"ready": true, "app": "AniCraft", "version": env!("CARGO_PKG_VERSION")}))?;
+    writeln!(out, "{}", json!({"ready": true, "app": "ADD Ani", "version": env!("CARGO_PKG_VERSION")}))?;
     out.flush()?;
     let mut input = input;
     loop {

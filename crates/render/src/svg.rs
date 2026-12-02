@@ -17,8 +17,8 @@
 //! The output is deterministic and contains only generated ids and numbers, so it needs no
 //! escaping.
 
-use anicraft_doc::{ColorTransform, DisplayItem, DisplayList, Paint, Rgba, Stage};
-use anicraft_geom::{Affine, FillRule};
+use add_ani_doc::{ColorTransform, DisplayItem, DisplayList, Paint, Rgba, Stage};
+use add_ani_geom::{Affine, FillRule};
 use std::fmt::Write;
 
 /// Writes `dl` as a standalone SVG document the size of `stage`, with its background.
@@ -40,7 +40,7 @@ pub fn to_svg(dl: &DisplayList, stage: &Stage) -> String {
         let malformed = dl.clip_parents.get(i).copied().flatten().is_some() && parent.is_none();
         let mode = dl.clip_mode(i as u32);
         if mode.is_soft() {
-            let kind = if mode == anicraft_doc::MaskMode::Alpha { " mask-type=\"alpha\"" } else { "" };
+            let kind = if mode == add_ani_doc::MaskMode::Alpha { " mask-type=\"alpha\"" } else { "" };
             let mut art = String::new();
             if !malformed {
                 for item in dl.items.iter().filter(|it| it.masks == Some(i as u32) && !it.guide) {
@@ -81,7 +81,7 @@ pub fn to_svg(dl: &DisplayList, stage: &Stage) -> String {
     let mut open: Vec<u32> = Vec::new();
     for (index, item) in dl.items.iter().enumerate().filter(|(_, it)| it.masks.is_none() && !it.guide) {
         let Some(d) = stage_path(item) else { continue };
-        let link = dl.links.binary_search_by_key(&(index as u32), |l| l.0).ok().and_then(|i| dl.links.get(i)).and_then(|l| anicraft_doc::safe_url(&l.1));
+        let link = dl.links.binary_search_by_key(&(index as u32), |l| l.0).ok().and_then(|i| dl.links.get(i)).and_then(|l| add_ani_doc::safe_url(&l.1));
         let want = item.group.and_then(|g| chains.get(g as usize)).map_or(&[][..], Vec::as_slice);
         let keep = open.iter().zip(want).take_while(|(o, g)| o == g).count();
         while open.len() > keep {
@@ -93,10 +93,10 @@ pub fn to_svg(dl: &DisplayList, stage: &Stage) -> String {
             let style = match dl.groups.get(g as usize).map(|x| x.blend) {
                 // CSS has these; Layer is the isolated group itself. The rest have no SVG
                 // equivalent and draw normally.
-                Some(m @ (anicraft_doc::BlendMode::Multiply | anicraft_doc::BlendMode::Screen | anicraft_doc::BlendMode::Overlay | anicraft_doc::BlendMode::Darken | anicraft_doc::BlendMode::Lighten | anicraft_doc::BlendMode::HardLight | anicraft_doc::BlendMode::Difference)) => {
-                    format!(" style=\"mix-blend-mode:{}\"", if m == anicraft_doc::BlendMode::HardLight { "hard-light" } else { m.key() })
+                Some(m @ (add_ani_doc::BlendMode::Multiply | add_ani_doc::BlendMode::Screen | add_ani_doc::BlendMode::Overlay | add_ani_doc::BlendMode::Darken | add_ani_doc::BlendMode::Lighten | add_ani_doc::BlendMode::HardLight | add_ani_doc::BlendMode::Difference)) => {
+                    format!(" style=\"mix-blend-mode:{}\"", if m == add_ani_doc::BlendMode::HardLight { "hard-light" } else { m.key() })
                 }
-                Some(anicraft_doc::BlendMode::Add) => " style=\"mix-blend-mode:plus-lighter\"".to_string(),
+                Some(add_ani_doc::BlendMode::Add) => " style=\"mix-blend-mode:plus-lighter\"".to_string(),
                 _ => String::new(),
             };
             let filter = dl.groups.get(g as usize).and_then(|x| svg_filter(&x.filters, (w, h), &mut defs, &mut grad)).map_or_else(String::new, |id| format!(" filter=\"url(#{id})\""));
@@ -121,7 +121,7 @@ pub fn to_svg(dl: &DisplayList, stage: &Stage) -> String {
 
     let mut out = craft_svg::write::SvgWriter::fragment();
     out.root().attr("width", w).attr("height", h).attr("viewBox", format_args!("0 0 {w} {h}")).open();
-    out.raw(&format!("<!-- AniCraft {} -->", env!("CARGO_PKG_VERSION")));
+    out.raw(&format!("<!-- ADD Ani {} -->", env!("CARGO_PKG_VERSION")));
     if !defs.is_empty() {
         out.tag("defs").open();
         out.raw(&defs);
@@ -173,7 +173,7 @@ fn draw(item: &DisplayItem, d: &str, clip: &str, body: &mut String, defs: &mut S
     // renderer draws, at twice the stage's resolution, where it shows.
     if item.warp.is_some() && matches!(item.fill, Some(Paint::Bitmap { .. })) {
         if let Some((x, y, w, h, png)) = bake(item) {
-            let _ = write!(body, "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,{}\"{clip}/>", num(x), num(y), num(w), num(h), anicraft_doc::base64_encode(&png));
+            let _ = write!(body, "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,{}\"{clip}/>", num(x), num(y), num(w), num(h), add_ani_doc::base64_encode(&png));
         }
     } else if let Some(fill) = &item.fill
         && let Some(paint) = paint_attr(fill, &item.transform, &item.color, defs, grad, item.image.as_ref().map(|px| (px, item.smooth)), images)
@@ -240,10 +240,10 @@ fn num(v: f32) -> String {
 
 /// A stroke's join, cap, miter limit and dashes as SVG attributes (dash lengths scaled by `k`,
 /// like the width). The default style writes `stroke-linejoin="round" stroke-linecap="round"`.
-fn style_attrs(st: &anicraft_doc::Stroke, k: f32) -> String {
+fn style_attrs(st: &add_ani_doc::Stroke, k: f32) -> String {
     let style = &st.style;
     let mut out = format!(" stroke-linejoin=\"{}\" stroke-linecap=\"{}\"", style.join.key(), style.effective_cap().key());
-    if style.join == anicraft_doc::Join::Miter {
+    if style.join == add_ani_doc::Join::Miter {
         let _ = write!(out, " stroke-miterlimit=\"{}\"", num(style.miter_limit));
     }
     if let Some(dash) = &style.dash {
@@ -272,8 +272,8 @@ fn color_attrs(attr: &str, c: Rgba) -> String {
 /// glows become `feDropShadow`; Adjust Color becomes its colour matrix; bevels and gradient
 /// filters are built from standard primitives ([`effect_svg`]). Inner and knockout shadows and
 /// glows have no simple SVG equivalent and are left out.
-fn svg_filter(filters: &[anicraft_doc::Filter], stage: (u32, u32), defs: &mut String, n: &mut usize) -> Option<String> {
-    use anicraft_doc::Filter;
+fn svg_filter(filters: &[add_ani_doc::Filter], stage: (u32, u32), defs: &mut String, n: &mut usize) -> Option<String> {
+    use add_ani_doc::Filter;
     let mut prims = String::new();
     for (i, f) in filters.iter().map(Filter::sanitized).enumerate() {
         match f {
@@ -341,8 +341,8 @@ fn sigma(b: f32, q: u8) -> f32 {
 /// shadow, or the offset blurred opacity for a glow's intensity, mapped through the ramp
 /// (`feComponentTransfer` tables); then put atop the artwork (inner), under it (outer), both
 /// (full), or alone (knockout).
-fn effect_svg(f: &anicraft_doc::Filter, i: usize, prims: &mut String) {
-    use anicraft_doc::{Filter, FilterSide};
+fn effect_svg(f: &add_ani_doc::Filter, i: usize, prims: &mut String) {
+    use add_ani_doc::{Filter, FilterSide};
     let (blur_x, blur_y, strength, quality, angle, distance, side, knockout) = match f {
         Filter::Bevel { blur_x, blur_y, strength, quality, angle, distance, side, knockout, .. }
         | Filter::GradientGlow { blur_x, blur_y, strength, quality, angle, distance, side, knockout, .. }
@@ -358,9 +358,9 @@ fn effect_svg(f: &anicraft_doc::Filter, i: usize, prims: &mut String) {
     let _ = write!(prims, "<feOffset result=\"k{i}\"/><feColorMatrix in=\"k{i}\" type=\"matrix\" values=\"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\" result=\"a{i}\"/>");
     // `stops` over the opacity of `from`, into `to`: opaque ramp colours from tables, cut by
     // the ramp's own opacity.
-    let ramp = |prims: &mut String, stops: &[anicraft_doc::GradientStop], from: &str, to: &str| {
+    let ramp = |prims: &mut String, stops: &[add_ani_doc::GradientStop], from: &str, to: &str| {
         // As many samples as the renderer's ramp table, so narrow stops come across.
-        let table = |ch: fn(anicraft_doc::Rgba) -> f32| (0..=RAMP_SAMPLES).map(|j| num(ch(anicraft_doc::ramp_at(stops, j as f32 / RAMP_SAMPLES as f32)))).collect::<Vec<_>>().join(" ");
+        let table = |ch: fn(add_ani_doc::Rgba) -> f32| (0..=RAMP_SAMPLES).map(|j| num(ch(add_ani_doc::ramp_at(stops, j as f32 / RAMP_SAMPLES as f32)))).collect::<Vec<_>>().join(" ");
         let _ = write!(
             prims,
             "<feColorMatrix in=\"{from}\" type=\"matrix\" values=\"0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1\" result=\"{to}g\"/>\
@@ -380,7 +380,7 @@ fn effect_svg(f: &anicraft_doc::Filter, i: usize, prims: &mut String) {
     let (inner, outer) = match f {
         Filter::Bevel { shadow_color, highlight_color, .. } => {
             bevel_offsets(prims);
-            let flood = |c: anicraft_doc::Rgba| format!("flood-color=\"{}\" flood-opacity=\"{}\"", hex(c), num(c.a));
+            let flood = |c: add_ani_doc::Rgba| format!("flood-color=\"{}\" flood-opacity=\"{}\"", hex(c), num(c.a));
             let _ = write!(
                 prims,
                 "<feComposite in=\"l{i}\" in2=\"d{i}\" operator=\"arithmetic\" k2=\"{s}\" k3=\"-{s}\" result=\"hm{i}\"/>\
@@ -433,7 +433,7 @@ fn effect_svg(f: &anicraft_doc::Filter, i: usize, prims: &mut String) {
 
 /// The fill attribute for `paint`, defining a gradient in `defs` when needed. `None` when the
 /// paint draws nothing.
-fn paint_attr(paint: &Paint, xf: &Affine, fx: &ColorTransform, defs: &mut String, n: &mut usize, image: Option<(&std::sync::Arc<anicraft_doc::Pixels>, bool)>, images: &mut Vec<(usize, bool, String)>) -> Option<String> {
+fn paint_attr(paint: &Paint, xf: &Affine, fx: &ColorTransform, defs: &mut String, n: &mut usize, image: Option<(&std::sync::Arc<add_ani_doc::Pixels>, bool)>, images: &mut Vec<(usize, bool, String)>) -> Option<String> {
     let stops = match paint {
         Paint::Solid(c) => {
             let c = fx.apply(*c).sanitized();
@@ -452,7 +452,7 @@ fn paint_attr(paint: &Paint, xf: &Affine, fx: &ColorTransform, defs: &mut String
                     let png = crate::encode_png(px.width, px.height, &px.rgba).ok()?;
                     let id = format!("img{}", images.len());
                     let look = if smooth { "" } else { " image-rendering=\"pixelated\"" };
-                    let _ = write!(defs, "<image id=\"{id}\" width=\"{}\" height=\"{}\"{look} href=\"data:image/png;base64,{}\"/>", px.width, px.height, anicraft_doc::base64_encode(&png));
+                    let _ = write!(defs, "<image id=\"{id}\" width=\"{}\" height=\"{}\"{look} href=\"data:image/png;base64,{}\"/>", px.width, px.height, add_ani_doc::base64_encode(&png));
                     images.push((key, smooth, id.clone()));
                     id
                 }
@@ -518,12 +518,12 @@ fn paint_attr(paint: &Paint, xf: &Affine, fx: &ColorTransform, defs: &mut String
     let mut gt = format!(" gradientUnits=\"userSpaceOnUse\" gradientTransform=\"matrix({} {} {} {} {} {})\"", num(m[0]), num(m[1]), num(m[2]), num(m[3]), num(m[4]), num(m[5]));
     let (spread, linear_rgb) = match paint {
         Paint::Linear { spread, linear_rgb, .. } | Paint::Radial { spread, linear_rgb, .. } => (*spread, *linear_rgb),
-        _ => (anicraft_doc::Spread::Pad, false),
+        _ => (add_ani_doc::Spread::Pad, false),
     };
     match spread {
-        anicraft_doc::Spread::Pad => {}
-        anicraft_doc::Spread::Reflect => gt.push_str(" spreadMethod=\"reflect\""),
-        anicraft_doc::Spread::Repeat => gt.push_str(" spreadMethod=\"repeat\""),
+        add_ani_doc::Spread::Pad => {}
+        add_ani_doc::Spread::Reflect => gt.push_str(" spreadMethod=\"reflect\""),
+        add_ani_doc::Spread::Repeat => gt.push_str(" spreadMethod=\"repeat\""),
     }
     if linear_rgb {
         gt.push_str(" color-interpolation=\"linearRGB\"");
@@ -536,7 +536,7 @@ fn paint_attr(paint: &Paint, xf: &Affine, fx: &ColorTransform, defs: &mut String
             let r = radius.max(0.0);
             let _ = write!(defs, "<radialGradient id=\"{id}\"{gt} cx=\"{}\" cy=\"{}\" r=\"{}\"", num(center.x), num(center.y), num(r));
             if *focal != 0.0 && focal.is_finite() {
-                let _ = write!(defs, " fx=\"{}\" fy=\"{}\"", num(center.x + focal.clamp(-anicraft_doc::MAX_FOCAL, anicraft_doc::MAX_FOCAL) * r), num(center.y));
+                let _ = write!(defs, " fx=\"{}\" fy=\"{}\"", num(center.x + focal.clamp(-add_ani_doc::MAX_FOCAL, add_ani_doc::MAX_FOCAL) * r), num(center.y));
             }
             defs.push('>');
         }
@@ -557,8 +557,8 @@ fn paint_attr(paint: &Paint, xf: &Affine, fx: &ColorTransform, defs: &mut String
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::{ElementId, GradientStop, LayerId, Stroke, evaluate, sample};
-    use anicraft_geom::{Path, Vec2};
+    use add_ani_doc::{ElementId, GradientStop, LayerId, Stroke, evaluate, sample};
+    use add_ani_geom::{Path, Vec2};
     use std::sync::Arc;
 
     fn item(path: Path, fill: Option<Paint>) -> DisplayItem {
@@ -593,12 +593,12 @@ mod tests {
         let mut rad = Paint::radial(Vec2::ZERO, 1.0, two.clone()).with_frame(&Affine { m: [20.0, 0.0, 0.0, 10.0, 30.0, 30.0] }, None);
         if let Paint::Radial { focal, spread, linear_rgb, .. } = &mut rad {
             *focal = 0.5;
-            *spread = anicraft_doc::Spread::Repeat;
+            *spread = add_ani_doc::Spread::Repeat;
             *linear_rgb = true;
         }
         let mut lin = Paint::linear(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), two);
         if let Paint::Linear { spread, .. } = &mut lin {
-            *spread = anicraft_doc::Spread::Reflect;
+            *spread = add_ani_doc::Spread::Reflect;
         }
         let items = vec![item(Path::rect(0.0, 0.0, 60.0, 60.0), Some(rad)), item(Path::rect(0.0, 0.0, 10.0, 10.0), Some(lin))];
         let svg = to_svg(&DisplayList { left_out: false, links: Vec::new(), clip_modes: Vec::new(), items, clip_parents: vec![], groups: Vec::new() }, &stage());
@@ -611,8 +611,8 @@ mod tests {
     #[test]
     fn bitmaps_take_colour_effects_as_a_colour_matrix() {
         // ADR 0056: alpha alone is fill-opacity; anything more is an feColorMatrix on the image.
-        let px = Arc::new(anicraft_doc::Pixels { width: 1, height: 1, rgba: vec![10, 20, 30, 255] });
-        let mut b = item(Path::rect(0.0, 0.0, 10.0, 10.0), Some(Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: true, matrix: Affine::IDENTITY }));
+        let px = Arc::new(add_ani_doc::Pixels { width: 1, height: 1, rgba: vec![10, 20, 30, 255] });
+        let mut b = item(Path::rect(0.0, 0.0, 10.0, 10.0), Some(Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: true, matrix: Affine::IDENTITY }));
         b.image = Some(px);
         b.color = ColorTransform::alpha(0.5);
         let svg = to_svg(&DisplayList { clip_modes: Vec::new(), items: vec![b.clone()], ..Default::default() }, &stage());
@@ -640,7 +640,7 @@ mod tests {
 
     #[test]
     fn stroke_caps_joins_and_dashes_are_written_scaled() {
-        use anicraft_doc::{Cap, Dash, Join, StrokeStyle};
+        use add_ani_doc::{Cap, Dash, Join, StrokeStyle};
         let svg_of = |st: Stroke| {
             let mut a = item(Path::line(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0)), None);
             a.transform = Affine::scale(2.0, 2.0);
@@ -664,7 +664,7 @@ mod tests {
     #[test]
     fn variable_width_strokes_are_written_as_filled_outlines() {
         let mut a = item(Path::line(Vec2::new(0.0, 10.0), Vec2::new(80.0, 10.0)), Some(Paint::Solid(Rgba::hex(0xff0000))));
-        a.stroke = Some(Stroke::new(Rgba::hex(0x0000ff), 6.0).with_profile(anicraft_doc::ProfilePreset::TaperBoth.profile()));
+        a.stroke = Some(Stroke::new(Rgba::hex(0x0000ff), 6.0).with_profile(add_ani_doc::ProfilePreset::TaperBoth.profile()));
         let svg = to_svg(&DisplayList { left_out: false, links: Vec::new(), clip_modes: Vec::new(), items: vec![a], clip_parents: vec![], groups: Vec::new() }, &stage());
         assert!(!svg.contains("stroke-width"), "no SVG stroke: {svg}");
         assert!(svg.contains("fill=\"#0000ff\""), "the outline is filled in the stroke colour");
@@ -692,7 +692,7 @@ mod tests {
 
     #[test]
     fn soft_masks_become_masks_with_their_type() {
-        use anicraft_doc::MaskMode;
+        use add_ani_doc::MaskMode;
         // Clip 0: coverage. Clip 1: alpha, inside clip 0. Clip 2: luminance, inside clip 1.
         // Clip 3: coverage inside clip 2 (a clip path can't hold a mask: the item gets both).
         let shape = |clip| {
@@ -706,7 +706,7 @@ mod tests {
             a
         };
         let mut faded = art(1, Rgba::new(1.0, 0.0, 0.0, 0.5));
-        faded.stroke = Some(anicraft_doc::Stroke::new(Rgba::WHITE, 2.0));
+        faded.stroke = Some(add_ani_doc::Stroke::new(Rgba::WHITE, 2.0));
         let mut dl = DisplayList { items: vec![shape(1), shape(2), shape(3), art(0, Rgba::BLACK), faded, art(2, Rgba::WHITE), art(3, Rgba::BLACK)], clip_parents: vec![None, Some(0), Some(1), Some(2)], ..Default::default() };
         dl.set_clip_mode(1, MaskMode::Alpha);
         dl.set_clip_mode(2, MaskMode::Luminance);
@@ -745,8 +745,8 @@ mod tests {
 #[cfg(test)]
 mod group_tests {
     use super::*;
-    use anicraft_doc::{ElementId, Group, LayerId};
-    use anicraft_geom::Path;
+    use add_ani_doc::{ElementId, Group, LayerId};
+    use add_ani_geom::Path;
     use std::sync::Arc;
 
     #[test]

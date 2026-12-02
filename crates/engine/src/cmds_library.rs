@@ -7,8 +7,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::library::{MAX_FOLDER_DEPTH, MAX_FOLDERS};
-use anicraft_doc::{BitmapId, ElementKind, FolderId, LibraryEntry, LibraryFolder, LibraryItem, Paint, SoundId, SymbolId, SymbolKind, Timeline};
+use add_ani_doc::library::{MAX_FOLDER_DEPTH, MAX_FOLDERS};
+use add_ani_doc::{BitmapId, ElementKind, FolderId, LibraryEntry, LibraryFolder, LibraryItem, Paint, SoundId, SymbolId, SymbolKind, Timeline};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -41,7 +41,7 @@ pub(crate) fn entry_of(v: &Value) -> Result<LibraryEntry> {
         (Some(i), None, None, None, None) => Ok(LibraryEntry::Item(LibraryItem::Symbol(SymbolId(i)))),
         (None, Some(i), None, None, None) => Ok(LibraryEntry::Item(LibraryItem::Bitmap(BitmapId(i)))),
         (None, None, Some(i), None, None) => Ok(LibraryEntry::Item(LibraryItem::Sound(SoundId(i)))),
-        (None, None, None, Some(i), None) => Ok(LibraryEntry::Item(LibraryItem::Data(anicraft_doc::DataId(i)))),
+        (None, None, None, Some(i), None) => Ok(LibraryEntry::Item(LibraryItem::Data(add_ani_doc::DataId(i)))),
         (None, None, None, None, Some(i)) => Ok(LibraryEntry::Folder(FolderId(i))),
         _ => Err(EngineError::Param("name one Library entry: {\"symbol\" | \"bitmap\" | \"sound\" | \"data\" | \"folder\": id}".into())),
     }
@@ -309,14 +309,14 @@ fn strip(tl: &mut Timeline, gone: &HashSet<LibraryItem>) -> usize {
 
 /// [`strip`], inside groups too (ADR 0073): a group keeps its other members.
 fn strip_in(tl: &mut Timeline, gone: &HashSet<LibraryItem>, depth: usize) -> usize {
-    let refers = |e: &anicraft_doc::Element| match &e.kind {
+    let refers = |e: &add_ani_doc::Element| match &e.kind {
         ElementKind::Symbol { symbol, .. } => gone.contains(&LibraryItem::Symbol(*symbol)),
         ElementKind::Shape(sh) => matches!(&sh.fill, Some(Paint::Bitmap { bitmap, .. }) if gone.contains(&LibraryItem::Bitmap(*bitmap))),
         ElementKind::Text(_) | ElementKind::Camera | ElementKind::Group { .. } => false,
     };
-    let inside = |e: &anicraft_doc::Element| matches!(&e.kind, ElementKind::Group { members } if depth < anicraft_doc::MAX_GROUP_DEPTH && strip_needed(members, gone));
-    let sounds = |k: &anicraft_doc::Keyframe| k.sound.as_ref().is_some_and(|f| gone.contains(&LibraryItem::Sound(f.sound)));
-    let hit = |k: &anicraft_doc::Keyframe| sounds(k) || k.elements.iter().any(|e| refers(e) || inside(e));
+    let inside = |e: &add_ani_doc::Element| matches!(&e.kind, ElementKind::Group { members } if depth < add_ani_doc::MAX_GROUP_DEPTH && strip_needed(members, gone));
+    let sounds = |k: &add_ani_doc::Keyframe| k.sound.as_ref().is_some_and(|f| gone.contains(&LibraryItem::Sound(f.sound)));
+    let hit = |k: &add_ani_doc::Keyframe| sounds(k) || k.elements.iter().any(|e| refers(e) || inside(e));
     let mut n = 0;
     for l in tl.layers.iter_mut().filter(|l| l.keyframes.iter().any(|k| hit(k))) {
         for k in Arc::make_mut(l).keyframes.iter_mut().filter(|k| hit(k)) {
@@ -397,7 +397,7 @@ pub(crate) fn remove(s: &mut Session, items: &[LibraryItem], folders: &[FolderId
 
 fn strip_needed(tl: &Timeline, gone: &HashSet<LibraryItem>) -> bool {
     let mut any = false;
-    anicraft_doc::library::visit_refs(tl, |i| any |= gone.contains(&i));
+    add_ani_doc::library::visit_refs(tl, |i| any |= gone.contains(&i));
     any
 }
 
@@ -480,7 +480,7 @@ fn swap_bitmap(s: &mut Session, p: &Value) -> Result<Value> {
 /// new one's size and, when it had the old one's name, its name; any other shape keeps its
 /// outline and fill transform. `sizes` are every bitmap's name, width and height. False when `e`
 /// isn't filled with a bitmap.
-pub(crate) fn swap_bitmap_of(e: &mut anicraft_doc::Element, to: BitmapId, sizes: &std::collections::HashMap<BitmapId, (String, f32, f32)>) -> bool {
+pub(crate) fn swap_bitmap_of(e: &mut add_ani_doc::Element, to: BitmapId, sizes: &std::collections::HashMap<BitmapId, (String, f32, f32)>) -> bool {
     let ElementKind::Shape(sh) = &mut e.kind else { return false };
     let Some(Paint::Bitmap { bitmap, repeat, matrix }) = &mut sh.fill else { return false };
     let old = *bitmap;
@@ -490,10 +490,10 @@ pub(crate) fn swap_bitmap_of(e: &mut anicraft_doc::Element, to: BitmapId, sizes:
     }
     if let (Some((name, w, h)), Some(new)) = (sizes.get(&old), sizes.get(&to))
         && !*repeat
-        && *matrix == anicraft_geom::Affine::IDENTITY
-        && *sh.path == anicraft_geom::Path::rect(0.0, 0.0, *w, *h)
+        && *matrix == add_ani_geom::Affine::IDENTITY
+        && *sh.path == add_ani_geom::Path::rect(0.0, 0.0, *w, *h)
     {
-        sh.path = Arc::new(anicraft_geom::Path::rect(0.0, 0.0, new.1, new.2));
+        sh.path = Arc::new(add_ani_geom::Path::rect(0.0, 0.0, new.1, new.2));
         if e.name == *name {
             e.name.clone_from(&new.0);
         }

@@ -2,7 +2,7 @@
 //! the serve loop, the budgets and the plug-in and export paths.
 
 use super::*;
-use anicraft_engine::EngineError;
+use add_ani_engine::EngineError;
 
 /// Runs the CLI in-process: its exit code, stdout and stderr.
 fn cli<S: AsRef<str>>(args: &[S]) -> (i32, String, String) {
@@ -21,7 +21,7 @@ fn ok<S: AsRef<str>>(args: &[S]) -> String {
 /// `<temp>/…/{work,out,secret}`: `work` is the read root and `out` the write root.
 pub(crate) struct Roots3 {
     pub dir: std::path::PathBuf,
-    pub roots: std::sync::Arc<anicraft_engine::access::Roots>,
+    pub roots: std::sync::Arc<add_ani_engine::access::Roots>,
 }
 impl Drop for Roots3 {
     fn drop(&mut self) {
@@ -30,13 +30,13 @@ impl Drop for Roots3 {
 }
 impl Roots3 {
     pub fn new(tag: &str) -> Roots3 {
-        let dir = std::env::temp_dir().join(format!("anicraft-cli-roots-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-cli-roots-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         for d in ["work", "out", "secret"] {
             std::fs::create_dir_all(dir.join(d)).unwrap();
         }
         std::fs::write(dir.join("secret").join("s.json"), b"{\"steps\": []}").unwrap();
-        let roots = std::sync::Arc::new(anicraft_engine::access::Roots::new(&[dir.join("work")], Some(&dir.join("out"))).unwrap());
+        let roots = std::sync::Arc::new(add_ani_engine::access::Roots::new(&[dir.join("work")], Some(&dir.join("out"))).unwrap());
         Roots3 { dir, roots }
     }
     pub fn path(&self, parts: &[&str]) -> String {
@@ -62,17 +62,17 @@ fn serve_refuses_ffmpeg_path_but_exec_keeps_it() {
     let mut s = Session::default();
     let r = handle_request(&mut s, r#"{"cmd":"file.export_video","params":{"path":"a.mp4","ffmpeg":"/bin/sh"}}"#);
     assert_eq!(r["ok"], false);
-    assert!(r["error"].as_str().unwrap().contains("ANICRAFT_FFMPEG"));
+    assert!(r["error"].as_str().unwrap().contains("ADD_ANI_FFMPEG"));
     // Every command that runs ffmpeg takes the same parameter, and none may be given it here.
     let takes_it: Vec<&str> = commands().iter().filter(|c| c.params.contains("ffmpeg?")).map(|c| c.id).collect();
     assert!(takes_it.contains(&"file.export_video") && takes_it.contains(&"file.import_video"), "{takes_it:?}");
     for id in takes_it {
         let r = handle_request(&mut s, &json!({"cmd": id, "params": {"path": "a.mp4", "ffmpeg": "/bin/sh"}}).to_string());
-        assert!(r["error"].as_str().is_some_and(|e| e.contains("ANICRAFT_FFMPEG")), "{id}: {r}");
+        assert!(r["error"].as_str().is_some_and(|e| e.contains("ADD_ANI_FFMPEG")), "{id}: {r}");
     }
     // Direct CLI use is not filtered: the command runs and fails on the missing program, not on the parameter.
-    let e = exec(&mut s, "file.export_video", &json!({"path": "a.mp4", "ffmpeg": "/nonexistent/anicraft-ffmpeg"})).unwrap_err().to_string();
-    assert!(!e.contains("ANICRAFT_FFMPEG environment variable"), "{e}");
+    let e = exec(&mut s, "file.export_video", &json!({"path": "a.mp4", "ffmpeg": "/nonexistent/add-ani-ffmpeg"})).unwrap_err().to_string();
+    assert!(!e.contains("ADD_ANI_FFMPEG environment variable"), "{e}");
 }
 
 #[test]
@@ -104,8 +104,8 @@ fn serve_round_trip() {
 /// build. (Timing budgets are `bench --check yes`, on a known machine.)
 #[test]
 fn machine_independent_budgets() {
-    use anicraft_doc::{evaluate, sample};
-    use anicraft_engine::history::document_bytes;
+    use add_ani_doc::{evaluate, sample};
+    use add_ani_engine::history::document_bytes;
     // 20 layers × 500 shapes × 120 frames: 100k element instances.
     let doc = sample::stress(20, 500, 120);
     let instances: usize = doc.timeline(0).layers.iter().flat_map(|l| l.keyframes.iter()).map(|k| k.elements.len()).sum();
@@ -134,16 +134,16 @@ fn machine_independent_budgets() {
 
     // At 400% zoom on the stage centre, off-screen shapes are culled: at most 1/8 drawn.
     let dl = evaluate(&small, 5);
-    let view = anicraft_render::View::stage(&small, 1.0);
+    let view = add_ani_render::View::stage(&small, 1.0);
     let zoomed =
-        anicraft_render::View { transform: anicraft_geom::Affine::translate(-2880.0, -1620.0).mul(&anicraft_geom::Affine::scale(4.0, 4.0)), ..view };
-    let (_, st) = anicraft_render::render(&dl, &zoomed).unwrap();
+        add_ani_render::View { transform: add_ani_geom::Affine::translate(-2880.0, -1620.0).mul(&add_ani_geom::Affine::scale(4.0, 4.0)), ..view };
+    let (_, st) = add_ani_render::render(&dl, &zoomed).unwrap();
     assert!(st.items >= 1000 && st.drawn * 8 <= st.items, "{} of {} shapes drawn at 400%", st.drawn, st.items);
 }
 
 #[test]
 fn export_prefers_out_over_a_destination_in_options() {
-    use anicraft_engine::vfs;
+    use add_ani_engine::vfs;
 
     vfs::use_memory();
     let export = |format: &str, out: &str, options: &str| {

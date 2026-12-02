@@ -1,4 +1,4 @@
-# AniCraft architecture
+# ADD Ani architecture
 
 ## 1. Philosophy
 
@@ -7,7 +7,7 @@
    mutating state: the picture at frame *f* is `evaluate(document, f) -> DisplayList`, a pure
    function. Playback, scrubbing, export, onion skin and tests are all calls to that function.
 2. **One oracle renderer.** The CPU renderer is deterministic and is the reference. The GPU
-   stage (`anicraft-gpu`) must match it within a tolerance in its parity tests. Exports, agents
+   stage (`add-ani-gpu`) must match it within a tolerance in its parity tests. Exports, agents
    and CI use CPU pixels.
 3. **Everything is a command.** Every user-visible action is a `CommandSpec` in the engine
    (id, label, menu path, shortcut, params doc, `run`). The egui shell, the CLI, the JSON-lines
@@ -26,7 +26,7 @@
 ## 2. Crate map
 
 ```text
-app/                         workspace root; the root package is the desktop app (`anicraft`)
+app/                         workspace root; the root package is the desktop app (`add-ani`)
   crates/
     geom      L0  Vec2, Affine (+ decompose/compose for tweening), Rect, Path, flattening, hit test,
                   planar merge (merge drawing, ADR 0031), brush sweeps (ADR 0033)
@@ -43,7 +43,7 @@ app/                         workspace root; the root package is the desktop app
     svg       L2  SVG import (ADR 0021)
     engine    L3  Session (document + history + selection + playhead), command registry, file format
     gpu       L3  wgpu stage renderer over the oracle's prepared fills (ADR 0019, 0029, 0032, 0048; shell feature `gpu-stage`, on by default)
-    cli       L4  `anicraft-cli`: info / render / render-seq / commands / exec / run / new / guide /
+    cli       L4  `add-ani-cli`: info / render / render-seq / commands / exec / run / new / guide /
                   serve (JSON-lines) / mcp, and the live control port's server (ADR 0104)
   src/        L5  egui shell: menus (from registry), tools, stage, timeline, properties, library
   docs/           requirements, architecture, roadmap
@@ -56,23 +56,23 @@ pinned by `rev` in the workspace `Cargo.toml`.
 
 | Layer | Crate | May depend on |
 |---|---|---|
-| L0 | `anicraft-geom` | std, serde, i_overlay (polygon unions, ADR 0110) |
-| L0 | `anicraft-xml` | craft-xml, craft-xfl |
-| L0 | `anicraft-plugins` | wasmi, serde_json (knows nothing of documents; the engine is its host) |
-| L0 | `anicraft-audio` | craft-audio |
-| L0 | `anicraft-actions` | serde (knows nothing of documents: targets are name paths) |
-| L0 | `anicraft-guide` | craft-html, pulldown-cmark |
-| L1 | `anicraft-doc` | geom, audio, actions, craft-image-codecs, craft-palette, craft-mime |
-| L1 | `anicraft-text` | geom, fontdb, harfrust, skrifa |
-| L2 | `anicraft-render` | geom, doc, rayon, craft-image-codecs, craft-svg, craft-lottie, craft-html |
-| L2 | `anicraft-xfl` | geom, doc, xml, text, craft-xfl, craft-video |
-| L2 | `anicraft-svg` | geom, doc, xml, text, craft-svg |
-| L3 | `anicraft-engine` | geom, doc, render, xfl, svg, text, plugins, serde_json, the craft-libs codecs and the `.anicraft` envelope |
-| L3 | `anicraft-gpu` | geom, doc, render, wgpu (the version egui brings), pollster, bytemuck |
-| L4 | `anicraft-cli` | engine (+ lower), guide |
-| L5 | `anicraft` (shell) | cli, engine (+ lower), eframe/egui |
+| L0 | `add-ani-geom` | std, serde, i_overlay (polygon unions, ADR 0110) |
+| L0 | `add-ani-xml` | craft-xml, craft-xfl |
+| L0 | `add-ani-plugins` | wasmi, serde_json (knows nothing of documents; the engine is its host) |
+| L0 | `add-ani-audio` | craft-audio |
+| L0 | `add-ani-actions` | serde (knows nothing of documents: targets are name paths) |
+| L0 | `add-ani-guide` | craft-html, pulldown-cmark |
+| L1 | `add-ani-doc` | geom, audio, actions, craft-image-codecs, craft-palette, craft-mime |
+| L1 | `add-ani-text` | geom, fontdb, harfrust, skrifa |
+| L2 | `add-ani-render` | geom, doc, rayon, craft-image-codecs, craft-svg, craft-lottie, craft-html |
+| L2 | `add-ani-xfl` | geom, doc, xml, text, craft-xfl, craft-video |
+| L2 | `add-ani-svg` | geom, doc, xml, text, craft-svg |
+| L3 | `add-ani-engine` | geom, doc, render, xfl, svg, text, plugins, serde_json, the craft-libs codecs and the `.anicraft` envelope |
+| L3 | `add-ani-gpu` | geom, doc, render, wgpu (the version egui brings), pollster, bytemuck |
+| L4 | `add-ani-cli` | engine (+ lower), guide |
+| L5 | `add-ani` (shell) | cli, engine (+ lower), eframe/egui |
 
-## 3. Document model (`anicraft-doc`)
+## 3. Document model (`add-ani-doc`)
 
 ```text
 Document
@@ -109,7 +109,7 @@ when they are compatible:
   naive matrix lerp would.
 * **Colour effects** (alpha multiplier, tint) and **paints** interpolate linearly in
   straight-alpha sRGB, like the reference tools.
-* **Shape tweens** morph any two outlines (`anicraft_geom::morph`): subpaths paired by size,
+* **Shape tweens** morph any two outlines (`add_ani_geom::morph`): subpaths paired by size,
   segments equalized, windings and start points aligned. **Shape hints** (ADR 0023) on the
   tween's first keyframe steer it: placed hints join subpaths, cut both outlines at the hinted
   points and match the pieces in order by length.
@@ -146,8 +146,8 @@ iterations and a bisection fallback, the same model CSS uses.
 ### Interactive playback
 
 Interactivity is time as a function too (ADR 0013, ADR 0024). Keyframes and button or movie
-clip instances carry lists of typed actions (`anicraft-actions`) or a frame-script plug-in
-entry, or keep a script in another language verbatim (ADR 0013 tier 1: `FrameScript::Source`; ActionScript 3.0 in the timeline subset compiles once, in `anicraft_actions::as3`, to actions and mouse listeners the player runs, tier 2); nothing in the document changes while a movie plays. `player::step(doc, &state,
+clip instances carry lists of typed actions (`add-ani-actions`) or a frame-script plug-in
+entry, or keep a script in another language verbatim (ADR 0013 tier 1: `FrameScript::Source`; ActionScript 3.0 in the timeline subset compiles once, in `add_ani_actions::as3`, to actions and mouse listeners the player runs, tier 2); nothing in the document changes while a movie plays. `player::step(doc, &state,
 &events, scripts) -> Step` advances a `PlayerState` (the main timeline's scene and playhead,
 each movie clip instance's playhead by its element-id path, script-set properties, the
 pointer) by one frame, runs the actions of the frames entered and routes pointer events to
@@ -174,7 +174,7 @@ per-channel `audio::Envelope` on the voice, and layer volumes its gain. The inte
 reports the sounds of the keyframes it enters (`Step::sounds`, graphics included when their
 frame changes), and `doc::sound::trigger` turns them into voices for Test Movie.
 
-## 4. Rendering (`anicraft-render`)
+## 4. Rendering (`add-ani-render`)
 
 ```text
 DisplayList ──► for each item:
@@ -207,7 +207,7 @@ DisplayList ──► for each item:
 [ADR 0032](adr/0032-gpu-stage-bitmaps-filters-default.md), [ADR 0048](adr/0048-gpu-binning-and-hairlines.md);
 the shell's `gpu-stage` feature, on by default, and the default stage renderer):
 `render::prepare_scene` hands the oracle's own prepared fills, with their clips, groups, bitmap
-shaders and filtered layers, to `anicraft-gpu`, which bins edge pieces into 16 × 16 tiles with
+shaders and filtered layers, to `add-ani-gpu`, which bins edge pieces into 16 × 16 tiles with
 an integer backdrop per tile and steps on the tiles' left edges, and writes each tile's stream
 of entries in drawing order. Heavy scenes without masks or groups are binned on the GPU (count,
 prefix sum, scatter and tile-list passes; the CPU only lays out the points and the fills'
@@ -225,7 +225,7 @@ engine's `RenderService` takes any `Rasterizer`, whose pictures may be bytes or 
 image (`Raster::Native`) only the shell can show, and falls back to the oracle per job, so the
 engine itself never depends on the GPU.
 
-## 5. Engine (`anicraft-engine`)
+## 5. Engine (`add-ani-engine`)
 
 * One `Session` is one open document. The desktop app keeps several (ADR 0112): the one being
   edited is `App::s`, the others are parked whole in their tabs (`src/tabs.rs`) and exchanged
@@ -253,22 +253,22 @@ engine itself never depends on the GPU.
   load, and a higher one is refused with a message naming it. Missing fields default. Unknown
   fields are ignored, so a build older than a feature opens that feature's file without it and
   leaves it out when it saves (see `docs/reviews/2026-11-principal-review.md`, finding 1).
-* **Files go through `vfs`.** Commands read and write files through `anicraft_engine::vfs`,
+* **Files go through `vfs`.** Commands read and write files through `add_ani_engine::vfs`,
   never `std::fs` directly, and only on the command's own thread. On the desktop `vfs` is the
   file system. In the web build it is an in-memory store: the shell fills it from the
   browser's file picker and turns what commands wrote into downloads. See
   [ADR 0036](adr/0036-web-build.md).
 
-## 6. Headless and agents (`anicraft-cli`)
+## 6. Headless and agents (`add-ani-cli`)
 
 ```text
-anicraft-cli info <file|--sample>
-anicraft-cli render <file|--sample> --frame N --out frame.png [--scale S]
-anicraft-cli render-seq <file|--sample> --out-dir dir [--from A --to B]
-anicraft-cli commands                       # registry as JSON (id, label, menu, params)
-anicraft-cli run <file|--sample> <script.json> [--save out.anicraft]
-anicraft-cli serve [file]                   # JSON-lines: {"id":1,"cmd":"draw.rect","params":{…}}
-anicraft-cli mcp --automation-read-root <dir> --automation-write-root <dir> [file]
+add-ani-cli info <file|--sample>
+add-ani-cli render <file|--sample> --frame N --out frame.png [--scale S]
+add-ani-cli render-seq <file|--sample> --out-dir dir [--from A --to B]
+add-ani-cli commands                       # registry as JSON (id, label, menu, params)
+add-ani-cli run <file|--sample> <script.json> [--save out.anicraft]
+add-ani-cli serve [file]                   # JSON-lines: {"id":1,"cmd":"draw.rect","params":{…}}
+add-ani-cli mcp --automation-read-root <dir> --automation-write-root <dir> [file]
 ```
 
 `serve` keeps one session alive and answers each request line with
@@ -276,10 +276,10 @@ anicraft-cli mcp --automation-read-root <dir> --automation-write-root <dir> [fil
 ([docs/mcp.md](mcp.md)) is an adapter over the same dispatcher and refuses to start without its
 automation roots ([ADR 0124](adr/0124-automation-roots.md)); the desktop app's live control
 port ([ADR 0104](adr/0104-live-control-port.md), [docs/control-protocol.md](control-protocol.md))
-serves the same tools on the open window. `anicraft-cli` with no arguments lists every
+serves the same tools on the open window. `add-ani-cli` with no arguments lists every
 subcommand (`exec`, `new`, `guide`, `bench` and the rest).
 
-## 7. Desktop shell (`anicraft`)
+## 7. Desktop shell (`add-ani`)
 
 Panels follow the familiar animation-tool layout. The menu bar sits on top, with an edit bar
 under it. Tools are on the left, the stage in the centre over a pasteboard, and Properties and
@@ -320,4 +320,4 @@ preferences and autosave, and a WebGL2 window with the CPU-drawn stage.
 | Round trip | engine | save → load → identical document; render identical before and after |
 | CLI | cli | render produces a PNG of stage size with non-background pixels |
 | Visual | shell | `--screenshot` produces a non-blank image |
-| Perf | cli, gpu | `anicraft-cli bench --check` and `gpu_bench --check` hold the budgets in [performance.md](performance.md) |
+| Perf | cli, gpu | `add-ani-cli bench --check` and `gpu_bench --check` hold the budgets in [performance.md](performance.md) |

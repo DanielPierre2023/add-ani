@@ -2,9 +2,9 @@ param([Parameter(Mandatory=$true)][string] $FixtureRoot)
 . (Join-Path $PSScriptRoot 'nightly.ps1') -FunctionsOnly
 function Assert([bool] $Value, [string] $Message) { if (-not $Value) { throw $Message } }
 $spec = Get-NightlyArchiveSpec '0.3.0-nightly.20261120.17.1.gabcdef012345' 'x64'
-Assert ($spec.Archive -eq 'anicraft-0.3.0-nightly.20261120.17.1.gabcdef012345-windows-x86_64-nightly.zip') 'wrong nightly artifact name'
-Assert ($spec.Executables.Count -eq 1 -and $spec.Executables[0] -eq 'anicraft.exe') 'nightly must not ship the unqualified CLI'
-Assert ($spec.AppId -eq 'ai.storyteller.anicraft.nightly-v1') 'nightly identity is not distinct'
+Assert ($spec.Archive -eq 'add-ani-0.3.0-nightly.20261120.17.1.gabcdef012345-windows-x86_64-nightly.zip') 'wrong nightly artifact name'
+Assert ($spec.Executables.Count -eq 1 -and $spec.Executables[0] -eq 'add-ani.exe') 'nightly must not ship the unqualified CLI'
+Assert ($spec.AppId -eq 'com.addindividualsolutions.add-ani.nightly-v1') 'nightly identity is not distinct'
 foreach ($arch in @('x86', 'arm64')) {
   $refused = $false
   try { Get-NightlyArchiveSpec '0.3.0' $arch | Out-Null } catch { $refused = $true }
@@ -15,8 +15,8 @@ foreach ($bad in @('', '0.3.0', '../other', '0.23.1/elsewhere')) {
   try { Get-NightlyArchiveSpec $bad 'x64' | Out-Null } catch { $refused = $true }
   Assert $refused 'unsafe artifact version was accepted'
 }
-Assert-NightlyFlavor 'AniCraft Nightly' 'AniCraft 0.3.0-nightly.20261120.17.1.gabcdef012345 (nightly-v1)' '0.3.0-nightly.20261120.17.1.gabcdef012345'
-foreach ($pair in @(@('AniCraft', 'AniCraft 0.23.1 (nightly-v1)'), @('AniCraft Nightly', 'AniCraft 0.23.1'), @('AniCraft Nightly', 'AniCraft Nightly 0.23.1 (nightly-v1)'))) {
+Assert-NightlyFlavor 'ADD Ani Nightly' 'ADD Ani 0.3.0-nightly.20261120.17.1.gabcdef012345 (nightly-v1)' '0.3.0-nightly.20261120.17.1.gabcdef012345'
+foreach ($pair in @(@('ADD Ani', 'ADD Ani 0.23.1 (nightly-v1)'), @('ADD Ani Nightly', 'ADD Ani 0.23.1'), @('ADD Ani Nightly', 'ADD Ani Nightly 0.23.1 (nightly-v1)'))) {
   $refused = $false
   try { Assert-NightlyFlavor $pair[0] $pair[1] '0.3.0-nightly.20261120.17.1.gabcdef012345' } catch { $refused = $true }
   Assert $refused 'stable or mismatched build flavor was accepted'
@@ -63,7 +63,7 @@ try {
   try {
     $names = @($archive.Entries | ForEach-Object { $_.FullName })
     foreach ($name in @($rootNames) + @('OFL-ExampleFamily.txt')) { Assert ($name -in $names) "missing archived notice $name" }
-    foreach ($forbidden in @('portable.txt', 'anicraft-cli.exe')) { Assert ($forbidden -notin $names) "unexpected payload $forbidden" }
+    foreach ($forbidden in @('portable.txt', 'add-ani-cli.exe')) { Assert ($forbidden -notin $names) "unexpected payload $forbidden" }
     $entry = $archive.GetEntry('OFL-ExampleFamily.txt')
     $reader = [IO.StreamReader]::new($entry.Open())
     try { Assert ($reader.ReadToEnd().Contains('font-notice-example')) 'wrong font license bytes in ZIP' } finally { $reader.Dispose() }

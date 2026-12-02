@@ -11,8 +11,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::swatch::{MAX_PALETTE_BYTES, clean_name, default_set, parse_gpl};
-use anicraft_doc::{GradientStop, MAX_SWATCHES, Rgba, Spread, Swatch, SwatchPaint};
+use add_ani_doc::swatch::{MAX_PALETTE_BYTES, clean_name, default_set, parse_gpl};
+use add_ani_doc::{GradientStop, MAX_SWATCHES, Rgba, Spread, Swatch, SwatchPaint};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;

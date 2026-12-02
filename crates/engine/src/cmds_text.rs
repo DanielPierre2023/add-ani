@@ -18,10 +18,10 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::rich_text::{self as rt, StyleSummary};
-use anicraft_doc::{BaselineShift, CharStyle, ColorEffect, Element, ElementId, ElementKind, FIELD_GUTTER, LineType, MAX_FIELD_CHARS, MAX_FIELD_NAME, MAX_PATH_OFFSET, MAX_TEXT_RUNS, MAX_URL, ParagraphStyle, Rgba, TextAlign, TextBlock, TextField, TextKind, TextPath, TextRun};
-use anicraft_geom::{Affine, Path, Vec2};
-use anicraft_text::{Align, Fonts};
+use add_ani_doc::rich_text::{self as rt, StyleSummary};
+use add_ani_doc::{BaselineShift, CharStyle, ColorEffect, Element, ElementId, ElementKind, FIELD_GUTTER, LineType, MAX_FIELD_CHARS, MAX_FIELD_NAME, MAX_PATH_OFFSET, MAX_TEXT_RUNS, MAX_URL, ParagraphStyle, Rgba, TextAlign, TextBlock, TextField, TextKind, TextPath, TextRun};
+use add_ani_geom::{Affine, Path, Vec2};
+use add_ani_text::{Align, Fonts};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -234,7 +234,7 @@ fn runs_param(p: &Value, base: &CharStyle) -> Result<Option<Vec<TextRun>>> {
 fn paragraphs_param(p: &Value, base: &ParagraphStyle) -> Result<Option<Vec<ParagraphStyle>>> {
     let Some(v) = p.get("paragraphs").filter(|v| !v.is_null()) else { return Ok(None) };
     let list = v.as_array().ok_or_else(|| EngineError::Param("'paragraphs' must be a list of {align?, indent?, …}".into()))?;
-    if list.len() > anicraft_text::MAX_CHARS + 1 {
+    if list.len() > add_ani_text::MAX_CHARS + 1 {
         return Err(EngineError::Param("'paragraphs' has more entries than a block has lines".into()));
     }
     list.iter()
@@ -267,7 +267,7 @@ fn align_text(a: TextAlign) -> Align {
 
 /// `d`'s runs and paragraphs as the text engine takes them, and the paints (colour, link) the
 /// runs' `paint` numbers stand for.
-fn rich_parts(d: &TextBlock) -> (Vec<anicraft_text::Run>, Vec<anicraft_text::ParaStyle>, Vec<(Rgba, String)>) {
+fn rich_parts(d: &TextBlock) -> (Vec<add_ani_text::Run>, Vec<add_ani_text::ParaStyle>, Vec<(Rgba, String)>) {
     let mut paints: Vec<(Rgba, String)> = Vec::new();
     let runs = d
         .styled_runs()
@@ -282,20 +282,20 @@ fn rich_parts(d: &TextBlock) -> (Vec<anicraft_text::Run>, Vec<anicraft_text::Par
                 }
             } as u32;
             let shift = match r.style.shift {
-                BaselineShift::Normal => anicraft_text::Shift::Normal,
-                BaselineShift::Superscript => anicraft_text::Shift::Superscript,
-                BaselineShift::Subscript => anicraft_text::Shift::Subscript,
+                BaselineShift::Normal => add_ani_text::Shift::Normal,
+                BaselineShift::Superscript => add_ani_text::Shift::Superscript,
+                BaselineShift::Subscript => add_ani_text::Shift::Subscript,
             };
-            anicraft_text::Run {
+            add_ani_text::Run {
                 chars: r.chars as usize,
-                style: anicraft_text::RunStyle { family: r.style.font, size: r.style.size, bold: r.style.bold, italic: r.style.italic, letter_spacing: r.style.letter_spacing, shift, underline: r.style.underline, paint },
+                style: add_ani_text::RunStyle { family: r.style.font, size: r.style.size, bold: r.style.bold, italic: r.style.italic, letter_spacing: r.style.letter_spacing, shift, underline: r.style.underline, paint },
             }
         })
         .collect();
     let paras = d
         .paragraph_styles()
         .into_iter()
-        .map(|p| anicraft_text::ParaStyle { align: align_text(p.align), indent: p.indent, left_margin: p.left_margin, right_margin: p.right_margin, line_spacing: p.line_spacing })
+        .map(|p| add_ani_text::ParaStyle { align: align_text(p.align), indent: p.indent, left_margin: p.left_margin, right_margin: p.right_margin, line_spacing: p.line_spacing })
         .collect();
     (runs, paras, paints)
 }
@@ -351,7 +351,7 @@ pub(crate) fn borrowed_note(fallbacks: &[String], missing: usize) -> Option<Stri
     (!notes.is_empty()).then(|| notes.join("; "))
 }
 
-fn layout_err(e: anicraft_text::TextError) -> EngineError {
+fn layout_err(e: add_ani_text::TextError) -> EngineError {
     EngineError::State(format!("can't lay out text: {e}"))
 }
 
@@ -368,10 +368,10 @@ pub(crate) fn lay_out_block(d: &TextBlock) -> Result<(TextBlock, Option<String>,
         (_, Some(on)) => {
             // Lines along the path (ADR 0107): laid out left-aligned with each paragraph's
             // line spacing; the block's alignment anchors every line along the path.
-            let lines: Vec<anicraft_text::ParaStyle> = paras.iter().map(|q| anicraft_text::ParaStyle { line_spacing: q.line_spacing, ..anicraft_text::ParaStyle::default() }).collect();
-            let l = fonts.layout_rich(&anicraft_text::RichText { text: &d.text, runs: &runs, paragraphs: &lines, width: None }, true).map_err(layout_err)?;
+            let lines: Vec<add_ani_text::ParaStyle> = paras.iter().map(|q| add_ani_text::ParaStyle { line_spacing: q.line_spacing, ..add_ani_text::ParaStyle::default() }).collect();
+            let l = fonts.layout_rich(&add_ani_text::RichText { text: &d.text, runs: &runs, paragraphs: &lines, width: None }, true).map_err(layout_err)?;
             let offset = if on.offset.is_finite() { on.offset.clamp(-MAX_PATH_OFFSET, MAX_PATH_OFFSET) } else { 0.0 };
-            let set = anicraft_text::on_path_boxed(&l.glyphs, &on.path, anicraft_text::PathPlacement { offset, flip: on.flip, align: align_text(d.align) }).ok_or_else(|| EngineError::State("the path has no length to set text along".into()))?;
+            let set = add_ani_text::on_path_boxed(&l.glyphs, &on.path, add_ani_text::PathPlacement { offset, flip: on.flip, align: align_text(d.align) }).ok_or_else(|| EngineError::State("the path has no length to set text along".into()))?;
             d.width = None;
             d.field = None;
             d.box_width = set.width;
@@ -385,14 +385,14 @@ pub(crate) fn lay_out_block(d: &TextBlock) -> Result<(TextBlock, Option<String>,
             d.text = d.text.chars().take(MAX_FIELD_CHARS).collect();
             let (runs, paras, paints) = rich_parts(&d);
             let shown = f.shown(&d.text);
-            let l = field_lay(fonts, &anicraft_text::RichText { text: &shown, runs: &runs, paragraphs: &paras, width: f.wrap_width(d.box_width) }, d.align, &f, d.box_width).map_err(layout_err)?;
+            let l = field_lay(fonts, &add_ani_text::RichText { text: &shown, runs: &runs, paragraphs: &paras, width: f.wrap_width(d.box_width) }, d.align, &f, d.box_width).map_err(layout_err)?;
             d.width = f.wrap_width(d.box_width);
             let used = Used { families: &l.families, fallbacks: &l.fallbacks, missing: l.missing };
             let (b, n) = finish(d, l.pieces, used, &paints);
             Ok((b, n, Vec2::ZERO))
         }
         (None, None) => {
-            let l = fonts.layout_rich(&anicraft_text::RichText { text: &d.text, runs: &runs, paragraphs: &paras, width: d.width }, false).map_err(layout_err)?;
+            let l = fonts.layout_rich(&add_ani_text::RichText { text: &d.text, runs: &runs, paragraphs: &paras, width: d.width }, false).map_err(layout_err)?;
             d.box_width = l.width;
             d.box_height = l.height;
             let used = Used { families: &l.families, fallbacks: &l.fallbacks, missing: l.missing };
@@ -405,7 +405,7 @@ pub(crate) fn lay_out_block(d: &TextBlock) -> Result<(TextBlock, Option<String>,
 /// A field's rich text laid out in its box (ADR 0066): wrapped at the box less its gutters
 /// when multiline, the widest line aligned in the box when it doesn't wrap, and the outline
 /// (and its pieces) moved into the gutter. The carets are from the text's left edge.
-fn field_lay(fonts: &Fonts, rich: &anicraft_text::RichText, align: TextAlign, field: &TextField, box_width: f32) -> std::result::Result<anicraft_text::Layout, anicraft_text::TextError> {
+fn field_lay(fonts: &Fonts, rich: &add_ani_text::RichText, align: TextAlign, field: &TextField, box_width: f32) -> std::result::Result<add_ani_text::Layout, add_ani_text::TextError> {
     let mut l = fonts.layout_rich(rich, false)?;
     let inner = (box_width - 2.0 * FIELD_GUTTER).max(0.0);
     let shift = match (field.wrap_width(box_width), align) {
@@ -435,21 +435,21 @@ fn field_lay(fonts: &Fonts, rich: &anicraft_text::RichText, align: TextAlign, fi
 
 /// A field's text laid out in one style, as the player lays out text a script set or a viewer
 /// typed (ADR 0066).
-pub fn field_layout(fonts: &Fonts, style: &TextStyle, field: &TextField, box_width: f32, shown: &str) -> std::result::Result<anicraft_text::Layout, anicraft_text::TextError> {
-    let run = anicraft_text::Run { chars: usize::MAX, style: anicraft_text::RunStyle { family: style.font.clone(), size: style.size, bold: style.bold, italic: style.italic, letter_spacing: style.letter_spacing, ..anicraft_text::RunStyle::default() } };
-    let para = anicraft_text::ParaStyle { align: align_text(style.align), line_spacing: style.line_spacing, ..anicraft_text::ParaStyle::default() };
-    field_lay(fonts, &anicraft_text::RichText { text: shown, runs: &[run], paragraphs: &[para], width: field.wrap_width(box_width) }, style.align, field, box_width)
+pub fn field_layout(fonts: &Fonts, style: &TextStyle, field: &TextField, box_width: f32, shown: &str) -> std::result::Result<add_ani_text::Layout, add_ani_text::TextError> {
+    let run = add_ani_text::Run { chars: usize::MAX, style: add_ani_text::RunStyle { family: style.font.clone(), size: style.size, bold: style.bold, italic: style.italic, letter_spacing: style.letter_spacing, ..add_ani_text::RunStyle::default() } };
+    let para = add_ani_text::ParaStyle { align: align_text(style.align), line_spacing: style.line_spacing, ..add_ani_text::ParaStyle::default() };
+    field_lay(fonts, &add_ani_text::RichText { text: shown, runs: &[run], paragraphs: &[para], width: field.wrap_width(box_width) }, style.align, field, box_width)
 }
 
 /// A field's text laid out in the styles a script gave it with `htmlText` (ADR 0107), and the
 /// colour each of the layout's paints stands for. Links don't cut pieces here: a colour is one
 /// piece.
-pub fn field_layout_rich(fonts: &Fonts, block: &TextBlock, field: &TextField, shown: &str, rich: &anicraft_doc::html_text::RichStyles) -> std::result::Result<(anicraft_text::Layout, Vec<Rgba>), anicraft_text::TextError> {
+pub fn field_layout_rich(fonts: &Fonts, block: &TextBlock, field: &TextField, shown: &str, rich: &add_ani_doc::html_text::RichStyles) -> std::result::Result<(add_ani_text::Layout, Vec<Rgba>), add_ani_text::TextError> {
     let mut d = TextBlock { text: shown.to_string(), runs: Vec::new(), paragraphs: Vec::new(), ..block.clone() };
     let runs = rich.runs.iter().map(|r| TextRun { chars: r.chars, style: CharStyle { url: String::new(), ..r.style.clone() } }).collect();
     d.set_styles(runs, rich.paragraphs.clone());
     let (runs, paras, paints) = rich_parts(&d);
-    let l = field_lay(fonts, &anicraft_text::RichText { text: shown, runs: &runs, paragraphs: &paras, width: field.wrap_width(block.box_width) }, d.align, field, block.box_width)?;
+    let l = field_lay(fonts, &add_ani_text::RichText { text: shown, runs: &runs, paragraphs: &paras, width: field.wrap_width(block.box_width) }, d.align, field, block.box_width)?;
     Ok((l, paints.into_iter().map(|(c, _)| c).collect()))
 }
 
@@ -515,7 +515,7 @@ fn attach_path(s: &mut Session, p: &Value) -> Result<Value> {
     let selected = s.selection.on(s.layer);
     let mut candidates: Vec<Path> = Vec::new();
     for l in &s.timeline().layers {
-        let Some((_, els)) = anicraft_doc::evaluate_layer_elements(l, s.frame) else { continue };
+        let Some((_, els)) = add_ani_doc::evaluate_layer_elements(l, s.frame) else { continue };
         for e in els.iter() {
             let ElementKind::Shape(sh) = &e.kind else { continue };
             let pick = match wanted {
@@ -533,8 +533,8 @@ fn attach_path(s: &mut Session, p: &Value) -> Result<Value> {
         _ => return Err(EngineError::State("select the text and one shape (or pick the shape)".into())),
     };
     // Its first contour, in the timeline's space (the text takes the path's place).
-    let first: Path = Path { cmds: path.cmds.iter().enumerate().take_while(|(i, c)| *i == 0 || !matches!(c, anicraft_geom::PathCmd::MoveTo(_))).map(|(_, c)| *c).collect() };
-    let length = anicraft_geom::walk::CurveWalk::new(&first).map(|w| w.length()).ok_or_else(|| EngineError::State("the shape's outline has no length to set text along".into()))?;
+    let first: Path = Path { cmds: path.cmds.iter().enumerate().take_while(|(i, c)| *i == 0 || !matches!(c, add_ani_geom::PathCmd::MoveTo(_))).map(|(_, c)| *c).collect() };
+    let length = add_ani_geom::walk::CurveWalk::new(&first).map(|w| w.length()).ok_or_else(|| EngineError::State("the shape's outline has no length to set text along".into()))?;
     let mut out = Value::Null;
     for e in s.selected_elements_mut()? {
         if e.id != *text_id {
@@ -615,8 +615,8 @@ fn set_field(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let variable = opt_str(p, "variable")?.map(|v| v.trim().chars().take(MAX_FIELD_NAME).collect::<String>());
     let embed = match opt_str(p, "embed")? {
-        Some(e) if e.chars().count() > anicraft_doc::MAX_EMBED_CHARS * 4 => return Err(EngineError::Param(format!("'embed' is at most {} characters", anicraft_doc::MAX_EMBED_CHARS * 4))),
-        Some(e) => Some(anicraft_doc::embed_chars(e)),
+        Some(e) if e.chars().count() > add_ani_doc::MAX_EMBED_CHARS * 4 => return Err(EngineError::Param(format!("'embed' is at most {} characters", add_ani_doc::MAX_EMBED_CHARS * 4))),
+        Some(e) => Some(add_ani_doc::embed_chars(e)),
         None => None,
     };
     let (selectable, border, background) = (opt_bool(p, "selectable")?, opt_bool(p, "border")?, opt_bool(p, "background")?);
@@ -712,8 +712,8 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
     if text.trim().is_empty() && kind == TextKind::Static {
         return Err(EngineError::Param("'text' is empty".into()));
     }
-    if text.chars().count() > anicraft_text::MAX_CHARS {
-        return Err(EngineError::Param(format!("text is limited to {} characters per block", anicraft_text::MAX_CHARS)));
+    if text.chars().count() > add_ani_text::MAX_CHARS {
+        return Err(EngineError::Param(format!("text is limited to {} characters per block", add_ani_text::MAX_CHARS)));
     }
     let (cs, ps) = new_style(p, &s.text_style)?;
     let width = width_param(p, None)?;
@@ -758,8 +758,8 @@ fn put(e: &mut Element, d: &TextBlock) -> Result<(TextBlock, Option<String>)> {
 
 fn edit(s: &mut Session, p: &Value) -> Result<Value> {
     let new_text = opt_str(p, "text")?.map(str::to_string);
-    if new_text.as_ref().is_some_and(|t| t.chars().count() > anicraft_text::MAX_CHARS) {
-        return Err(EngineError::Param(format!("text is limited to {} characters per block", anicraft_text::MAX_CHARS)));
+    if new_text.as_ref().is_some_and(|t| t.chars().count() > add_ani_text::MAX_CHARS) {
+        return Err(EngineError::Param(format!("text is limited to {} characters per block", add_ani_text::MAX_CHARS)));
     }
     let (cp, pp) = (CharPatch::parse(p)?, ParaPatch::parse(p)?);
     let mut notes = Vec::new();
@@ -939,11 +939,11 @@ fn fonts(_: &mut Session, _: &Value) -> Result<Value> {
 }
 
 /// A text block as plain shapes with the same outlines, one per colour (Break Apart).
-pub(crate) fn to_shapes(t: &TextBlock) -> Vec<anicraft_doc::Shape> {
+pub(crate) fn to_shapes(t: &TextBlock) -> Vec<add_ani_doc::Shape> {
     t.fill_paths()
         .into_iter()
         .filter(|(_, _, p)| !p.cmds.is_empty() || t.fills.is_empty())
-        .map(|(color, _, path)| anicraft_doc::Shape { path, fill: Some(anicraft_doc::Paint::Solid(color)), stroke: None, fill_rule: anicraft_geom::FillRule::NonZero, merge: false, warp: None })
+        .map(|(color, _, path)| add_ani_doc::Shape { path, fill: Some(add_ani_doc::Paint::Solid(color)), stroke: None, fill_rule: add_ani_geom::FillRule::NonZero, merge: false, warp: None })
         .collect()
 }
 

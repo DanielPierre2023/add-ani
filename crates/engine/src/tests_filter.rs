@@ -1,7 +1,7 @@
 //! Filter lists (ADR 0091): order, on/off, copy and paste, presets, and tweened values.
 
 use super::*;
-use anicraft_doc::{ElementKind, Filter, FilterEntry};
+use add_ani_doc::{ElementKind, Filter, FilterEntry};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -32,7 +32,7 @@ fn kinds(s: &Session) -> Vec<(&'static str, bool)> {
 }
 
 fn px(s: &Session, x: u32, y: u32) -> [f32; 4] {
-    anicraft_render::render_frame(&s.doc, s.frame, 1.0).unwrap().pixel(x, y).unwrap()
+    add_ani_render::render_frame(&s.doc, s.frame, 1.0).unwrap().pixel(x, y).unwrap()
 }
 
 #[test]
@@ -77,17 +77,17 @@ fn a_filter_switched_off_is_as_if_absent_and_keeps_its_settings() {
     run(&mut only, "element.set_filters", json!({"filters": [blur.clone()]}));
     let mut off = clip();
     run(&mut off, "element.set_filters", json!({"filters": [blur, glow]}));
-    let both = anicraft_render::render_frame(&off.doc, 0, 1.0).unwrap();
+    let both = add_ani_render::render_frame(&off.doc, 0, 1.0).unwrap();
     run(&mut off, "filter.enable", json!({"index": 1, "enabled": false}));
     assert_eq!(kinds(&off), [("Blur", true), ("Glow", false)]);
     // The oracle, the SVG and the HTML page all see the list without it.
-    let a = anicraft_render::render_frame(&only.doc, 0, 1.0).unwrap();
-    let b = anicraft_render::render_frame(&off.doc, 0, 1.0).unwrap();
+    let a = add_ani_render::render_frame(&only.doc, 0, 1.0).unwrap();
+    let b = add_ani_render::render_frame(&off.doc, 0, 1.0).unwrap();
     assert_eq!(a.data, b.data, "off draws exactly as absent");
     assert_ne!(both.data, b.data, "the glow did draw when on");
-    let svg = |s: &Session| anicraft_render::svg::to_svg(&anicraft_doc::evaluate(&s.doc, 0), &s.doc.stage);
+    let svg = |s: &Session| add_ani_render::svg::to_svg(&add_ani_doc::evaluate(&s.doc, 0), &s.doc.stage);
     assert_eq!(svg(&only), svg(&off));
-    let html = |s: &Session| anicraft_render::html::movie(&s.doc, &Default::default()).json;
+    let html = |s: &Session| add_ani_render::html::movie(&s.doc, &Default::default()).json;
     assert_eq!(html(&only), html(&off));
     // Its settings stay, and the file keeps the switch.
     let Some(FilterEntry { filter: Filter::Glow { strength, blur_x, .. }, enabled: false }) = list(&off).get(1).cloned() else { panic!("{:?}", list(&off)) };
@@ -98,10 +98,10 @@ fn a_filter_switched_off_is_as_if_absent_and_keeps_its_settings() {
     assert_eq!(back, off.doc, "round trip");
     // Back on: as before.
     run(&mut off, "filter.enable", json!({"enabled": true}));
-    assert_eq!(anicraft_render::render_frame(&off.doc, 0, 1.0).unwrap().data, both.data);
+    assert_eq!(add_ani_render::render_frame(&off.doc, 0, 1.0).unwrap().data, both.data);
     // All off, then removing one and all.
     run(&mut off, "filter.enable", json!({"enabled": false}));
-    assert_eq!(anicraft_render::render_frame(&off.doc, 0, 1.0).unwrap().data, anicraft_render::render_frame(&clip().doc, 0, 1.0).unwrap().data, "all off is no filters");
+    assert_eq!(add_ani_render::render_frame(&off.doc, 0, 1.0).unwrap().data, add_ani_render::render_frame(&clip().doc, 0, 1.0).unwrap().data, "all off is no filters");
     run(&mut off, "filter.remove", json!({"index": 0}));
     assert_eq!(kinds(&off), [("Glow", false)]);
     assert!(off.execute("filter.enable", &json!({"index": 3, "enabled": true})).is_err());
@@ -139,7 +139,7 @@ fn copy_and_paste_filters_between_instances() {
     let second = s.selection.on(s.layer);
     assert_ne!(first, second);
     run(&mut s, "filter.paste", json!({}));
-    let of = |s: &Session, id: anicraft_doc::ElementId| match &s.doc.timeline(s.scene).layers[0].keyframes[0].elements.iter().find(|e| e.id == id).unwrap().kind {
+    let of = |s: &Session, id: add_ani_doc::ElementId| match &s.doc.timeline(s.scene).layers[0].keyframes[0].elements.iter().find(|e| e.id == id).unwrap().kind {
         ElementKind::Symbol { filters, .. } => filters.iter().map(|e| (e.filter.label(), e.enabled)).collect::<Vec<_>>(),
         _ => Vec::new(),
     };
@@ -157,7 +157,7 @@ fn copy_and_paste_filters_between_instances() {
     assert!(s.execute("filter.paste", &json!({})).is_err());
     assert!(s.execute("filter.copy", &json!({"index": 40})).is_err());
     // Copied filters carry across to another document, as copied artwork does.
-    s.replace_document(anicraft_doc::Document::default(), None);
+    s.replace_document(add_ani_doc::Document::default(), None);
     assert_eq!(s.filter_clipboard.as_ref().map(Vec::len), Some(1));
 }
 
@@ -207,7 +207,7 @@ fn filter_presets_save_apply_rename_delete_and_round_trip() {
     assert!(s.execute("filter.preset_export", &json!({"path": dir.join("none.json").display().to_string()})).is_err(), "nothing to export");
     // Presets survive New and Open, like brushes.
     run(&mut s, "filter.preset_save", json!({"name": "Keep"}));
-    s.replace_document(anicraft_doc::Document::default(), None);
+    s.replace_document(add_ani_doc::Document::default(), None);
     assert!(s.filter_presets.find("keep").is_some());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -223,7 +223,7 @@ fn classic_tweens_carry_blur_and_glow_to_their_midpoint() {
     run(&mut s, "element.set_filters", json!({"filters": [{"type": "blur", "blur_x": 20, "blur_y": 20}, {"type": "glow", "strength": 2, "color": "#0000ff"}]}));
     run(&mut s, "timeline.goto", json!({"frame": 0}));
     run(&mut s, "timeline.create_tween", json!({"easing": "Linear"}));
-    let dl = anicraft_doc::evaluate(&s.doc, 5);
+    let dl = add_ani_doc::evaluate(&s.doc, 5);
     let g = dl.groups.iter().find(|g| !g.filters.is_empty()).expect("a filtered group");
     assert_eq!(g.filters.len(), 2);
     assert!(matches!(g.filters[0], Filter::Blur { blur_x, blur_y, .. } if (blur_x - 10.0).abs() < 1e-4 && (blur_y - 10.0).abs() < 1e-4), "{:?}", g.filters[0]);
@@ -231,22 +231,22 @@ fn classic_tweens_carry_blur_and_glow_to_their_midpoint() {
     // The midpoint renders as a still instance with the midpoint's values.
     let mut still = clip();
     run(&mut still, "element.set_filters", json!({"filters": [{"type": "blur", "blur_x": 10, "blur_y": 10}, {"type": "glow", "strength": 1, "color": "#0000ff"}]}));
-    assert_eq!(anicraft_render::render_frame(&s.doc, 5, 1.0).unwrap().data, anicraft_render::render_frame(&still.doc, 0, 1.0).unwrap().data);
+    assert_eq!(add_ani_render::render_frame(&s.doc, 5, 1.0).unwrap().data, add_ani_render::render_frame(&still.doc, 0, 1.0).unwrap().data);
     // A filter switched off on the first keyframe stays off through the tween, values travelling.
     s.set_frame(0);
     run(&mut s, "edit.select_all", json!({}));
     run(&mut s, "filter.enable", json!({"index": 1, "enabled": false}));
-    let dl = anicraft_doc::evaluate(&s.doc, 5);
+    let dl = add_ani_doc::evaluate(&s.doc, 5);
     let g = dl.groups.iter().find(|g| !g.filters.is_empty()).expect("a filtered group");
     assert_eq!(g.filters.len(), 1, "only the blur draws");
     // Reordered on one keyframe, the lists no longer pair one to one (ADR 0099): the blur both
     // keyframes have still travels, the first keyframe's glow (off) fades out where it stood
     // and the second keyframe's fades in after the blur. The first keyframe shows its own.
     run(&mut s, "filter.move", json!({"from": 1, "to": 0}));
-    let dl = anicraft_doc::evaluate(&s.doc, 5);
+    let dl = add_ani_doc::evaluate(&s.doc, 5);
     let g = dl.groups.iter().find(|g| !g.filters.is_empty()).expect("a filtered group");
     assert!(matches!(g.filters[..], [Filter::Blur { blur_x, .. }, Filter::Glow { strength, .. }] if blur_x == 10.0 && strength == 1.0), "{:?}", g.filters);
-    let dl = anicraft_doc::evaluate(&s.doc, 0);
+    let dl = add_ani_doc::evaluate(&s.doc, 0);
     let g = dl.groups.iter().find(|g| !g.filters.is_empty()).expect("a filtered group");
     assert!(matches!(g.filters[..], [Filter::Blur { blur_x, .. }] if blur_x == 0.0), "{:?}", g.filters);
 }

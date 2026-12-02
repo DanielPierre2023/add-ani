@@ -15,8 +15,8 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, T, TARGET, Type, form_note, form_row, text};
-use anicraft_engine::doc::publish::{FrameRange, PublishFormat, PublishProfile};
-use anicraft_engine::publish::{self, Control, Outcome, Publisher, Report, Status};
+use add_ani_engine::doc::publish::{FrameRange, PublishFormat, PublishProfile};
+use add_ani_engine::publish::{self, Control, Outcome, Publisher, Report, Status};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -172,13 +172,13 @@ fn begin(app: &mut App, params: &Value, threaded: bool) {
 }
 
 /// The worker thread, on the desktop; `None` where there are no threads (or none started).
-fn spawn(doc: anicraft_engine::doc::Document, path: Option<std::path::PathBuf>, steps: Vec<publish::Step>, control: Arc<Control>) -> Option<Runner> {
+fn spawn(doc: add_ani_engine::doc::Document, path: Option<std::path::PathBuf>, steps: Vec<publish::Step>, control: Arc<Control>) -> Option<Runner> {
     if crate::platform::WEB {
         return None;
     }
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::Builder::new()
-        .name("anicraft-publish".into())
+        .name("add-ani-publish".into())
         .spawn(move || {
             let mut job = Publisher::new(doc, path, steps, control);
             while let Some(f) = job.current() {
@@ -240,7 +240,7 @@ fn finish(app: &mut App, job: Job) {
     if crate::platform::WEB {
         // In a browser the files are in memory: they go to the downloads, in one ZIP when there
         // are several (ADR 0060).
-        let written = anicraft_engine::vfs::take_written();
+        let written = add_ani_engine::vfs::take_written();
         if written.len() > 1 {
             match publish::zip(&written) {
                 Ok(z) => crate::platform::deliver(vec![(std::path::PathBuf::from(format!("{}.zip", job.name)), z)]),
@@ -346,7 +346,7 @@ fn output_row(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
     let name = base.as_ref().map_or_else(|_| tr!("Untitled").to_string(), |(_, n)| n.clone());
     let checked = publish::resolve(f, &value, &name);
     let resp = form_row(ui, FORM_LABEL_DIALOG, tr!("Output"), |ui| {
-        let edit = egui::TextEdit::singleline(&mut value).font(crate::theme::font(Type::Path)).desired_width(300.0).char_limit(anicraft_engine::doc::publish::MAX_OUTPUT_CHARS).hint_text(f.default_output());
+        let edit = egui::TextEdit::singleline(&mut value).font(crate::theme::font(Type::Path)).desired_width(300.0).char_limit(add_ani_engine::doc::publish::MAX_OUTPUT_CHARS).hint_text(f.default_output());
         let r = ui.add(edit).named(&tr!("{format} output name", format = label(f)));
         if ui.button(tr!("Default")).on_hover_text(tr!("Use the format's usual name: {name}", name = f.default_output())).clicked() {
             value = f.default_output().to_string();
@@ -416,7 +416,7 @@ fn plays_row(app: &mut App, ui: &mut egui::Ui, f: PublishFormat, plays: u32) {
         if !forever {
             let mut n = plays.max(1);
             ui.label(text(Type::Label, tr!("Plays")));
-            if ui.add(egui::DragValue::new(&mut n).range(1..=anicraft_engine::doc::publish::MAX_PLAYS).speed(0.1)).named(tr!("Plays")).changed() {
+            if ui.add(egui::DragValue::new(&mut n).range(1..=add_ani_engine::doc::publish::MAX_PLAYS).speed(0.1)).named(tr!("Plays")).changed() {
                 set(app, f, "loop", json!(n), true);
             }
         }
@@ -475,7 +475,7 @@ fn options(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
         PublishFormat::Html => {
             let mut title = p.html.title.clone();
             form_row(ui, FORM_LABEL_DIALOG, tr!("Page title"), |ui| {
-                let r = ui.add(egui::TextEdit::singleline(&mut title).desired_width(300.0).char_limit(anicraft_engine::doc::publish::MAX_TITLE_CHARS).hint_text(tr!("The file's name"))).named(tr!("Page title"));
+                let r = ui.add(egui::TextEdit::singleline(&mut title).desired_width(300.0).char_limit(add_ani_engine::doc::publish::MAX_TITLE_CHARS).hint_text(tr!("The file's name"))).named(tr!("Page title"));
                 if r.changed() {
                     set(app, f, "title", json!(title), true);
                 }
@@ -499,7 +499,7 @@ fn options(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
             range_row(app, ui, f, p.video.range);
             scale_row(app, ui, f, p.video.scale);
             check(app, ui, f, "audio", p.video.audio, tr!("Include sound"), tr!("The movie's sounds: Opus in WebM, AAC in MP4"));
-            form_note(ui, FORM_LABEL_DIALOG, text(Type::Caption, tr!("End the name in .webm (VP9) or .mp4 (H.264). AniCraft uses the ffmpeg on this computer.")));
+            form_note(ui, FORM_LABEL_DIALOG, text(Type::Caption, tr!("End the name in .webm (VP9) or .mp4 (H.264). ADD Ani uses the ffmpeg on this computer.")));
         }
         PublishFormat::Lottie => {
             range_row(app, ui, f, p.lottie.range);
@@ -560,7 +560,7 @@ fn options(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
                 .response
                 .set_name(tr!("Bit depth"));
             });
-            if !anicraft_engine::doc::sound::has_sounds(&app.s.doc) {
+            if !add_ani_engine::doc::sound::has_sounds(&app.s.doc) {
                 form_note(ui, FORM_LABEL_DIALOG, text(Type::Caption, tr!("The movie has no sounds yet, so Publish skips the audio.")));
             }
         }
@@ -815,13 +815,13 @@ fn report_rows(ui: &mut egui::Ui, r: &Report) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::sample;
 
     fn app(name: &str) -> (App, egui::Context, std::path::PathBuf) {
         let ctx = egui::Context::default();
         let mut app = App::with_context(&ctx, Session::new(sample::demo()), Some(std::path::PathBuf::from("unused.png")));
-        let dir = std::env::temp_dir().join(format!("anicraft-publish-ui-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-publish-ui-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         app.run("file.save", json!({"path": dir.join("walk.anicraft").display().to_string()}));

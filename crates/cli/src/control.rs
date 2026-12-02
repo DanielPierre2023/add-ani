@@ -1,9 +1,9 @@
 //! The live control channel (ADR 0104, `docs/control-protocol.md`): the desktop app's control
-//! port, and the client `anicraft-cli mcp --bridge <port>` uses to reach it.
+//! port, and the client `add-ani-cli mcp --bridge <port>` uses to reach it.
 //!
 //! The app listens on `127.0.0.1` only. Each connection carries one JSON object per line each
 //! way, answered in order. Every request carries the run's token, which the app writes to
-//! `control.json` in the AniCraft settings folder, so a client running as the same user finds it
+//! `control.json` in the ADD Ani settings folder, so a client running as the same user finds it
 //! with no setup. The tools are the MCP server's ([`crate::mcp::tools`], [`crate::mcp::call_tool`]),
 //! so live and headless never drift.
 //!
@@ -11,7 +11,7 @@
 //! [`Server::try_recv`] (the app's frame loop), with a channel for the answer.
 
 use crate::mcp;
-use anicraft_engine::access::Roots;
+use add_ani_engine::access::Roots;
 use serde_json::{Value, json};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener, TcpStream};
@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 /// The wire protocol's version, reported by `hello`. 2: `tools.call` carries the caller's
 /// automation roots, and a call without them may touch no file (ADR 0124).
 pub const PROTOCOL: u32 = 2;
-/// The port AniCraft's documentation and shortcuts use (VectorCraft 7979, CadCraft 7980,
+/// The port ADD Ani's documentation and shortcuts use (VectorCraft 7979, CadCraft 7980,
 /// FilmCraft 9876, EffectCraft 9877).
 pub const DEFAULT_PORT: u16 = 9878;
 /// Longest request or reply line, in bytes.
@@ -41,36 +41,36 @@ const GRACE: Duration = Duration::from_secs(10);
 /// [`MAX_CONNECTIONS`] places.
 pub const FIRST_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// Overrides the generated token on both sides (CI, power users).
-pub const TOKEN_ENV: &str = "ANICRAFT_CONTROL_TOKEN";
+pub const TOKEN_ENV: &str = "ADD_ANI_CONTROL_TOKEN";
 /// Where the bridge reads `control.json` from, when it isn't in the settings folder.
-pub const FILE_ENV: &str = "ANICRAFT_CONTROL_FILE";
+pub const FILE_ENV: &str = "ADD_ANI_CONTROL_FILE";
 /// The port when `--control` isn't given.
-pub const PORT_ENV: &str = "ANICRAFT_CONTROL_PORT";
+pub const PORT_ENV: &str = "ADD_ANI_CONTROL_PORT";
 /// The file the app writes in the settings folder while its control port is open.
 pub const CONTROL_FILE: &str = "control.json";
 
-/// AniCraft's settings folder: %APPDATA%\AniCraft, ~/Library/Application Support/AniCraft, or
-/// $XDG_CONFIG_HOME/anicraft (default ~/.config/anicraft). The shell's `platform::config_dir`
+/// ADD Ani's settings folder: %APPDATA%\ADD Ani, ~/Library/Application Support/ADD Ani, or
+/// $XDG_CONFIG_HOME/add-ani (default ~/.config/add-ani). The shell's `platform::config_dir`
 /// owns this rule; a shell test keeps the two the same (this crate can't use the shell).
 pub fn settings_dir() -> Option<PathBuf> {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     if cfg!(windows) {
-        env("APPDATA").map(|p| p.join("AniCraft"))
+        env("APPDATA").map(|p| p.join("ADD Ani"))
     } else if cfg!(target_os = "macos") {
-        env("HOME").map(|p| p.join("Library").join("Application Support").join("AniCraft"))
+        env("HOME").map(|p| p.join("Library").join("Application Support").join("ADD Ani"))
     } else {
-        env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|h| h.join(".config"))).map(|p| p.join("anicraft"))
+        env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|h| h.join(".config"))).map(|p| p.join("add-ani"))
     }
 }
 
-/// Where the bridge looks for `control.json`: `ANICRAFT_CONTROL_FILE` when set (a portable
+/// Where the bridge looks for `control.json`: `ADD_ANI_CONTROL_FILE` when set (a portable
 /// install keeps the file in its own data folder, which this crate can't find), else the
 /// settings folder.
 pub fn control_file() -> Option<PathBuf> {
     std::env::var_os(FILE_ENV).filter(|v| !v.is_empty()).map(PathBuf::from).or_else(|| settings_dir().map(|d| d.join(CONTROL_FILE)))
 }
 
-/// `ANICRAFT_CONTROL_TOKEN`, when set and not blank.
+/// `ADD_ANI_CONTROL_TOKEN`, when set and not blank.
 pub fn token_from_env() -> Option<String> {
     std::env::var(TOKEN_ENV).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
 }
@@ -184,7 +184,7 @@ fn fail(id: &Value, error: impl Into<String>) -> Value {
 }
 
 /// The message when a tool call never got its turn.
-pub const BUSY: &str = "AniCraft was busy for 60 s (an edit in progress in the window, such as a drag, typing or a plug-in dialog), so this call was not run. Try again.";
+pub const BUSY: &str = "ADD Ani was busy for 60 s (an edit in progress in the window, such as a drag, typing or a plug-in dialog), so this call was not run. Try again.";
 
 /// A tool call waiting for the app's frame loop.
 pub struct Request {
@@ -256,7 +256,7 @@ pub fn listen_with(port: u16, token: String, wake: Wake, first_request: Duration
     let token: Arc<str> = token.into();
     let stop = Arc::new(AtomicBool::new(false));
     let stopped = stop.clone();
-    std::thread::Builder::new().name("anicraft-control".into()).spawn(move || accept_loop(&listener, &token, &tx, &wake, &stopped, first_request))?;
+    std::thread::Builder::new().name("add-ani-control".into()).spawn(move || accept_loop(&listener, &token, &tx, &wake, &stopped, first_request))?;
     Ok(Server { port, rx, stop })
 }
 
@@ -275,7 +275,7 @@ fn accept_loop(listener: &TcpListener, token: &Arc<str>, tx: &Sender<Request>, w
             continue;
         }
         let (token, tx, wake, active2) = (token.clone(), tx.clone(), wake.clone(), active.clone());
-        let spawned = std::thread::Builder::new().name("anicraft-control-conn".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("add-ani-control-conn".into()).spawn(move || {
             serve_connection(stream, &token, &tx, &wake, first_request);
             active2.fetch_sub(1, Ordering::SeqCst);
         });
@@ -381,11 +381,11 @@ fn answer(line: &str, token: &str, tx: &Sender<Request>, wake: &Wake) -> (Value,
     };
     if !token_matches(req.token.as_deref(), token) {
         let why = if req.token.is_none() { "missing token" } else { "wrong token" };
-        return (fail(&req.id, format!("{why}: send the \"token\" from {CONTROL_FILE} in AniCraft's settings folder (or {TOKEN_ENV})")), false);
+        return (fail(&req.id, format!("{why}: send the \"token\" from {CONTROL_FILE} in ADD Ani's settings folder (or {TOKEN_ENV})")), false);
     }
     let id = &req.id;
     match req.method.as_str() {
-        "hello" => (ok(id, json!({"app": "AniCraft", "version": env!("CARGO_PKG_VERSION"), "protocol": PROTOCOL})), true),
+        "hello" => (ok(id, json!({"app": "ADD Ani", "version": env!("CARGO_PKG_VERSION"), "protocol": PROTOCOL})), true),
         "tools.list" => (ok(id, mcp::tools()), true),
         "tools.call" => {
             let Some(name) = req.params.get("name").and_then(Value::as_str) else { return (fail(id, "tools.call needs a tool \"name\" in params"), true) };
@@ -397,21 +397,21 @@ fn answer(line: &str, token: &str, tx: &Sender<Request>, wake: &Wake) -> (Value,
             let (reply, rx) = channel();
             let request = Request { name: name.to_string(), arguments, roots, deadline: Instant::now() + REQUEST_TIMEOUT, reply };
             if tx.send(request).is_err() {
-                return (fail(id, "AniCraft is closing"), false);
+                return (fail(id, "ADD Ani is closing"), false);
             }
             wake();
             match rx.recv_timeout(REQUEST_TIMEOUT + GRACE) {
                 Ok(Ok(result)) => (ok(id, result), true),
                 Ok(Err(e)) => (fail(id, e), true),
-                Err(RecvTimeoutError::Timeout) => (fail(id, "AniCraft didn't answer in time; the call may still have run. Check with anicraft_document before trying again."), true),
-                Err(RecvTimeoutError::Disconnected) => (fail(id, "AniCraft closed before answering"), false),
+                Err(RecvTimeoutError::Timeout) => (fail(id, "ADD Ani didn't answer in time; the call may still have run. Check with add_ani_document before trying again."), true),
+                Err(RecvTimeoutError::Disconnected) => (fail(id, "ADD Ani closed before answering"), false),
             }
         }
         other => (fail(id, format!("unknown method '{other}' (hello, tools.list, tools.call)")), true),
     }
 }
 
-// ----- the client: `anicraft-cli mcp --bridge` -------------------------------------------------
+// ----- the client: `add-ani-cli mcp --bridge` -------------------------------------------------
 
 /// Reads `--bridge`'s value: a port, or `127.0.0.1:port` / `localhost:port`. Other hosts are
 /// refused: the control port is for this computer only.
@@ -427,7 +427,7 @@ pub fn parse_bridge_target(s: &str) -> Result<SocketAddr, String> {
     Ok(SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, parse_port(port)?)))
 }
 
-/// The token to send: `ANICRAFT_CONTROL_TOKEN` when set, else the one in `control.json`.
+/// The token to send: `ADD_ANI_CONTROL_TOKEN` when set, else the one in `control.json`.
 pub fn find_token(env: Option<String>, file: Option<&Path>) -> Result<String, String> {
     if let Some(t) = env {
         return Ok(t);
@@ -443,7 +443,7 @@ pub fn find_token(env: Option<String>, file: Option<&Path>) -> Result<String, St
 fn not_running(port: Option<u16>) -> String {
     let port = port.unwrap_or(DEFAULT_PORT);
     format!(
-        "AniCraft isn't open with remote control on. Start it with `anicraft --control {port}` (the \"AniCraft (Claude)\" shortcut), then try again; there is no need to restart the assistant."
+        "ADD Ani isn't open with remote control on. Start it with `add-ani --control {port}` (the \"ADD Ani (Claude)\" shortcut), then try again; there is no need to restart the assistant."
     )
 }
 
@@ -489,7 +489,7 @@ pub struct Bridge {
 }
 
 impl Bridge {
-    /// Doesn't connect: the assistant starts its servers when it starts, often before AniCraft.
+    /// Doesn't connect: the assistant starts its servers when it starts, often before ADD Ani.
     pub fn new(addr: SocketAddr) -> Bridge {
         Bridge { addr, conn: None, next_id: 1, token_file: control_file(), roots: Value::Null }
     }
@@ -531,7 +531,7 @@ impl Bridge {
         let sent = writeln!(conn.writer, "{line}").and_then(|()| conn.writer.flush());
         let reply = sent.map_err(|e| e.to_string()).and_then(|()| match read_line(&mut conn.reader, MAX_LINE) {
             Ok(Some(l)) => Ok(l),
-            Ok(None) => Err("AniCraft closed the connection".to_string()),
+            Ok(None) => Err("ADD Ani closed the connection".to_string()),
             Err(LineError::Io(e)) => Err(e.to_string()),
             Err(_) => Err("unreadable reply".to_string()),
         });
@@ -549,23 +549,23 @@ impl Bridge {
         if v.get("ok").and_then(Value::as_bool) == Some(true) {
             return Ok(v.get("result").cloned().unwrap_or(Value::Null));
         }
-        let error = v.get("error").and_then(Value::as_str).unwrap_or("AniCraft refused the request").to_string();
+        let error = v.get("error").and_then(Value::as_str).unwrap_or("ADD Ani refused the request").to_string();
         if v.get("id").is_some_and(Value::is_null) || error.starts_with("missing token") || error.starts_with("wrong token") {
-            // The app closes the connection after these (an old token: AniCraft was restarted
+            // The app closes the connection after these (an old token: ADD Ani was restarted
             // and control.json has the new one by the next call).
             self.conn = None;
         }
         Err(BridgeError::Refused(error))
     }
 
-    /// One tool call, once the app has said it applies automation roots: an older AniCraft
+    /// One tool call, once the app has said it applies automation roots: an older ADD Ani
     /// would ignore them and run the command anywhere, so it is not sent the call at all.
     fn checked_call(&mut self, token: &str, name: &str, args: &Value) -> Result<Value, BridgeError> {
         if !self.conn.as_ref().is_some_and(|c| c.applies_roots) {
             let hello = self.round_trip(token, "hello", json!({}))?;
             if hello.get("protocol").and_then(Value::as_u64).unwrap_or(0) < 2 {
                 self.conn = None;
-                return Err(BridgeError::NotRunning("The AniCraft window that is open is an older version, which can't keep an assistant inside its automation roots. Update AniCraft (Help > Check for Updates), start it again, then try again.".into()));
+                return Err(BridgeError::NotRunning("The ADD Ani window that is open is an older version, which can't keep an assistant inside its automation roots. Update ADD Ani (Help > Check for Updates), start it again, then try again.".into()));
             }
             if let Some(c) = self.conn.as_mut() {
                 c.applies_roots = true;
@@ -591,14 +591,14 @@ impl Bridge {
 }
 
 /// The bridge's instructions: the same tools, acting on the person's open window.
-pub const BRIDGE_INSTRUCTIONS: &str = "AniCraft is a 2D animation studio, and these tools act on the AniCraft window the person \
+pub const BRIDGE_INSTRUCTIONS: &str = "ADD Ani is a 2D animation studio, and these tools act on the ADD Ani window the person \
 has open: every edit appears there immediately and can be undone with Ctrl+Z (or edit.undo). Every edit is a command: call \
-anicraft_commands to find one (filter by words such as 'tween' or 'export'), then anicraft_run with its id and params, or \
-anicraft_run_script for several in order. Frames in params are 0-based. Commands act on the current scene, layer, frame and \
-selection, which anicraft_document reports (the person may change them between your calls). Use anicraft_render to see a \
+add_ani_commands to find one (filter by words such as 'tween' or 'export'), then add_ani_run with its id and params, or \
+add_ani_run_script for several in order. Frames in params are 0-based. Commands act on the current scene, layer, frame and \
+selection, which add_ani_document reports (the person may change them between your calls). Use add_ani_render to see a \
 frame. Commands that would lose work or replace a file refuse until params include \"confirm\": true; ask the person before \
 confirming. Files can be read only inside the automation read root and written only inside the automation write root the \
-person gave this server; an error names them. If AniCraft isn't open with remote control on, the tools say how to start it.";
+person gave this server; an error names them. If ADD Ani isn't open with remote control on, the tools say how to start it.";
 
 impl mcp::Backend for Bridge {
     fn instructions(&self) -> &'static str {
@@ -610,8 +610,8 @@ impl mcp::Backend for Bridge {
             Err(BridgeError::Refused(e)) => Err(e),
             Err(BridgeError::NotRunning(e)) => Ok(mcp::text_result(&Value::String(e), true)),
             Err(BridgeError::Lost(e)) => {
-                let what = if mcp::tool_changes_document(name) { " It may have been made: check with anicraft_document before trying again." } else { "" };
-                Ok(mcp::text_result(&Value::String(format!("The connection to AniCraft broke ({e}).{what}")), true))
+                let what = if mcp::tool_changes_document(name) { " It may have been made: check with add_ani_document before trying again." } else { "" };
+                Ok(mcp::text_result(&Value::String(format!("The connection to ADD Ani broke ({e}).{what}")), true))
             }
         }
     }

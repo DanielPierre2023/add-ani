@@ -1,8 +1,9 @@
 # Attribution
 
-Every non-code asset AniCraft ships or embeds, and every published work our code follows
-closely, with author, source and licence. AniCraft's own code and original assets are
-MIT OR Apache-2.0 (see [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) and
+Every non-code asset ADD Ani ships or embeds, and every published work our code follows
+closely, with author, source and licence. ADD Ani is ADD Individual Solutions Ltd's modified
+version of AniCraft; the authorship of everything taken from AniCraft is kept below. ADD Ani's
+own code and original assets are MIT OR Apache-2.0 (see [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) and
 [`NOTICE`](NOTICE)).
 
 **Rule:** when you add an asset (font, icon, image, sound, sample file, data table) or base code
@@ -23,8 +24,8 @@ shaders or SDK code).
 | `crates/svg/fixtures/clips-masks-text.svg` | SVG import test drawing (clip paths, a mask, text) | AniCraft contributors | Original work | MIT OR Apache-2.0 |
 | `crates/svg/fixtures/soft-masks-text-paths.svg` | SVG import test drawing (an alpha and a luminance mask, text on a path) | AniCraft contributors | Original work | MIT OR Apache-2.0 |
 | `assets/icons/*.svg` except `anicraft-*` (37 files: tools, transport, layer toggles, folders, guide, image, text, sound, chevrons, plus, trash, copy, ellipsis) | UI icons, stroked by `src/icons.rs` | Lucide Icons and Contributors (some derived from Feather by Cole Bemis) | <https://github.com/lucide-icons/lucide> (`icons/<name>.svg`), copied unchanged from the PhotoCraft sibling project's set (`volume-2.svg` from Lucide 0.512.0; `plus.svg`, `trash.svg`, `copy.svg` and `ellipsis.svg` from Lucide's `main` branch, 2026-11) | ISC (Lucide) and MIT (Feather), [`licenses/icons/LICENSE-lucide.txt`](licenses/icons/LICENSE-lucide.txt) |
-| `assets/app-icon/` (`anicraft.svg`, `anicraft-small.svg` and every render: PNGs, `anicraft.ico`, `hicolor/`) | App icon (engraved rabbit): window, Dock, taskbar, `anicraft.exe`, Help › About | Project owner (ArtCraft team) | Original artwork drawn in ArtCraft for AniCraft, vectorised by `assets/app-icon/trace.py` and rendered by `scripts/icons.sh` | MIT OR Apache-2.0 ([`assets/app-icon/LICENSE.txt`](assets/app-icon/LICENSE.txt)) |
-| `packaging/macos/dmg/` (`background.tiff`, `dmg-layout.DS_Store`) | macOS DMG window background and Finder layout | AniCraft contributors | Original work drawn by `packaging/macos/dmg/generate.py` in the app icon's colours; layout approach as in the PhotoCraft sibling project | MIT OR Apache-2.0 |
+| `assets/app-icon/` (`add-ani.svg`, `add-ani-small.svg` and every render: PNGs, `add-ani.ico`, the `add-ani-nightly.*` variants, `hicolor/`, `README.md`, `LICENSE.txt`) | App icon (the ADD brand mark with the ANI label): window, Dock, taskbar, `add-ani.exe`, Help › About | ADD Individual Solutions Ltd | Original work; letters are outlines of Fraunces ExtraBold glyphs (Copyright 2020 The Fraunces Project Authors, SIL OFL 1.1), no font file bundled. Rendered by `scripts/icons.sh`; see `assets/app-icon/README.md` | MIT OR Apache-2.0; the ADD name and mark are ADD Individual Solutions Ltd's |
+| `packaging/macos/dmg/` (`background.tiff`, `dmg-layout.DS_Store`) | macOS DMG window background and Finder layout | AniCraft contributors | Original work drawn by `packaging/macos/dmg/generate.py` in the ADD mark's colours (regenerated for ADD Ani); layout approach as in the PhotoCraft sibling project | MIT OR Apache-2.0 |
 | `docs/guide/images/` (13 screenshots) | User guide (Help › User Guide) | AniCraft contributors | Original work: AniCraft's own screenshots, taken by `scripts/guide-shots.sh` | MIT OR Apache-2.0 |
 | `docs/images/` (screenshots and `sample-animation.gif`) | README | AniCraft contributors | Original work: AniCraft's own screenshots (`--screenshot`) and sample animation (`anicraft-cli gif`) | MIT OR Apache-2.0 |
 | Library symbol-kind marks, selection handles, timeline marks | UI | AniCraft contributors | Original work, drawn in code (`src/panels.rs`, `src/timeline.rs`, `src/stage.rs`) | MIT OR Apache-2.0 |
@@ -34,15 +35,6 @@ shaders or SDK code).
 | `symphonia` 0.6 and its sub-crates (core, common, metadata, FLAC, MP3, AAC, ADPCM, ALAC, PCM, Vorbis, CAF, MP4, MKV, Ogg, RIFF), through the shared `craft-audio` crate | Sound decoding | Philip Deljanov and the Symphonia contributors | <https://github.com/pdeljanov/Symphonia> (crates.io), used unmodified | MPL-2.0, an approved exception (`docs/legal/compliance.md` §2) |
 | `jpeg-encoder` 0.6, through the shared `craft-image-codecs` crate | JPEG export | Volker Ströbel and contributors; portions derived from the Independent JPEG Group's software | <https://github.com/vstroebel/jpeg-encoder> (crates.io) | (MIT OR Apache-2.0) AND IJG, an approved exception; acknowledgement in `NOTICE` |
 | Colour theme | UI | AniCraft contributors | Original work (`src/theme.rs`) | MIT OR Apache-2.0 |
-| `docs/brand/artcraft-logo-white.png` | ArtCraft brand mark (wordmark, light ink for dark backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-logo-white.svg` | ArtCraft brand mark (wordmark, light ink for dark backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-logo.png` | ArtCraft brand mark (wordmark, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-logo.svg` | ArtCraft brand mark (wordmark, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark-black.png` | ArtCraft mark (symbol, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark-black.svg` | ArtCraft mark (symbol, dark ink for light backgrounds) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark.png` | ArtCraft mark (symbol, color) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/artcraft-mark.svg` | ArtCraft mark (symbol, color) | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms (`docs/brand/LICENSE-brand.txt`), not open source |
-| `docs/brand/LICENSE-brand.txt` | Brand license terms | ArtCraft Team | craftrules `standards/license-files` | — (licence text) |
 
 ### Test fixtures
 
@@ -69,10 +61,14 @@ here.
 
 ### Optional build input: craft-i18n (not files in this repo)
 
-Builds made with `CRAFT_I18N_DIR` (ADR 0040) embed the interface catalogs of the shared
-[storytold/craft-i18n](https://github.com/storytold/craft-i18n) repository
-(`locales/<locale>/common.tsv` and `anicraft.tsv`), MIT OR Apache-2.0, by its translators
-(credited in its own `ATTRIBUTION.md`). No catalog file is committed here.
+Builds made with `CRAFT_I18N_DIR` (ADR 0040) embed the interface catalogs of
+[DanielPierre2023/craft-i18n](https://github.com/DanielPierre2023/craft-i18n) (ADD's fork of
+storytold/craft-i18n; release builds pin a commit of its `add-apps-e56d262` branch, see
+`craft-i18n.rev`): `locales/<locale>/common.tsv` and `add-ani.tsv`, MIT OR Apache-2.0, by their
+translators (credited in that repository's `ATTRIBUTION.md`). The Romanian `add-ani.tsv` was
+written by ADD Individual Solutions Ltd with Claude (Anthropic) as an AI contributor, from the
+plain meaning of ADD Ani's English strings, in the formal address, and is not yet reviewed by a
+native speaker. No catalog file is committed here.
 
 No font *files* are committed. Every committed image, icon and sound (the two tiny test sounds)
 is listed above; everything else is either embedded by a dependency crate or generated by our

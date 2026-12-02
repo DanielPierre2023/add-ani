@@ -2,13 +2,13 @@
 //! ask to embed, read from this computer's fonts where their licence bits allow, so text a
 //! script sets in a dynamic field is drawn in the author's font in any browser.
 //!
-//! The export itself (`anicraft_render::html`) has no fonts: it draws what it is handed. A
+//! The export itself (`add_ani_render::html`) has no fonts: it draws what it is handed. A
 //! face whose `OS/2` `fsType` forbids embedding, or allows it only whole, is left out and
 //! named, and the page draws that field with the browser's fonts as before.
 
-use anicraft_doc::{Document, ElementKind, TextKind, Timeline};
-use anicraft_render::html::EmbeddedFace;
-use anicraft_text::{Embedding, Fonts};
+use add_ani_doc::{Document, ElementKind, TextKind, Timeline};
+use add_ani_render::html::EmbeddedFace;
+use add_ani_text::{Embedding, Fonts};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -29,7 +29,7 @@ pub struct Embedded {
 /// `(family, bold, italic)` → the characters asked for, over every field of the document.
 fn wanted(doc: &Document) -> (BTreeMap<(String, bool, bool), String>, usize) {
     fn walk(tl: &Timeline, depth: usize, out: &mut BTreeMap<(String, bool, bool), String>, inputs: &mut usize) {
-        if depth > anicraft_doc::MAX_SYMBOL_DEPTH {
+        if depth > add_ani_doc::MAX_SYMBOL_DEPTH {
             return;
         }
         for l in &tl.layers {
@@ -76,7 +76,7 @@ pub fn embedded_with(doc: &Document, fonts: &Fonts) -> Embedded {
     let mut rows: Vec<Value> = Vec::new();
     let (mut glyphs, mut refused, mut missing_faces, mut missing_chars) = (0usize, 0usize, 0usize, 0usize);
     for ((family, bold, italic), chars) in wanted.into_iter().take(MAX_EMBEDDED_FACES) {
-        let chars = anicraft_doc::embed_chars(&chars);
+        let chars = add_ani_doc::embed_chars(&chars);
         let table = fonts.glyph_table(&family, bold, italic, &chars).filter(|t| t.family.eq_ignore_ascii_case(family.trim()));
         let row = |state: &str, n: usize| json!({"family": family, "bold": bold, "italic": italic, "embedded": state == "embedded", "state": state, "glyphs": n});
         let Some(table) = table else {

@@ -323,10 +323,10 @@ fn quadratic_qt_gradient_parity_and_cubic_userspace_unchanged() {
     assert_eq!(
         i.shapes[0].shape.path.cmds,
         vec![
-            anicraft_geom::PathCmd::MoveTo(Vec2::new(0.0, 10.0)),
-            anicraft_geom::PathCmd::QuadTo(Vec2::new(5.0, 20.0), Vec2::new(10.0, 10.0)),
-            anicraft_geom::PathCmd::QuadTo(Vec2::new(15.0, 0.0), Vec2::new(20.0, 10.0)),
-            anicraft_geom::PathCmd::Close,
+            add_ani_geom::PathCmd::MoveTo(Vec2::new(0.0, 10.0)),
+            add_ani_geom::PathCmd::QuadTo(Vec2::new(5.0, 20.0), Vec2::new(10.0, 10.0)),
+            add_ani_geom::PathCmd::QuadTo(Vec2::new(15.0, 0.0), Vec2::new(20.0, 10.0)),
+            add_ani_geom::PathCmd::Close,
         ]
     );
 
@@ -340,10 +340,10 @@ fn quadratic_qt_gradient_parity_and_cubic_userspace_unchanged() {
     assert_eq!(
         i.shapes[1].shape.path.cmds,
         vec![
-            anicraft_geom::PathCmd::MoveTo(Vec2::new(0.0, 10.0)),
-            anicraft_geom::PathCmd::CubicTo(Vec2::new(0.0, 20.0), Vec2::new(10.0, 20.0), Vec2::new(10.0, 10.0)),
-            anicraft_geom::PathCmd::CubicTo(Vec2::new(10.0, 0.0), Vec2::new(20.0, 0.0), Vec2::new(20.0, 10.0)),
-            anicraft_geom::PathCmd::Close,
+            add_ani_geom::PathCmd::MoveTo(Vec2::new(0.0, 10.0)),
+            add_ani_geom::PathCmd::CubicTo(Vec2::new(0.0, 20.0), Vec2::new(10.0, 20.0), Vec2::new(10.0, 10.0)),
+            add_ani_geom::PathCmd::CubicTo(Vec2::new(10.0, 0.0), Vec2::new(20.0, 0.0), Vec2::new(20.0, 10.0)),
+            add_ani_geom::PathCmd::Close,
         ]
     );
 

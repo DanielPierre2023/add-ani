@@ -11,7 +11,7 @@ Issue #519: a Brush stroke drawn for 40 to 50 seconds without lifting, then move
 deselected, left the window "Not Responding", again and again, and the saved file did the same
 when it was opened. The reporter's file holds one raw fill of 11 370 curves in 1 107 loops.
 
-Measured on that file and on generated strokes (`anicraft-cli bench --stroke <samples>` and
+Measured on that file and on generated strokes (`add-ani-cli bench --stroke <samples>` and
 `--stroke-file <file>`; a 32-thread desktop, so a laptop is several times slower):
 
 | What | Before | Why |

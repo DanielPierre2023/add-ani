@@ -8,8 +8,8 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{T, TARGET, Type, text, to_color32};
-use anicraft_engine::doc::camera::{FOCAL, MAX_DEPTH, MIN_DEPTH, parallax};
-use anicraft_engine::doc::{Layer, LayerKind};
+use add_ani_engine::doc::camera::{FOCAL, MAX_DEPTH, MIN_DEPTH, parallax};
+use add_ani_engine::doc::{Layer, LayerKind};
 use egui::{Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 

@@ -1,6 +1,6 @@
 [package]
-name = "anicraft-render"
-description = "AniCraft L2: deterministic CPU oracle renderer (analytic coverage rasterizer, paints, compositor, PNG)"
+name = "add-ani-render"
+description = "ADD Ani L2: deterministic CPU oracle renderer (analytic coverage rasterizer, paints, compositor, PNG)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,8 +11,8 @@ repository.workspace = true
 craft-lottie.workspace = true
 craft-svg.workspace = true
 craft-html.workspace = true
-anicraft-geom.workspace = true
-anicraft-doc.workspace = true
+add-ani-geom.workspace = true
+add-ani-doc.workspace = true
 rayon.workspace = true
 craft-image-codecs.workspace = true
 thiserror.workspace = true

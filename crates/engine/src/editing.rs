@@ -13,8 +13,8 @@
 use crate::history::StateId;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Selection, Session};
-use anicraft_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, LoopMode, Symbol, SymbolId, SymbolKind, Timeline};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, LoopMode, Symbol, SymbolId, SymbolKind, Timeline};
+use add_ani_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -305,7 +305,7 @@ impl Session {
         let open = self.timeline().clone();
         // A button's hit area over the state being edited, translucent (ADR 0057).
         if let Some((tint, alpha)) = hit {
-            let frame = anicraft_doc::player::hit_frame(open.frame_count());
+            let frame = add_ani_doc::player::hit_frame(open.frame_count());
             tl.layers.push(placed(&mut doc, hit_timeline(&open), at, frame, ColorEffect::Advanced(hit_tint(tint, alpha))));
         }
         let layer = placed(&mut doc, open.clone(), at, self.frame, ColorEffect::default());
@@ -339,10 +339,10 @@ impl Session {
     /// The tint and opacity the stage draws the open button's hit area in (ADR 0057): while a
     /// button is open and its playhead is on another frame than the one that answers the
     /// pointer (the Hit frame, or Up when it has none), and [`Session::hit_area`] is set.
-    pub fn hit_overlay(&self) -> Option<(anicraft_doc::Rgba, f32)> {
+    pub fn hit_overlay(&self) -> Option<(add_ani_doc::Rgba, f32)> {
         let (tint, alpha) = self.hit_area?;
         let sym = self.editing_symbol().and_then(|id| self.doc.symbol(id))?;
-        let frame = anicraft_doc::player::hit_frame(sym.timeline.frame_count());
+        let frame = add_ani_doc::player::hit_frame(sym.timeline.frame_count());
         (sym.kind == SymbolKind::Button && self.frame != frame && alpha.is_finite() && alpha > 0.0).then_some((tint, alpha.min(1.0)))
     }
 }
@@ -406,7 +406,7 @@ impl Session {
         let at = kf.elements.iter().position(|e| e.id == id).ok_or_else(|| EngineError::State("that drawing object is not on this keyframe".into()))?;
         let Some(el) = kf.elements.get(at).cloned() else { return Err(EngineError::State("that drawing object is not on this keyframe".into())) };
         let ElementKind::Shape(sh) = &el.kind else { return Err(EngineError::State("that is not a drawing object".into())) };
-        let shape = Element { id: inner, name: String::new(), transform: Affine::IDENTITY, color: ColorEffect::None, kind: ElementKind::Shape(anicraft_doc::Shape { merge: true, ..sh.clone() }) };
+        let shape = Element { id: inner, name: String::new(), transform: Affine::IDENTITY, color: ColorEffect::None, kind: ElementKind::Shape(add_ani_doc::Shape { merge: true, ..sh.clone() }) };
         let group = Element { id, name: el.name.clone(), transform: el.transform, color: el.color, kind: ElementKind::group(inner_layer, vec![Arc::new(shape)]) };
         if let Some(slot) = kf.elements.get_mut(at) {
             *slot = Arc::new(group);
@@ -453,7 +453,7 @@ impl Session {
                     _ => None,
                 };
                 if let (ElementKind::Shape(sh), Some(color)) = (&only.kind, color) {
-                    let object = Element { id, name: group.name.clone(), transform: group.transform.mul(&only.transform), color, kind: ElementKind::Shape(anicraft_doc::Shape { merge: false, ..sh.clone() }) };
+                    let object = Element { id, name: group.name.clone(), transform: group.transform.mul(&only.transform), color, kind: ElementKind::Shape(add_ani_doc::Shape { merge: false, ..sh.clone() }) };
                     if let Some(slot) = kf.elements.get_mut(at) {
                         *slot = Arc::new(object);
                     }
@@ -485,7 +485,7 @@ pub(crate) fn would_nest(s: &Session, sym: SymbolId) -> bool {
         seen.push(id);
         let Some(sym) = s.doc.symbol(id) else { continue };
         for k in sym.timeline.layers.iter().flat_map(|l| l.keyframes.iter()) {
-            todo.extend(anicraft_doc::expand_groups(&k.elements).iter().filter_map(|e| match e.kind {
+            todo.extend(add_ani_doc::expand_groups(&k.elements).iter().filter_map(|e| match e.kind {
                 ElementKind::Symbol { symbol, .. } => Some(symbol),
                 _ => None,
             }));
@@ -572,8 +572,8 @@ pub(crate) fn edit(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::State("that drawing object is warped (Asset Warp): edit it with its pins, or remove its warp to edit its outline".into()));
     }
     if matches!(&el.kind, ElementKind::Shape(sh) if !sh.merge) {
-        if crate::cmds_group::open_groups(s) + 1 > anicraft_doc::MAX_GROUP_DEPTH {
-            return Err(EngineError::State(format!("groups nest at most {} deep", anicraft_doc::MAX_GROUP_DEPTH)));
+        if crate::cmds_group::open_groups(s) + 1 > add_ani_doc::MAX_GROUP_DEPTH {
+            return Err(EngineError::State(format!("groups nest at most {} deep", add_ani_doc::MAX_GROUP_DEPTH)));
         }
         let (was, state) = (s.doc.clone(), s.state);
         s.open_drawing(layer, id)?;
@@ -625,6 +625,6 @@ pub(crate) fn editing_json(s: &Session) -> Value {
 
 /// Every colour of the hit area replaced by `tint`, the whole faded to `alpha` (ADR 0057): what
 /// Animate's Advanced effect calls multipliers 0 % and offsets of the tint, alpha at `alpha`.
-fn hit_tint(tint: anicraft_doc::Rgba, alpha: f32) -> anicraft_doc::ColorTransform {
-    anicraft_doc::ColorTransform { mul: [0.0, 0.0, 0.0, alpha], add: [tint.r, tint.g, tint.b, 0.0] }
+fn hit_tint(tint: add_ani_doc::Rgba, alpha: f32) -> add_ani_doc::ColorTransform {
+    add_ani_doc::ColorTransform { mul: [0.0, 0.0, 0.0, alpha], add: [tint.r, tint.g, tint.b, 0.0] }
 }

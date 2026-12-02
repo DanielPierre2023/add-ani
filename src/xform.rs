@@ -12,9 +12,9 @@
 //! the program; nothing was copied.
 
 use crate::app::{App, Tool, XfKind};
-use anicraft_engine::TransformOrigin;
-use anicraft_engine::doc::ElementKind;
-use anicraft_engine::geom::{Affine, Vec2};
+use add_ani_engine::TransformOrigin;
+use add_ani_engine::doc::ElementKind;
+use add_ani_engine::geom::{Affine, Vec2};
 use egui::{CursorIcon, Pos2, pos2};
 use serde_json::json;
 use std::hash::{Hash, Hasher};
@@ -266,8 +266,8 @@ pub fn double_click(app: &mut App, to_screen: impl Fn(Vec2) -> Pos2, p: Pos2) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::ElementId;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::ElementId;
 
     fn near(a: Vec2, b: Vec2) -> bool {
         a.distance(b) < 1e-2
@@ -370,7 +370,7 @@ mod tests {
 
     #[test]
     fn an_instance_keeps_its_point_and_a_drawing_holds_one_while_the_tool_is() {
-        let mut app = App::with_context(&egui::Context::default(), Session::new(anicraft_engine::doc::Document::default()), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&egui::Context::default(), Session::new(add_ani_engine::doc::Document::default()), Some(std::path::PathBuf::from("unused.png")));
         app.tool = Tool::Transform;
         // A drawing object: its point is held here, not in the document.
         run(&mut app, "draw.rect", json!({"x": 100, "y": 100, "w": 100, "h": 20, "stroke": null, "object": true}));

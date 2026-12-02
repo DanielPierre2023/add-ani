@@ -2,10 +2,10 @@
 //! in docs/performance.md).
 //!
 //! ```sh
-//! cargo run --release -p anicraft-gpu --example gpu_bench
-//! cargo run --release -p anicraft-gpu --example gpu_bench -- --layers 50 --shapes 200
-//! cargo run --release -p anicraft-gpu --example gpu_bench -- --only onion
-//! cargo run --release -p anicraft-gpu --example gpu_bench -- --check   # fails past a budget
+//! cargo run --release -p add-ani-gpu --example gpu_bench
+//! cargo run --release -p add-ani-gpu --example gpu_bench -- --layers 50 --shapes 200
+//! cargo run --release -p add-ani-gpu --example gpu_bench -- --only onion
+//! cargo run --release -p add-ani-gpu --example gpu_bench -- --check   # fails past a budget
 //! ```
 //! Prints the adapter, then for each scene and size: CPU ms; then, with the tiles binned on
 //! the CPU and then on the GPU (ADR 0048), the direct path the window uses (into a texture, no
@@ -13,11 +13,11 @@
 //! (512 px tiles drawn in parallel, as the render service does, until finished); and how far
 //! the GPU-binned picture is from the oracle's.
 
-use anicraft_doc::{Bitmap, BitmapId, ColorEffect, ColorTransform, DisplayList, Document, Element, ElementId, ElementKind, Filter, FilterSide, Keyframe, Layer, LayerId, LayerKind, Paint, Pixels, Rgba, Shape, evaluate, sample};
-use anicraft_geom::{FillRule, Path};
-use anicraft_gpu::{Binning, GpuRenderer, compare_premul8};
-use anicraft_geom::Affine;
-use anicraft_render::{View, render};
+use add_ani_doc::{Bitmap, BitmapId, ColorEffect, ColorTransform, DisplayList, Document, Element, ElementId, ElementKind, Filter, FilterSide, Keyframe, Layer, LayerId, LayerKind, Paint, Pixels, Rgba, Shape, evaluate, sample};
+use add_ani_geom::{FillRule, Path};
+use add_ani_gpu::{Binning, GpuRenderer, compare_premul8};
+use add_ani_geom::Affine;
+use add_ani_render::{View, render};
 use rayon::prelude::*;
 use std::sync::Arc;
 use std::time::Instant;
@@ -76,7 +76,7 @@ fn bitmap(id: u64, w: u32, h: u32) -> Option<Arc<Bitmap>> {
         }
     }
     let px = Pixels { width: w, height: h, rgba };
-    let png = anicraft_render::encode_png(px.width, px.height, &px.rgba).ok()?;
+    let png = add_ani_render::encode_png(px.width, px.height, &px.rgba).ok()?;
     Bitmap::from_png(BitmapId(id), format!("b{id}"), png).map(Arc::new)
 }
 
@@ -121,7 +121,7 @@ fn filtered() -> Document {
                             Filter::Bevel { blur_x: 5.0, blur_y: 5.0, strength: 1.0, quality: 1, angle: 45.0, distance: 4.0, shadow_color: Rgba::BLACK, highlight_color: Rgba::WHITE, side: FilterSide::Inner, knockout: false },
                         ],
                         _ => vec![Filter::Glow { blur_x: 12.0, blur_y: 12.0, strength: 1.4, quality: 2, color: Rgba::new(1.0, 0.85, 0.2, 1.0), inner: false, knockout: false }],
-                    }.into_iter().map(anicraft_doc::FilterEntry::from));
+                    }.into_iter().map(add_ani_doc::FilterEntry::from));
                 }
             }
         }
@@ -150,7 +150,7 @@ enum Onion {
     Outlines,
 }
 
-/// Frame `frame` with ±5 onion frames, as `anicraft_engine::onion::compose` draws them with
+/// Frame `frame` with ±5 onion frames, as `add_ani_engine::onion::compose` draws them with
 /// the default colours, tint and fade: each frame's items under the playhead's on their own
 /// layer (nearest on top), at its alpha and tint, or as hairline outlines in its colour. (The
 /// engine sits beside this crate, so the bench builds the same list itself.)
@@ -187,7 +187,7 @@ fn onion_list(doc: &Document, frame: u32, mode: Onion) -> DisplayList {
     // Layer by layer, bottom first; within a layer, the parts in order (a stable sort).
     let mut order: Vec<usize> = (0..dl.items.len()).collect();
     order.sort_by_key(|&i| (std::cmp::Reverse(dl.items.get(i).and_then(|it| rank.get(&it.layer)).copied().unwrap_or(0)), part_of.get(i).copied().unwrap_or(0)));
-    let mut items: Vec<Option<anicraft_doc::DisplayItem>> = std::mem::take(&mut dl.items).into_iter().map(Some).collect();
+    let mut items: Vec<Option<add_ani_doc::DisplayItem>> = std::mem::take(&mut dl.items).into_iter().map(Some).collect();
     dl.items = order.into_iter().filter_map(|i| items.get_mut(i).and_then(Option::take)).collect();
     dl
 }

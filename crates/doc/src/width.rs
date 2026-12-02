@@ -11,8 +11,8 @@
 //! smooth, pass through every point and never overshoot them: a taper never bulges past its
 //! ends and never dips below zero. Before the first and after the last point the width holds.
 
-use anicraft_geom::walk::PathWalk;
-use anicraft_geom::{Path, Vec2};
+use add_ani_geom::walk::PathWalk;
+use add_ani_geom::{Path, Vec2};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -143,7 +143,7 @@ impl WidthProfile {
     /// number of points blend point by point; others blend their widths at every point of
     /// either, so any two profiles tween.
     pub fn lerp(a: Option<&WidthProfile>, b: Option<&WidthProfile>, t: f32) -> Option<WidthProfile> {
-        let l = anicraft_geom::lerp;
+        let l = add_ani_geom::lerp;
         match (a, b) {
             (None, None) => None,
             (Some(x), Some(y)) if x.points.len() == y.points.len() => {
@@ -272,7 +272,7 @@ impl ProfilePreset {
 impl WidthProfile {
     /// This profile carried onto a piece of its stroke (ADR 0093): the piece runs along the
     /// stretches `spans` of `path` (the stroke's path, in path positions: `k + t` is parameter
-    /// `t` of the segment command `k` draws, as `anicraft_geom::planar::Piece::spans` gives
+    /// `t` of the segment command `k` draws, as `add_ani_geom::planar::Piece::spans` gives
     /// them; a stretch with `to < from` runs backwards). The piece's width at each place is the
     /// stroke's width there: every width point inside a stretch moves to the same place on the
     /// piece (positions are rescaled by arc length), and where the piece starts, ends or jumps
@@ -353,7 +353,7 @@ struct Measure {
 
 impl Measure {
     fn new(path: &Path) -> Measure {
-        use anicraft_geom::PathCmd;
+        use add_ani_geom::PathCmd;
         let mut segs = Vec::new();
         let mut sub_len: Vec<f64> = Vec::new();
         let (mut start, mut cur, mut acc) = (Vec2::ZERO, Vec2::ZERO, 0.0f64);
@@ -426,7 +426,7 @@ pub fn left_normal(d: Vec2) -> Vec2 {
 /// A shape's subpaths as walks in its local space (closed ones end where they start), for
 /// placing and finding width points. `tolerance` is in local units.
 pub fn stroke_walks(path: &Path, tolerance: f32) -> Vec<PathWalk> {
-    path.flatten(&anicraft_geom::Affine::IDENTITY, tolerance)
+    path.flatten(&add_ani_geom::Affine::IDENTITY, tolerance)
         .into_iter()
         .take(4096)
         .filter_map(|line| {

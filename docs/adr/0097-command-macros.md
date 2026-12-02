@@ -16,7 +16,7 @@ command file someone sent. Behaviour was learnt from Adobe's public help pages f
 panel and the Commands menu and by observation; no Adobe code, file format or asset was used
 (Animate stores JSFL scripts; ours are JSON lists of registry commands).
 
-Everything in AniCraft is already a registry command, so a macro is naturally "these command ids
+Everything in ADD Ani is already a registry command, so a macro is naturally "these command ids
 with these params, in order". The questions were: where the steps come from, what a step that
 names this document's things (element and layer ids) means elsewhere, what a macro may call,
 how a run stays one undo step and transactional, where the files live, and how macros get
@@ -66,13 +66,13 @@ shortcuts from a shortcut map whose actions are all known at build time.
 5. **Files: one small JSON file per macro in the settings folder.** `Commands/<name>.json` =
    `{"format": "anicraft-command", "version": 1, "steps": [{"cmd", "params", "label"}]}`. The
    file's name is the macro's name (no name inside to go stale when a file is renamed or shared);
-   a bare JSON array of `{cmd, params}` (an `anicraft-cli run` script) reads too, and `command`
+   a bare JSON array of `{cmd, params}` (an `add-ani-cli run` script) reads too, and `command`
    is accepted for `cmd` (the MCP spelling). Reading is bounded: 1 MiB, 1000 steps, known
    commands only, object params, labels cut to 200 characters without control characters; a
    newer version is refused with a clear message. The order of the Commands menu is
    `Commands/.order.json` (a dot name no macro can have); files not in it follow by name. Names
    follow the template rules (no path characters, no Windows device names). As with templates
-   (ADR 0065) the shell passes the folder (`platform::commands_dir`, `ANICRAFT_COMMANDS_DIR`
+   (ADR 0065) the shell passes the folder (`platform::commands_dir`, `ADD_ANI_COMMANDS_DIR`
    for tests); screenshot runs use a temporary folder; the browser build has none yet.
 
 6. **Commands.** `macro.run {name + folder | path | steps}` (Commands › Run Command…, asks for a
@@ -80,8 +80,8 @@ shortcuts from a shortcut map whose actions are all known at build time.
    history step as Save As Command keeps it: `keep`, `why`, `rewritten`), `macro.save {folder,
    name, history | steps}`, `macro.rename`, `macro.move`, `macro.delete` and `macro.import`.
    Replacing a file asks first and deleting always does (ADR 0004: undo can't bring a file back),
-   for every front end. Everything works headless: `anicraft-cli exec doc macro.run '{"path":
-   …}'`, `anicraft-cli run doc macro.json` (it reads either format) and MCP's `anicraft_run`.
+   for every front end. Everything works headless: `add-ani-cli exec doc macro.run '{"path":
+   …}'`, `add-ani-cli run doc macro.json` (it reads either format) and MCP's `add_ani_run`.
 
 7. **Shortcuts through the existing map.** A macro is an action `macro:<name>` in the "Commands"
    group of Keyboard Shortcuts, bound, reset and checked for clashes like any other; Manage Saved

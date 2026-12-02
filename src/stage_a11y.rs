@@ -18,8 +18,8 @@
 
 use crate::app::App;
 use crate::theme::T;
-use anicraft_engine::doc::{Document, Element, ElementId, ElementKind, LayerId, LayerKind, Paint, SymbolKind};
-use anicraft_engine::geom::{Path, PathCmd, Rect as GRect};
+use add_ani_engine::doc::{Document, Element, ElementId, ElementKind, LayerId, LayerKind, Paint, SymbolKind};
+use add_ani_engine::geom::{Path, PathCmd, Rect as GRect};
 use egui::accesskit::{Action, Role};
 use egui::{Id, Key, Modifiers, Pos2, Rect, Response, Sense, Stroke, StrokeKind, UiBuilder, Vec2};
 use serde_json::json;
@@ -66,7 +66,7 @@ pub fn node_id(layer: LayerId, element: ElementId) -> Id {
 /// tools' outlines and the Line tool's segment; anything else is a shape.
 pub fn shape_kind(p: &Path) -> &'static str {
     let (mut moves, mut lines, mut curves, mut closes) = (0usize, 0usize, 0usize, 0usize);
-    let mut pts: Vec<anicraft_engine::geom::Vec2> = Vec::new();
+    let mut pts: Vec<add_ani_engine::geom::Vec2> = Vec::new();
     for c in p.cmds.iter().take(64) {
         match c {
             PathCmd::MoveTo(v) => {
@@ -147,7 +147,7 @@ pub fn items(app: &App) -> (Vec<Item>, usize) {
     // Bounds of every element in one pass over what the stage draws.
     let mut bounds: HashMap<(LayerId, ElementId), GRect> = HashMap::new();
     for item in s.display_list().items.iter() {
-        let pad = item.stroke.as_ref().map_or(0.0, anicraft_engine::doc::Stroke::reach);
+        let pad = item.stroke.as_ref().map_or(0.0, add_ani_engine::doc::Stroke::reach);
         let r = item.path.bounds().inflate(pad).transformed(&item.transform);
         let e = bounds.entry((item.layer, item.element)).or_insert(GRect::EMPTY);
         *e = e.union(&r);
@@ -227,7 +227,7 @@ fn select(app: &mut App, it: &Item, toggle: bool) {
 
 /// The element list under the stage's node, and its keys. `to_screen` maps the stage's drawing
 /// space to the screen. Call after the stage has drawn, while `stage` is its canvas response.
-pub fn show(app: &mut App, ui: &mut egui::Ui, stage: &Response, to_screen: impl Fn(anicraft_engine::geom::Vec2) -> Pos2) {
+pub fn show(app: &mut App, ui: &mut egui::Ui, stage: &Response, to_screen: impl Fn(add_ani_engine::geom::Vec2) -> Pos2) {
     let ctx = ui.ctx().clone();
     let focused = ctx.memory(|m| m.focused());
     let on_canvas = focused == Some(stage.id);
@@ -354,7 +354,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, stage: &Response, to_screen: impl 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::geom::Vec2 as V;
+    use add_ani_engine::geom::Vec2 as V;
 
     #[test]
     fn shapes_are_named_by_the_tool_that_draws_them() {

@@ -12,11 +12,11 @@
 
 mod lottie_player;
 
-use anicraft_engine::doc::{ColorEffect, CustomEase, Document, Easing, Element, ElementId, ElementKind, Keyframe, LayerId, MotionTween, Paint, Property, PropertyKey, Rgba, Shape, Stroke, Track, Tween, TweenKind, sample};
-use anicraft_engine::geom::{Affine, Path, Vec2};
-use anicraft_engine::render::lottie::{LottieKeys, STEPPED, to_lottie_keyed};
-use anicraft_engine::render::{View, render};
-use anicraft_engine::text::Fonts;
+use add_ani_engine::doc::{ColorEffect, CustomEase, Document, Easing, Element, ElementId, ElementKind, Keyframe, LayerId, MotionTween, Paint, Property, PropertyKey, Rgba, Shape, Stroke, Track, Tween, TweenKind, sample};
+use add_ani_engine::geom::{Affine, Path, Vec2};
+use add_ani_engine::render::lottie::{LottieKeys, STEPPED, to_lottie_keyed};
+use add_ani_engine::render::{View, render};
+use add_ani_engine::text::Fonts;
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -39,7 +39,7 @@ fn diff(a: &[u8], b: &[u8]) -> (usize, u8) {
     (count, worst)
 }
 
-fn draw(dl: &anicraft_engine::doc::DisplayList, view: &View) -> Vec<u8> {
+fn draw(dl: &add_ani_engine::doc::DisplayList, view: &View) -> Vec<u8> {
     render(dl, view).unwrap().0.to_rgba8()
 }
 
@@ -54,7 +54,7 @@ fn check(name: &str, doc: &Document, scale: f32) -> (usize, usize) {
     let view = View::stage(doc, scale);
     let pixels = (view.width * view.height) as usize;
     for f in 0..=last {
-        let want = draw(&anicraft_engine::doc::evaluate(doc, f), &view);
+        let want = draw(&add_ani_engine::doc::evaluate(doc, f), &view);
         let got = draw(&lottie_player::frame(&ev, f64::from(f)), &view);
         let (n, worst) = diff(&got, &want);
         if lossless {
@@ -93,13 +93,13 @@ fn tweens_movie() -> Document {
         let shape = Shape::filled(Path::rect(-10.0, -8.0, 20.0, 16.0), fill);
         let a = Affine::translate(30.0, y);
         let b = Affine::translate(400.0, y + 10.0).mul(&Affine::rotate(1.0 + i as f32 * 0.4)).mul(&Affine::scale(1.5, 0.75));
-        let mut l = anicraft_engine::doc::Layer::new(LayerId(10 + i as u64), format!("ease {i}"));
+        let mut l = add_ani_engine::doc::Layer::new(LayerId(10 + i as u64), format!("ease {i}"));
         let mut k0 = Keyframe::new(0, 30);
         k0.elements = vec![shape_el(100 + i as u64, a, shape.clone())];
         let mut tw = Tween::new(e.clone(), TweenKind::Classic);
         if i == 1 {
             // Position eased one way, rotation another, scale linear.
-            tw.groups = vec![(anicraft_engine::doc::EaseGroup::Rotation, Easing::BackOut), (anicraft_engine::doc::EaseGroup::Scale, Easing::Linear)];
+            tw.groups = vec![(add_ani_engine::doc::EaseGroup::Rotation, Easing::BackOut), (add_ani_engine::doc::EaseGroup::Scale, Easing::Linear)];
         }
         k0.tween = Some(tw);
         let mut k1 = Keyframe::new(30, 18);
@@ -112,7 +112,7 @@ fn tweens_movie() -> Document {
     // A stroked circle growing evenly (its stroke widens with it), then shrinking linearly.
     let mut ring = Shape::filled(Path::ellipse(0.0, 0.0, 12.0, 12.0), Paint::Solid(Rgba::hex(0xffcc00)));
     ring.stroke = Some(Stroke::new(Rgba::hex(0x223344), 3.0));
-    let mut l = anicraft_engine::doc::Layer::new(LayerId(40), "ring");
+    let mut l = add_ani_engine::doc::Layer::new(LayerId(40), "ring");
     let mut k0 = Keyframe::new(0, 20);
     k0.elements = vec![shape_el(140, Affine::translate(240.0, 330.0), ring.clone())];
     k0.tween = Some(Tween::new(Easing::Classic(60.0), TweenKind::Classic));
@@ -124,7 +124,7 @@ fn tweens_movie() -> Document {
     l.keyframes = vec![Arc::new(k0), Arc::new(k1), Arc::new(k2)];
     tl.layers.push(Arc::new(l));
     // A shape tween between outlines of the same structure, eased.
-    let mut l = anicraft_engine::doc::Layer::new(LayerId(41), "morph");
+    let mut l = add_ani_engine::doc::Layer::new(LayerId(41), "morph");
     let mut k0 = Keyframe::new(0, 24);
     k0.elements = vec![shape_el(141, Affine::IDENTITY, Shape::filled(Path::rect(380.0, 300.0, 40.0, 40.0), Paint::Solid(Rgba::hex(0x884488))))];
     k0.tween = Some(Tween::new(Easing::CubicOut, TweenKind::Shape));
@@ -133,7 +133,7 @@ fn tweens_movie() -> Document {
     l.keyframes = vec![Arc::new(k0), Arc::new(k1)];
     tl.layers.push(Arc::new(l));
     // A motion tween: x, y, rotation and scale keyed at different frames with their own eases.
-    let mut l = anicraft_engine::doc::Layer::new(LayerId(42), "motion");
+    let mut l = add_ani_engine::doc::Layer::new(LayerId(42), "motion");
     let mut k0 = Keyframe::new(0, 48);
     k0.elements = vec![shape_el(142, Affine::translate(60.0, 300.0), Shape::filled(Path::rect(-6.0, -6.0, 12.0, 12.0), Paint::Solid(Rgba::hex(0x00aa44))))];
     let key = |frame: u32, value: f32, ease: Easing| PropertyKey { frame, value, ease };
@@ -183,14 +183,14 @@ fn every_tween_and_ease_plays_as_evaluated_with_few_keys() {
 
 fn corpus_doc(case: &str) -> Document {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../xfl/tests/corpus").join(case);
-    let read = |p: &str| -> Result<Option<Vec<u8>>, anicraft_xfl::XflError> {
+    let read = |p: &str| -> Result<Option<Vec<u8>>, add_ani_xfl::XflError> {
         match std::fs::read(dir.join(p)) {
             Ok(b) => Ok(Some(b)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
     };
-    anicraft_xfl::import_with_fonts(&read, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}")).0
+    add_ani_xfl::import_with_fonts(&read, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}")).0
 }
 
 #[test]
@@ -266,7 +266,7 @@ fn zz_timing() {
     // A minute of Elastic: nothing fits, every frame is tried against every ease.
     let mut long = Document::default();
     {
-        use anicraft_engine::doc::{Keyframe, Tween, TweenKind};
+        use add_ani_engine::doc::{Keyframe, Tween, TweenKind};
         let sq = |x: f32| shape_el(9, Affine::translate(x, 50.0), Shape::filled(Path::rect(0.0, 0.0, 10.0, 10.0), Paint::Solid(Rgba::BLACK)));
         let mut k0 = Keyframe::new(0, 1440);
         k0.elements = vec![sq(0.0)];
@@ -276,10 +276,10 @@ fn zz_timing() {
         let l = Arc::make_mut(&mut long.timeline_mut(0).layers[0]);
         l.keyframes = vec![Arc::new(k0), Arc::new(k1)];
         let mut other = Tween::new(Easing::CubicBezier(0.3, 0.1, 0.2, 1.0), TweenKind::Classic);
-        other.groups = vec![(anicraft_engine::doc::EaseGroup::Rotation, Easing::BounceInOut), (anicraft_engine::doc::EaseGroup::Scale, Easing::BackInOut)];
+        other.groups = vec![(add_ani_engine::doc::EaseGroup::Rotation, Easing::BounceInOut), (add_ani_engine::doc::EaseGroup::Scale, Easing::BackInOut)];
         let mut k = Keyframe::new(0, 1);
         k.tween = Some(other);
-        let mut l2 = anicraft_engine::doc::Layer::new(LayerId(77), "eases");
+        let mut l2 = add_ani_engine::doc::Layer::new(LayerId(77), "eases");
         l2.keyframes = vec![Arc::new(k)];
         long.timeline_mut(0).layers.push(Arc::new(l2));
     }

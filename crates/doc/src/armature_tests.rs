@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::{BlendMode, ColorEffect, Document, Easing, ElementKind, Keyframe, LayerId, LayerKind, LoopMode, Paint, Rgba, Shape, Symbol, SymbolId, SymbolKind, Timeline, Tween, evaluate, evaluate_layer_elements};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use std::f32::consts::FRAC_PI_2;
 
 const ROOT: ElementId = ElementId(10);

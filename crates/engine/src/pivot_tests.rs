@@ -2,8 +2,8 @@
 //! element, and layer opacity (ADR 0111; issues #302, #280, #178, #183, #175, #279).
 
 use crate::Session;
-use anicraft_doc::{ElementId, evaluate_layer_elements};
-use anicraft_geom::{Affine, Rect, Vec2};
+use add_ani_doc::{ElementId, evaluate_layer_elements};
+use add_ani_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -13,14 +13,14 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 /// A 100 × 20 arm as a symbol instance, its box from (100, 100) to (200, 120), selected. Its
 /// registration point is the box's centre (150, 110).
 fn arm() -> (Session, ElementId) {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "draw.rect", json!({"x": 100, "y": 100, "w": 100, "h": 20, "fill": "#222222", "stroke": null, "object": true}));
     let id = ElementId(run(&mut s, "modify.convert_to_symbol", json!({"name": "Arm"}))["instance"].as_u64().unwrap());
     assert_eq!(s.element_bounds(id), Rect::new(100.0, 100.0, 200.0, 120.0));
     (s, id)
 }
 
-fn el(s: &Session, id: ElementId) -> std::sync::Arc<anicraft_doc::Element> {
+fn el(s: &Session, id: ElementId) -> std::sync::Arc<add_ani_doc::Element> {
     s.visible_elements().into_iter().find(|e| e.id == id).expect("the element is there")
 }
 
@@ -59,7 +59,7 @@ fn the_point_starts_at_the_centre_and_is_kept_in_the_instances_own_space() {
 
 #[test]
 fn only_an_instance_keeps_a_point_and_bad_points_are_refused() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     assert!(s.execute("modify.transformation_point", &json!({"x": 1, "y": 2})).is_err(), "nothing selected");
     assert!(s.execute("modify.reset_transformation_point", &json!({})).is_err());
     run(&mut s, "draw.rect", json!({"x": 0, "y": 0, "w": 50, "h": 50, "object": true}));
@@ -186,7 +186,7 @@ fn one_element_shows_its_own_box_turned_and_several_show_an_upright_one() {
 
 #[test]
 fn the_point_survives_a_save_and_copies_with_the_instance() {
-    let dir = std::env::temp_dir().join(format!("anicraft-pivot-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-pivot-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("arm.anicraft");
     let (mut s, id) = arm();
@@ -218,7 +218,7 @@ fn layer_opacity_is_set_read_checked_and_undone() {
     let dl = s.display_list();
     assert_eq!(dl.groups.len(), 1);
     assert_eq!(dl.groups[0].alpha, 0.375);
-    assert!(anicraft_doc::evaluate(&s.doc, 0).groups.iter().any(|g| g.alpha == 0.375));
+    assert!(add_ani_doc::evaluate(&s.doc, 0).groups.iter().any(|g| g.alpha == 0.375));
     // With the other Layer Properties, as one step.
     let v = run(&mut s, "layer.set_properties", json!({"opacity": 80, "name": "Faded"}));
     assert_eq!((v["opacity"].clone(), v["name"].clone()), (json!(80.0), json!("Faded")));
@@ -242,11 +242,11 @@ fn layer_opacity_is_set_read_checked_and_undone() {
 /// about its top-left corner (where the bitmap's own origin is).
 #[test]
 fn an_imported_bitmap_turns_about_its_centre() {
-    let dir = std::env::temp_dir().join(format!("anicraft-pivot-bitmap-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-pivot-bitmap-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let png = dir.join("photo.png");
-    std::fs::write(&png, anicraft_render::encode_png(40, 20, &[255u8; 40 * 20 * 4]).unwrap()).unwrap();
-    let mut s = Session::new(anicraft_doc::Document::default());
+    std::fs::write(&png, add_ani_render::encode_png(40, 20, &[255u8; 40 * 20 * 4]).unwrap()).unwrap();
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "file.import", json!({"path": png.display().to_string(), "x": 100, "y": 50}));
     std::fs::remove_dir_all(&dir).ok();
     run(&mut s, "edit.select_all", json!({}));

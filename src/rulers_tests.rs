@@ -4,8 +4,8 @@
 
 use crate::app::{App, Drag, Tool};
 use crate::theme::RULER;
-use anicraft_engine::Session;
-use anicraft_engine::doc::{GuideAxis, sample};
+use add_ani_engine::Session;
+use add_ani_engine::doc::{GuideAxis, sample};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::json;
 
@@ -34,7 +34,7 @@ fn a_frame_with_artwork_left_out_says_so_in_the_status_bar() {
     for sym in &mut large.library {
         let tl = &mut std::sync::Arc::make_mut(sym).timeline;
         for i in 0..5_000 {
-            tl.layers.push(std::sync::Arc::new(anicraft_engine::doc::Layer::new(anicraft_engine::doc::LayerId(9_000 + i), "empty")));
+            tl.layers.push(std::sync::Arc::new(add_ani_engine::doc::Layer::new(add_ani_engine::doc::LayerId(9_000 + i), "empty")));
         }
     }
     let ctx = egui::Context::default();
@@ -166,7 +166,7 @@ fn the_dialogs_and_the_view_menu_draw() {
     assert!(app.aids_dialogs.grid.is_none() && app.aids_dialogs.guides.is_none());
     assert_eq!(app.s.guides().len(), 1);
     // The View menu, with its check items.
-    let cmds = anicraft_engine::commands();
+    let cmds = add_ani_engine::commands();
     let mut out = ctx.run_ui(screen(), |ui| crate::menus::menu_contents(&mut app, ui, "View", &cmds));
     out.textures_delta.clear();
     // Clear Guides says how many went.

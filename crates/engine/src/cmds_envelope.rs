@@ -1,5 +1,5 @@
 //! Envelope (ADR 0080): Modify › Transform › Envelope bends the selected shapes and drawing
-//! objects by a mesh of handles around them (`anicraft_geom::envelope`, a bicubic Bézier patch).
+//! objects by a mesh of handles around them (`add_ani_geom::envelope`, a bicubic Bézier patch).
 //!
 //! The envelope is open while its shapes are the ones it made: each move bends the shapes as they
 //! were when it opened (so moves never compound their approximation), and is one undo step. Like
@@ -9,9 +9,9 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind, LayerId, Shape};
-use anicraft_geom::envelope::{self, Mesh};
-use anicraft_geom::{Affine, Rect, Vec2};
+use add_ani_doc::{Element, ElementId, ElementKind, LayerId, Shape};
+use add_ani_geom::envelope::{self, Mesh};
+use add_ani_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 

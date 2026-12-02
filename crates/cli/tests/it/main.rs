@@ -23,13 +23,13 @@ where
     T: Into<OsString>,
 {
     let (mut out, mut err) = (Vec::new(), Vec::new());
-    let code = anicraft_cli::run(args, &mut out, &mut err);
+    let code = add_ani_cli::run(args, &mut out, &mut err);
     Outcome { code, out: String::from_utf8_lossy(&out).into_owned(), err: String::from_utf8_lossy(&err).into_owned() }
 }
 
 /// A new, empty folder for one test.
 pub fn workdir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-cli-it-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-cli-it-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

@@ -10,7 +10,7 @@
 Animators coming from Animate rig cut-out characters with **layer parenting**: the forearm
 layer follows the upper-arm layer, the hand follows the forearm, and each layer keeps its own
 keyframes and tweens on the main timeline. It needs no symbol nesting and no armature, which
-is why studios prefer it for dialogue animation (#388). AniCraft had bones (ADR 0043, 0098),
+is why studios prefer it for dialogue animation (#388). ADD Ani had bones (ADR 0043, 0098),
 which pose instances from joint angles, but no way for one plain layer to follow another.
 
 Behaviour was learned from Adobe's public help page on layer parenting and from the user's

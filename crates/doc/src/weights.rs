@@ -21,7 +21,7 @@
 
 use crate::armature::BoneId;
 use crate::skin::{Binding, Influence, Skin, anchors, auto_binding};
-use anicraft_geom::{Path, PathCmd, Vec2};
+use add_ani_geom::{Path, PathCmd, Vec2};
 use std::collections::HashMap;
 use std::sync::Arc;
 

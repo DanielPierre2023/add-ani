@@ -10,7 +10,7 @@
 use crate::a11y::Named;
 use crate::app::{App, Drag, Tool};
 use crate::theme::{RULER, T, Type, font, to_color32};
-use anicraft_engine::doc::{Guide, GuideAxis};
+use add_ani_engine::doc::{Guide, GuideAxis};
 use egui::{Align2, CursorIcon, Painter, Pos2, Rect, Sense, Stroke, pos2, vec2};
 use serde_json::json;
 
@@ -340,8 +340,8 @@ pub fn paint(ui: &egui::Ui, bars: &Bars, geo: Geo, pointer: Option<Pos2>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::Document;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::Document;
 
     fn app() -> App {
         let ctx = egui::Context::default();

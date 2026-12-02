@@ -1,6 +1,6 @@
-// AniCraft User Guide search (ADR 0096). Works offline from a file:// folder: the index is
+// ADD Ani User Guide search (ADR 0096). Works offline from a file:// folder: the index is
 // search-index.js, loaded with a script tag. The ranking is a port of crates/guide/src/search.rs
-// (`anicraft-cli guide search` prints the same results); keep the two in step. Results are built
+// (`add-ani-cli guide search` prints the same results); keep the two in step. Results are built
 // with textContent only, never as markup.
 (function () {
   "use strict";
@@ -154,7 +154,7 @@
   var input = document.getElementById("q");
   var status = document.getElementById("search-status");
   var results = document.getElementById("results");
-  var index = window.ANICRAFT_GUIDE_INDEX;
+  var index = window.ADD_ANI_GUIDE_INDEX;
 
   // The snippet with the matching words marked.
   function marked(text, ts) {

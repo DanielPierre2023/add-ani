@@ -2,7 +2,7 @@
 //! selections, fields and paths keeping runs, Break Apart by colour, the file, the renderer.
 
 use crate::Session;
-use anicraft_doc::{BaselineShift, ElementId, ElementKind, TextAlign, TextBlock};
+use add_ani_doc::{BaselineShift, ElementId, ElementKind, TextAlign, TextBlock};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -11,7 +11,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn fonts() -> bool {
-    let ok = !anicraft_text::Fonts::get().families().is_empty();
+    let ok = !add_ani_text::Fonts::get().families().is_empty();
     if !ok {
         eprintln!("no fonts on this computer: styled text tests skipped");
     }
@@ -46,11 +46,11 @@ fn styling_a_range_splits_runs_and_colours_the_outline() {
     assert_eq!(t.runs.iter().map(|r| (r.chars, r.style.bold)).collect::<Vec<_>>(), vec![(5, true), (6, false)]);
     assert_eq!(t.fills.len(), 2, "a piece per colour");
     assert_eq!(t.fills.iter().map(|f| f.cmds as usize).sum::<usize>(), t.outline.cmds.len());
-    assert_eq!(t.fill_paths()[0].0, anicraft_doc::Rgba::hex(0xcc0000));
+    assert_eq!(t.fill_paths()[0].0, add_ani_doc::Rgba::hex(0xcc0000));
     // The block's own style is its first run's.
-    assert!(t.bold && t.color == anicraft_doc::Rgba::hex(0xcc0000));
+    assert!(t.bold && t.color == add_ani_doc::Rgba::hex(0xcc0000));
     // The renderer draws the first word red and the second black.
-    let px = anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+    let px = add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap();
     let count = |want: fn(u8, u8, u8) -> bool| {
         let raw = px.to_rgba8();
         raw.as_chunks::<4>().0.iter().filter(|p| want(p[0], p[1], p[2])).count()
@@ -154,7 +154,7 @@ fn runs_survive_the_file_fields_paths_and_break_apart() {
     let t = text_of(&s, id);
     assert_eq!((&t2.runs, &t2.fills, &t2.outline), (&t.runs, &t.fills, &t.outline));
     // Links reach the display list for exports.
-    let dl = anicraft_doc::evaluate(&s.doc, 0);
+    let dl = add_ani_doc::evaluate(&s.doc, 0);
     assert_eq!(dl.links.len(), 1);
     assert_eq!(&*dl.links[0].1, "https://example.org");
     // A field keeps its runs inside its box.
@@ -191,14 +191,14 @@ fn whole_block_keys_restyle_every_run_and_hostile_runs_are_capped() {
     assert_eq!(t.runs.iter().map(|r| (r.style.size, r.style.bold)).collect::<Vec<_>>(), vec![(24.0, true), (24.0, false)]);
     // Thousands of one-character runs, alternating: capped at the limit, laid out.
     let text = "ab".repeat(6000);
-    let runs: Vec<Value> = (0..anicraft_doc::MAX_TEXT_RUNS).map(|i| json!({"chars": 1, "bold": i % 2 == 0})).collect();
+    let runs: Vec<Value> = (0..add_ani_doc::MAX_TEXT_RUNS).map(|i| json!({"chars": 1, "bold": i % 2 == 0})).collect();
     let t0 = std::time::Instant::now();
     run(&mut s, "text.edit", json!({"text": text, "runs": runs, "width": 800}));
-    eprintln!("{} runs edited in {:?}", anicraft_doc::MAX_TEXT_RUNS, t0.elapsed());
+    eprintln!("{} runs edited in {:?}", add_ani_doc::MAX_TEXT_RUNS, t0.elapsed());
     let t = text_of(&s, id);
-    assert_eq!(t.runs.len(), anicraft_doc::MAX_TEXT_RUNS);
+    assert_eq!(t.runs.len(), add_ani_doc::MAX_TEXT_RUNS);
     assert_eq!(t.styled_runs().iter().map(|r| r.chars).sum::<u32>(), 12_000);
-    let too_many: Vec<Value> = (0..anicraft_doc::MAX_TEXT_RUNS + 1).map(|_| json!({"chars": 1})).collect();
+    let too_many: Vec<Value> = (0..add_ani_doc::MAX_TEXT_RUNS + 1).map(|_| json!({"chars": 1})).collect();
     assert!(s.execute("text.edit", &json!({"runs": too_many})).is_err());
     assert!(s.execute("text.edit", &json!({"runs": [{"size": 3}]})).is_err(), "a run needs its length");
     assert!(s.execute("text.edit", &json!({"runs": [{"chars": 1, "size": 1e9}]})).is_err());
@@ -212,19 +212,19 @@ fn every_export_draws_each_colour_and_svg_keeps_the_link() {
     let mut s = Session::default();
     let id = hello(&mut s);
     run(&mut s, "text.style", json!({"start": 0, "end": 5, "color": "#00aa00", "url": "https://example.org/?a=1&b=2"}));
-    let dl = anicraft_doc::evaluate(&s.doc, 0);
-    let svg = anicraft_render::svg::to_svg(&dl, &s.doc.stage);
+    let dl = add_ani_doc::evaluate(&s.doc, 0);
+    let svg = add_ani_render::svg::to_svg(&dl, &s.doc.stage);
     assert!(svg.contains("<a href=\"https://example.org/?a=1&amp;b=2\">"), "the linked word is a link");
     assert_eq!(svg.matches("</a>").count(), 1);
     assert!(svg.contains("#00aa00") || svg.contains("rgb(0,170,0)"), "green piece");
-    let html = anicraft_render::html::to_html(&s.doc, &anicraft_render::html::HtmlOptions::default()).unwrap().html;
+    let html = add_ani_render::html::to_html(&s.doc, &add_ani_render::html::HtmlOptions::default()).unwrap().html;
     assert!(html.matches("{\"s\":").count() >= 2, "the page draws a paint per colour");
-    let lottie = anicraft_render::lottie::to_lottie(&s.doc, "t", 0, 0, false).json;
+    let lottie = add_ani_render::lottie::to_lottie(&s.doc, "t", 0, 0, false).json;
     assert!(lottie.matches("\"ty\":\"fl\"").count() >= 2, "a fill per colour");
     // A field's authored text keeps its colours in the page, as pieces.
     run(&mut s, "element.select", json!({"ids": [id.0]}));
     run(&mut s, "text.field", json!({"type": "dynamic"}));
-    let html = anicraft_render::html::to_html(&s.doc, &anicraft_render::html::HtmlOptions::default()).unwrap().html;
+    let html = add_ani_render::html::to_html(&s.doc, &add_ani_render::html::HtmlOptions::default()).unwrap().html;
     assert!(html.contains("\"pp\":"), "field pieces");
 }
 
@@ -241,14 +241,14 @@ fn mixed_directions_and_borrowed_letters_through_the_commands() {
     if !fonts() {
         return;
     }
-    let fonts = anicraft_text::Fonts::get();
+    let fonts = add_ani_text::Fonts::get();
     // a b _ alef bet gimel _ 1 2 _ and a private-use character few fonts have.
     let text = "ab \u{05D0}\u{05D1}\u{05D2} 12 \u{10FFFD}";
     let mut s = Session::default();
     let out = run(&mut s, "text.create", json!({"text": text, "x": 20, "y": 20, "size": 40, "color": "#000000"}));
     let id = ElementId(out["element"].as_u64().unwrap());
     let block = text_of(&s, id);
-    let style = anicraft_text::Style { family: block.font.clone(), size: 40.0, ..anicraft_text::Style::default() };
+    let style = add_ani_text::Style { family: block.font.clone(), size: 40.0, ..add_ani_text::Style::default() };
     let probe = fonts.layout_glyphs(text, &style).unwrap();
     assert_eq!(out["note"].is_string(), probe.missing > 0 || !probe.fallbacks.is_empty(), "{out}");
     assert_eq!(block.text, text, "the text is kept as it was typed");
@@ -282,20 +282,20 @@ fn mixed_directions_and_borrowed_letters_through_the_commands() {
     run(&mut s, "text.field", json!({"type": "static"}));
     run(&mut s, "text.edit", json!({"text": "\u{05D0}\u{05D1} ab\n12 \u{05D2}", "width": 30}));
     let wrapped = text_of(&s, id);
-    assert!(wrapped.box_height > block.box_height * 1.5 && wrapped.outline.cmds.iter().all(|c| !matches!(c, anicraft_geom::PathCmd::MoveTo(p) if !p.is_finite())));
+    assert!(wrapped.box_height > block.box_height * 1.5 && wrapped.outline.cmds.iter().all(|c| !matches!(c, add_ani_geom::PathCmd::MoveTo(p) if !p.is_finite())));
 }
 
 #[test]
 fn svg_links_are_sanitized_and_round_trip_without_changing_the_drawing() {
     // Exercise the export boundary without installed fonts or text shaping.
-    let mut doc = anicraft_doc::Document::default();
+    let mut doc = add_ani_doc::Document::default();
     doc.stage.width = 32;
     doc.stage.height = 24;
     let mut s = Session::new(doc);
     run(&mut s, "draw.rect", json!({"x": 4, "y": 4, "w": 12, "h": 8, "fill": "#336699", "stroke": null}));
-    let expected = anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().to_rgba8();
+    let expected = add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap().to_rgba8();
     assert!(expected.as_chunks::<4>().0.iter().any(|p| p == &[0x33, 0x66, 0x99, 0xff]), "the fixture draws a coloured rectangle");
-    let mut dl = anicraft_doc::evaluate(&s.doc, 0);
+    let mut dl = add_ani_doc::evaluate(&s.doc, 0);
     assert_eq!(dl.items.len(), 1);
     for (index, (url, href)) in [
         (" \thttps://example.org/?a=1&b=\"<>'\r\n\u{7f}ok ", Some("https://example.org/?a=1&b=\"<>'ok")),
@@ -307,8 +307,8 @@ fn svg_links_are_sanitized_and_round_trip_without_changing_the_drawing() {
     .enumerate()
     {
         dl.links = vec![(0, url.into())];
-        let svg = anicraft_render::svg::to_svg(&dl, &s.doc.stage);
-        let root = anicraft_xml::parse(svg.as_bytes()).unwrap();
+        let svg = add_ani_render::svg::to_svg(&dl, &s.doc.stage);
+        let root = add_ani_xml::parse(svg.as_bytes()).unwrap();
         let anchors: Vec<_> = root.children.iter().filter(|el| el.name == "a").collect();
         assert_eq!(anchors.len(), usize::from(href.is_some()), "{url:?}: {svg}");
         assert_eq!(anchors.first().and_then(|el| el.attr("href")), href, "decoded href for {url:?}");
@@ -317,14 +317,14 @@ fn svg_links_are_sanitized_and_round_trip_without_changing_the_drawing() {
         }
 
         // Use the real file-import command rather than duplicating its document mapping.
-        let path = std::env::temp_dir().join(format!("anicraft-svg-link-roundtrip-{}-{index}.svg", std::process::id()));
+        let path = std::env::temp_dir().join(format!("add-ani-svg-link-roundtrip-{}-{index}.svg", std::process::id()));
         std::fs::write(&path, svg.as_bytes()).unwrap();
-        let back = anicraft_doc::Document { stage: s.doc.stage, ..Default::default() };
+        let back = add_ani_doc::Document { stage: s.doc.stage, ..Default::default() };
         let mut imported = Session::new(back);
         let result = imported.execute("file.import", &json!({"path": path.display().to_string(), "x": 0, "y": 0}));
         std::fs::remove_file(&path).unwrap();
         result.unwrap_or_else(|e| panic!("file.import for {url:?}: {e}"));
-        let actual = anicraft_render::render_frame(&imported.doc, 0, 1.0).unwrap().to_rgba8();
+        let actual = add_ani_render::render_frame(&imported.doc, 0, 1.0).unwrap().to_rgba8();
         assert_eq!(actual, expected, "link handling must preserve rendered geometry for {url:?}");
     }
 }

@@ -1,6 +1,6 @@
 use super::*;
 use crate::Session;
-use anicraft_doc::sample;
+use add_ani_doc::sample;
 use serde_json::json;
 use std::path::Path;
 
@@ -9,18 +9,18 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-anim-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-anim-{}-{name}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
 /// What the CPU renderer draws for movie frames `from..=to`, as straight RGBA8.
-fn renders(doc: &anicraft_doc::Document, from: u32, to: u32, scale: f32, background: bool) -> Vec<Vec<u8>> {
+fn renders(doc: &add_ani_doc::Document, from: u32, to: u32, scale: f32, background: bool) -> Vec<Vec<u8>> {
     let mut view = View::stage(doc, scale);
     if !background {
         view.background = None;
     }
-    (from..=to).map(|f| render(&anicraft_doc::evaluate(doc, f), &view).unwrap().0.to_rgba8()).collect()
+    (from..=to).map(|f| render(&add_ani_doc::evaluate(doc, f), &view).unwrap().0.to_rgba8()).collect()
 }
 
 /// An APNG decoded as a player shows it (the APNG specification's compositing): each frame's
@@ -107,7 +107,7 @@ fn decode_apng(bytes: &[u8]) -> Apng {
         let mut crc_buf = Vec::with_capacity(4 + payload.len());
         crc_buf.extend_from_slice(tag);
         crc_buf.extend_from_slice(payload);
-        out.extend_from_slice(&anicraft_xfl::zip::crc32(&crc_buf).to_be_bytes());
+        out.extend_from_slice(&add_ani_xfl::zip::crc32(&crc_buf).to_be_bytes());
     };
     for fc in raw_frames {
         assert_eq!(fc.dispose, 0, "DisposeOp::None");
@@ -379,7 +379,7 @@ fn a_cancelled_publish_stops_the_export() {
 }
 
 #[test]
-#[ignore = "a measurement: cargo test --release -p anicraft-engine anim::tests::sizes -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --release -p add-ani-engine anim::tests::sizes -- --ignored --nocapture"]
 fn sizes() {
     // docs/performance.md › Animated exports: the sample, every frame, at full size and half.
     let dir = tmp("sizes");
@@ -440,7 +440,7 @@ fn png_chunk(out: &mut Vec<u8>, id: &[u8; 4], data: &[u8]) -> Result<()> {
     let from = out.len();
     out.extend_from_slice(id);
     out.extend_from_slice(data);
-    let crc = anicraft_xfl::zip::crc32(out.get(from..).unwrap_or(&[]));
+    let crc = add_ani_xfl::zip::crc32(out.get(from..).unwrap_or(&[]));
     out.extend_from_slice(&crc.to_be_bytes());
     Ok(())
 }
@@ -505,7 +505,7 @@ fn png_frames_export_transparent_when_asked() {
     run(&mut s, "draw.rect", json!({"x": 100, "y": 100, "w": 200, "h": 200, "fill": "#ff0000", "stroke": null}));
     // (corner pixel's alpha, the rectangle's middle pixel's alpha), at scale 0.5.
     let alphas = |bytes: &[u8]| {
-        let px = anicraft_doc::decode_png(bytes).expect("a PNG");
+        let px = add_ani_doc::decode_png(bytes).expect("a PNG");
         let a = |x: u32, y: u32| px.rgba[((y * px.width + x) * 4 + 3) as usize];
         (a(1, 1), a(100, 100))
     };

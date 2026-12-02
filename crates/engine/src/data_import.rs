@@ -13,8 +13,8 @@
 //!   (`[["age", "pinus"], [1, 3], …]`), an object of columns (`{"age": [1, …], "pinus": [3, …]}`)
 //!   or `{"columns": [names], "rows": [[…], …]}`; a plain array of numbers is one column.
 
-use anicraft_doc::DataColumn;
-use anicraft_doc::data::{MAX_CELLS, MAX_COLUMNS, MAX_COLUMN_NAME, MAX_ROWS, clean_column_name};
+use add_ani_doc::DataColumn;
+use add_ani_doc::data::{MAX_CELLS, MAX_COLUMNS, MAX_COLUMN_NAME, MAX_ROWS, clean_column_name};
 use serde::de::{DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use std::cell::Cell;
 use std::collections::HashMap;

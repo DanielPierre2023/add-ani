@@ -2,8 +2,8 @@
 //! into a folder (ADR 0053).
 
 use crate::Session;
-use anicraft_doc::{BitmapId, Element, ElementKind, FolderId, LibraryEntry, LibraryItem, Paint, SymbolId, SymbolKind, sample};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_doc::{BitmapId, Element, ElementKind, FolderId, LibraryEntry, LibraryItem, Paint, SymbolId, SymbolKind, sample};
+use add_ani_geom::{Affine, Path, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -28,15 +28,15 @@ fn sym(s: &Session, name: &str) -> u64 {
 /// A `w`×`h` bitmap of one colour, added to the Library.
 fn add_bitmap(s: &mut Session, name: &str, w: u32, h: u32) -> BitmapId {
     let id = BitmapId(s.doc.alloc_id());
-    let bytes = anicraft_render::encode_png(w, h, &[255, 0, 0, 255].repeat((w * h) as usize)).unwrap();
-    s.doc.bitmaps.push(Arc::new(anicraft_doc::Bitmap::from_png(id, name, bytes).unwrap()));
+    let bytes = add_ani_render::encode_png(w, h, &[255, 0, 0, 255].repeat((w * h) as usize)).unwrap();
+    s.doc.bitmaps.push(Arc::new(add_ani_doc::Bitmap::from_png(id, name, bytes).unwrap()));
     id
 }
 
 fn add_sound(s: &mut Session, name: &str) -> u64 {
-    let id = anicraft_doc::SoundId(s.doc.alloc_id());
+    let id = add_ani_doc::SoundId(s.doc.alloc_id());
     let wav = crate::cmds_sound::test_wav(8000, &[0.25; 8000]);
-    s.doc.sounds.push(Arc::new(anicraft_doc::Sound::from_data(id, name, wav).unwrap()));
+    s.doc.sounds.push(Arc::new(add_ani_doc::Sound::from_data(id, name, wav).unwrap()));
     id.0
 }
 
@@ -45,7 +45,7 @@ fn element(s: &Session, id: u64) -> Element {
     s.timeline().layers.iter().flat_map(|l| &l.keyframes).flat_map(|k| &k.elements).find(|e| e.id.0 == id).map(|e| (**e).clone()).unwrap_or_else(|| panic!("no element {id}"))
 }
 
-fn shape(e: &Element) -> &anicraft_doc::Shape {
+fn shape(e: &Element) -> &add_ani_doc::Shape {
     match &e.kind {
         ElementKind::Shape(sh) => sh,
         k => panic!("not a shape: {k:?}"),

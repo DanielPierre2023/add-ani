@@ -10,10 +10,10 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::theme::{T, TARGET, Type, color, font, text};
-use anicraft_engine::StateId;
-use anicraft_engine::doc::{LayerKind, SymbolKind};
-use anicraft_engine::explorer::{self, NodeKind, Options, Row, Show, Tree};
-use anicraft_engine::find::Scope;
+use add_ani_engine::StateId;
+use add_ani_engine::doc::{LayerKind, SymbolKind};
+use add_ani_engine::explorer::{self, NodeKind, Options, Row, Show, Tree};
+use add_ani_engine::find::Scope;
 use egui::{Key, Rect, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -124,7 +124,7 @@ fn row_text(r: &Row) -> String {
             _ => crate::i18n::t(kind_name(r.kind)).to_string(),
         },
         NodeKind::Handler => {
-            let event = anicraft_engine::doc::actions::ButtonEvent::ALL.iter().find(|e| e.key() == r.name).map_or(r.name.as_str(), |e| crate::i18n::t(e.label()));
+            let event = add_ani_engine::doc::actions::ButtonEvent::ALL.iter().find(|e| e.key() == r.name).map_or(r.name.as_str(), |e| crate::i18n::t(e.label()));
             tr!("On {event}: {actions}", event = event, actions = r.extra)
         }
         NodeKind::Instance(_) if !r.extra.is_empty() => tr!("{instance} ({symbol})", instance = r.extra, symbol = r.name),

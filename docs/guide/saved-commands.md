@@ -65,12 +65,12 @@ commands, or that ask for something they may not do, are refused with the reason
 The same commands work [headless](working-headless.md):
 
 ```sh
-anicraft-cli run scene.anicraft "Turn and Fade.json" --save out.anicraft
-anicraft-cli exec scene.anicraft macro.run '{"path": "Turn and Fade.json"}'
+add-ani-cli run scene.anicraft "Turn and Fade.json" --save out.anicraft
+add-ani-cli exec scene.anicraft macro.run '{"path": "Turn and Fade.json"}'
 ```
 
-`anicraft-cli run` takes either a saved command or a plain list of `{cmd, params}`. Assistants
-using the MCP server call `macro.run` through `anicraft_run`. `macro.history`, `macro.save`,
+`add-ani-cli run` takes either a saved command or a plain list of `{cmd, params}`. Assistants
+using the MCP server call `macro.run` through `add_ani_run`. `macro.history`, `macro.save`,
 `macro.list`, `macro.rename`, `macro.move`, `macro.delete` and `macro.import` are in the
 [command reference](reference/commands.md).
 

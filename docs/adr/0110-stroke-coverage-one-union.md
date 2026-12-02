@@ -8,7 +8,7 @@
 ## Context
 
 The CPU oracle works out a pixel's coverage by adding up the signed area every edge sweeps
-across it and folding the sum by the fill rule (`anicraft_render::raster`). That is exact when
+across it and folding the sum by the fill rule (`add_ani_render::raster`). That is exact when
 the loops it is given don't overlap. It is not exact where two loops each cover part of one
 pixel: both parts are added, as if they lay side by side.
 
@@ -32,7 +32,7 @@ arithmetic (ADR 0019), so it had the same error.
 
 ### 1. The stroker hands over loops that don't overlap
 
-`anicraft_render::stroke` still means the same stroke: a trapezoid per segment, the join on
+`add_ani_render::stroke` still means the same stroke: a trapezoid per segment, the join on
 the outside of each bend, the cap at each open end, dashes cut by arc length. It now builds
 it as an outline, in two steps.
 
@@ -51,7 +51,7 @@ loops, the left edges one way and the right edges the other. Between two segment
 Every part of such an outline is wound the same way as the pieces were, so where it overlaps
 itself or another run the winding numbers add and never cancel: no hole can open.
 
-**The loops are then united** by `anicraft_geom::polygons::union`: the area with non-zero
+**The loops are then united** by `add_ani_geom::polygons::union`: the area with non-zero
 winding, as loops that don't overlap, outer boundaries one way round and holes the other.
 The union is taken on an integer grid (the `i_overlay` crate, MIT OR Apache-2.0): points snap
 to about 2³⁰ steps across the stroke's bounds and from there the arithmetic is exact, so edges
@@ -72,7 +72,7 @@ Paint Bucket's walls; the stage's selection overlay.
 
 * **Unite the old pieces.** Right, and far too slow to do every frame: a wide curve's 211
   overlapping pieces took 1.6 ms with `i_overlay` and 13 ms with the planar map of merge
-  drawing (`anicraft_geom::outline::unite`, built to keep curves for editing, not for
+  drawing (`add_ani_geom::outline::unite`, built to keep curves for editing, not for
   speed), against 20 µs to stroke it. An outline that is already nearly clean unites in
   about 60 ns an edge.
 * **A rasterizer that resolves winding inside a pixel** (sub-scanlines, or exact per-pixel
@@ -124,7 +124,7 @@ few per cent on an unusual scene. Left for when a profile asks for it.
   pays most of it back.
 * **One new dependency**, `i_overlay` 9.2 with `i_float`, `i_shape`, `i_tree` and
   `i_key_sort` (MIT; no build script, no unsafe in our use, no default features). It sits in
-  `anicraft-geom`. Its input is sanitized first (finite points, coordinates under 10¹²); the
+  `add-ani-geom`. Its input is sanitized first (finite points, coordinates under 10¹²); the
   command fuzz and the stroker's degenerate-input tests run through it.
 * The stroker's public functions keep their names and arguments; they return an outline's
   loops where they returned overlapping pieces. Nothing depended on the pieces but tests.
@@ -132,7 +132,7 @@ few per cent on an unusual scene. Left for when a profile asks for it.
 ## Not yet
 
 * One geometry for a line and its converted fill on curves (stroke from the curve's offset
-  curves, as `anicraft_geom::outline` does, instead of from the flattened middle), which
+  curves, as `add_ani_geom::outline` does, instead of from the flattened middle), which
   would bring that comparison to 1/255 everywhere.
 * A per-stroke cache of outlines for strokes that don't move between frames.
 * Dashes measured along the curve rather than its flattening (a dash's end can sit a

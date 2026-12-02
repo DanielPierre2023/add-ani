@@ -1,8 +1,8 @@
 //! The fill swatch's gradients, Lock Fill and the Gradient Transform tool's command (ADR 0074).
 
 use crate::Session;
-use anicraft_doc::{ElementId, ElementKind, Paint, Rgba, Shape, Spread};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_doc::{ElementId, ElementKind, Paint, Rgba, Shape, Spread};
+use add_ani_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -164,9 +164,9 @@ fn transform_fill_moves_turns_scales_and_skews_analytically() {
 fn transform_fill_turns_bitmap_fills_and_refuses_what_it_cannot_do() {
     let mut s = Session::default();
     // A 4 × 2 bitmap from the library, poured into a square.
-    let png = anicraft_render::encode_png(4, 2, &[255; 32]).unwrap();
+    let png = add_ani_render::encode_png(4, 2, &[255; 32]).unwrap();
     let id = s.doc.alloc_id();
-    s.doc.bitmaps.push(std::sync::Arc::new(anicraft_doc::Bitmap::from_png(anicraft_doc::BitmapId(id), "tile.png", png).unwrap()));
+    s.doc.bitmaps.push(std::sync::Arc::new(add_ani_doc::Bitmap::from_png(add_ani_doc::BitmapId(id), "tile.png", png).unwrap()));
     let a = square(&mut s, 100.0);
     run(&mut s, "paint.set_fill", json!({"type": "bitmap", "bitmap": id}));
     let (sh, m) = shape(&s, a);

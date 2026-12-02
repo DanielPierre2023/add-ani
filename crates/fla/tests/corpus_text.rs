@@ -1,6 +1,6 @@
 //! Differential text test against the ground-truth corpus `corpus.tsv` pins (never committed),
 //! run only when it is available: `scripts/fetch-fla-corpus.sh <folder>`, then
-//! `ANICRAFT_FLA_CORPUS=<folder> cargo test -p anicraft-fla --test corpus_text -- --nocapture`.
+//! `ADD_ANI_FLA_CORPUS=<folder> cargo test -p add-ani-fla --test corpus_text -- --nocapture`.
 //!
 //! Every `CPicText` record in the legacy files is decoded and paired with its Animate twin's
 //! `DOMStaticText` / `DOMDynamicText` (by characters and position), then compared field by
@@ -8,13 +8,13 @@
 //! BY-NC-SA), so they stay out of the MIT-licensed repo: these tests observe behaviour, they
 //! don't commit fixtures.
 
-use anicraft_fla::text::{self, Alignment, TextRecord};
-use anicraft_xml::Element as X;
+use add_ani_fla::text::{self, Alignment, TextRecord};
+use add_ani_xml::Element as X;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 fn corpus() -> Option<PathBuf> {
-    std::env::var_os("ANICRAFT_FLA_CORPUS").map(PathBuf::from)
+    std::env::var_os("ADD_ANI_FLA_CORPUS").map(PathBuf::from)
 }
 
 /// The corpus's legacy files and their Animate twins (a zip package, or the extracted folder
@@ -130,7 +130,7 @@ fn twin_texts(path: &Path) -> Vec<Twin> {
     }
     let mut out = Vec::new();
     for (name, xml) in docs {
-        let root = anicraft_xml::parse(&xml).unwrap_or_else(|e| panic!("{}: {name}: {e:?}", path.display()));
+        let root = add_ani_xml::parse(&xml).unwrap_or_else(|e| panic!("{}: {name}: {e:?}", path.display()));
         walk(&root, &name, &mut out);
     }
     out
@@ -156,10 +156,10 @@ fn compare(t: &TextRecord, w: &Twin) -> Vec<(&'static str, bool)> {
         ("autoExpand", t.auto_expand == (a("autoExpand") == Some("true"))),
         ("selected", t.selected == (a("selected") == Some("true"))),
         ("locked", t.locked == (a("locked") == Some("true"))),
-        ("static or dynamic", (t.kind == anicraft_doc::TextKind::Dynamic) == (w.kind == "DOMDynamicText") && w.kind != "DOMInputText"),
-        ("lineType", (t.lines == anicraft_doc::LineType::Multiline) == (a("lineType") == Some("multiline"))),
-        ("static isSelectable", t.kind != anicraft_doc::TextKind::Static || t.selectable == (a("isSelectable") != Some("false"))),
-        ("dynamic isSelectable", t.kind == anicraft_doc::TextKind::Static || a("isSelectable") != Some("false")),
+        ("static or dynamic", (t.kind == add_ani_doc::TextKind::Dynamic) == (w.kind == "DOMDynamicText") && w.kind != "DOMInputText"),
+        ("lineType", (t.lines == add_ani_doc::LineType::Multiline) == (a("lineType") == Some("multiline"))),
+        ("static isSelectable", t.kind != add_ani_doc::TextKind::Static || t.selectable == (a("isSelectable") != Some("false"))),
+        ("dynamic isSelectable", t.kind == add_ani_doc::TextKind::Static || a("isSelectable") != Some("false")),
         ("antiAliasThickness", match (t.anti_alias_thickness(), a("antiAliasThickness")) {
             (None, None) => true,
             (Some(v), Some(x)) => x.parse::<f32>().is_ok_and(|x| x == v),
@@ -192,9 +192,9 @@ fn compare(t: &TextRecord, w: &Twin) -> Vec<(&'static str, bool)> {
             ("run alpha", (s.rgba[3] as f64 / 255.0 - num(ra.get("alpha"), 1.0)).abs() < 0.003),
             ("run autoKern", s.auto_kern == (g("autoKern") != Some("false"))),
             ("run characterPosition", s.shift == match g("characterPosition") {
-                Some("superscript") => anicraft_doc::BaselineShift::Superscript,
-                Some("subscript") => anicraft_doc::BaselineShift::Subscript,
-                _ => anicraft_doc::BaselineShift::Normal,
+                Some("superscript") => add_ani_doc::BaselineShift::Superscript,
+                Some("subscript") => add_ani_doc::BaselineShift::Subscript,
+                _ => add_ani_doc::BaselineShift::Normal,
             }),
             ("run alignment", align == g("alignment")),
             // Animate leaves lineSpacing out at its default, 2 px (stored as 40 twips).
@@ -210,7 +210,7 @@ fn compare(t: &TextRecord, w: &Twin) -> Vec<(&'static str, bool)> {
 #[test]
 fn every_corpus_text_record_decodes_like_its_twin() {
     let Some(dir) = corpus() else { return };
-    let fonts = anicraft_text::Fonts::get();
+    let fonts = add_ani_text::Fonts::get();
     let has_fonts = fonts.resolve("").is_some();
     let (mut heads, mut decoded, mut paired, mut exact, mut elements) = (0usize, 0usize, 0usize, 0usize, 0usize);
     let mut checks: BTreeMap<&'static str, (usize, usize)> = BTreeMap::new();
@@ -222,14 +222,14 @@ fn every_corpus_text_record_decodes_like_its_twin() {
             continue;
         }
         let data = std::fs::read(&legacy_path).expect("legacy reads");
-        let file = anicraft_fla::cfb::Compound::new(&data).expect("opens");
+        let file = add_ani_fla::cfb::Compound::new(&data).expect("opens");
         let contents = file.stream("Contents").expect("Contents reads");
-        let labels: BTreeMap<String, String> = anicraft_fla::doc::library(&contents, &mut anicraft_fla::Report::default()).into_iter().collect();
+        let labels: BTreeMap<String, String> = add_ani_fla::doc::library(&contents, &mut add_ani_fla::Report::default()).into_iter().collect();
         let twins = twin_texts(&twin_path);
         let mut used = vec![false; twins.len()];
-        let (mut faces, mut report) = (text::Faces::new(), anicraft_fla::Report::default());
+        let (mut faces, mut report) = (text::Faces::new(), add_ani_fla::Report::default());
         for entry in file.entries() {
-            if entry.kind != anicraft_fla::cfb::Kind::Stream {
+            if entry.kind != add_ani_fla::cfb::Kind::Stream {
                 continue;
             }
             let bytes = file.stream(&entry.path).expect("stream reads");
@@ -282,18 +282,18 @@ fn every_corpus_text_record_decodes_like_its_twin() {
                 // The record as a document element, laid out as the XFL importer lays out
                 // the twin: its text, kind and line type.
                 if has_fonts {
-                    let element = t.to_element(anicraft_doc::ElementId(1), fonts, &mut faces, &mut report);
+                    let element = t.to_element(add_ani_doc::ElementId(1), fonts, &mut faces, &mut report);
                     let shown = chars.replace(['\r'], "\n");
                     match (&element, t.kind) {
                         (Some(e), kind) => {
                             elements += 1;
-                            let anicraft_doc::ElementKind::Text(b) = &e.kind else { panic!("a text element") };
-                            let want = if kind == anicraft_doc::TextKind::Static { shown.trim_end() } else { shown.trim_end_matches('\n') };
-                            if b.text != want || b.field.as_ref().map(|f| (f.kind, f.lines)) != (kind != anicraft_doc::TextKind::Static).then_some((kind, t.lines)) {
+                            let add_ani_doc::ElementKind::Text(b) = &e.kind else { panic!("a text element") };
+                            let want = if kind == add_ani_doc::TextKind::Static { shown.trim_end() } else { shown.trim_end_matches('\n') };
+                            if b.text != want || b.field.as_ref().map(|f| (f.kind, f.lines)) != (kind != add_ani_doc::TextKind::Static).then_some((kind, t.lines)) {
                                 problems.push(format!("{legacy} {} @{}: element text or field differs", entry.path, t.head));
                             }
                         }
-                        (None, anicraft_doc::TextKind::Static) if shown.trim_end().is_empty() => {}
+                        (None, add_ani_doc::TextKind::Static) if shown.trim_end().is_empty() => {}
                         (None, _) => problems.push(format!("{legacy} {} @{}: no element", entry.path, t.head)),
                     }
                 }

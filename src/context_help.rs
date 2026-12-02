@@ -5,7 +5,7 @@
 //!
 //! The map from tools, panels, dialogs and command namespaces to the guide is here, written as
 //! chapter links (`timeline.md#onion-skin`) so the guide's own link check proves every one of
-//! them names a heading that exists (`anicraft_guide::check_targets`); tests also require one
+//! them names a heading that exists (`add_ani_guide::check_targets`); tests also require one
 //! for every tool, panel, dialog and command namespace, so a new one can't ship without help.
 
 use crate::app::{App, Tool};
@@ -183,7 +183,7 @@ impl Dialog {
             Dialog::AudioKeys => "images-and-sound.md#convert-audio-to-keyframes",
             Dialog::LipSync => "images-and-sound.md#auto-lip-sync",
             Dialog::Recover => "getting-started.md#autosave-and-crash-recovery",
-            Dialog::Updates => "getting-started.md#install-anicraft",
+            Dialog::Updates => "getting-started.md#install-add-ani",
             Dialog::ManageWorkspaces => "workspace.md#workspaces",
             Dialog::SaveAsCommand => "saved-commands.md#saving-steps-as-a-command",
             Dialog::ManageSavedCommands => "saved-commands.md#managing-saved-commands",
@@ -274,7 +274,7 @@ pub fn command_topic(id: &str) -> &'static str {
 }
 
 /// The book's page for a chapter link: `timeline.md#onion-skin` → `timeline.html#onion-skin`
-/// (the book's own rule, `anicraft_guide::target_html`; the web build doesn't link the book).
+/// (the book's own rule, `add_ani_guide::target_html`; the web build doesn't link the book).
 pub fn page_of(target: &str) -> String {
     let html = |f: &str| f.strip_suffix(".md").map_or_else(|| f.to_string(), |stem| format!("{stem}.html"));
     match target.split_once('#') {
@@ -290,7 +290,7 @@ pub const SEARCH_PAGE: &str = "search.html";
 /// build serves it beside the editor instead, so it doesn't know the headings.
 pub fn heading_of(target: &str) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
-    return anicraft_guide::heading_of(anicraft_guide::PAGES, target);
+    return add_ani_guide::heading_of(add_ani_guide::PAGES, target);
     #[cfg(target_arch = "wasm32")]
     {
         let _ = target;
@@ -431,8 +431,8 @@ pub fn help_for_this(app: &mut App, ctx: &egui::Context, pointer: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::sample;
 
     fn all_targets() -> Vec<&'static str> {
         let mut v: Vec<&'static str> = Tool::ALL.iter().map(|t| tool_topic(*t)).collect();
@@ -445,24 +445,24 @@ mod tests {
 
     #[test]
     fn every_place_in_the_map_is_a_heading_of_the_guide() {
-        let problems = anicraft_guide::check_targets(anicraft_guide::PAGES, &all_targets());
+        let problems = add_ani_guide::check_targets(add_ani_guide::PAGES, &all_targets());
         assert!(problems.is_empty(), "context help points at places the guide doesn't have:\n{}", problems.join("\n"));
         // And each opens a page the book has, with a heading to name in the status bar.
-        let site: Vec<String> = anicraft_guide::site().into_iter().map(|f| f.path).collect();
-        assert_eq!(SEARCH_PAGE, anicraft_guide::SEARCH_PAGE);
+        let site: Vec<String> = add_ani_guide::site().into_iter().map(|f| f.path).collect();
+        assert_eq!(SEARCH_PAGE, add_ani_guide::SEARCH_PAGE);
         for t in all_targets() {
-            let page = anicraft_guide::target_html(t);
+            let page = add_ani_guide::target_html(t);
             assert_eq!(page_of(t), page, "the shell opens the page the book has");
             let file = page.split('#').next().unwrap_or("");
             assert!(site.iter().any(|p| p == file), "{t}: no page {file}");
-            assert!(anicraft_guide::heading_of(anicraft_guide::PAGES, t).is_some(), "{t}");
+            assert!(add_ani_guide::heading_of(add_ani_guide::PAGES, t).is_some(), "{t}");
         }
     }
 
     #[test]
     fn every_command_namespace_has_a_place() {
         let mut missing: Vec<String> = Vec::new();
-        for c in anicraft_engine::commands() {
+        for c in add_ani_engine::commands() {
             let ns = c.id.split('.').next().unwrap_or("");
             if !COMMAND_TOPICS.iter().any(|(p, _)| *p == format!("{ns}.")) && !missing.contains(&ns.to_string()) {
                 missing.push(ns.to_string());

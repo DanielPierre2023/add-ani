@@ -4,8 +4,8 @@ use crate::camera::Camera;
 use crate::nine_slice::Slicing;
 use crate::player::PlayerState;
 use crate::{ColorTransform, Document, Element, ElementId, ElementKind, Layer, LayerId, LayerKind, MaskMode, Paint, Rgba, Shape, Stroke, SymbolId, SymbolKind, Timeline, TweenKind};
-use anicraft_geom::walk::PathWalk;
-use anicraft_geom::{Affine, FillRule, Path, Vec2};
+use add_ani_geom::walk::PathWalk;
+use add_ani_geom::{Affine, FillRule, Path, Vec2};
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::sync::Arc;
@@ -15,7 +15,7 @@ pub const MAX_SYMBOL_DEPTH: usize = 32;
 
 /// The work one evaluation (or one bounds query) may do, nested symbols and groups included
 /// (ADR 0128). The depth cap alone leaves a symbol holding two instances of the next, 32 deep,
-/// to expand 2^32 times, which no file may make AniCraft do: past the allowance the rest is
+/// to expand 2^32 times, which no file may make ADD Ani do: past the allowance the rest is
 /// left out, so a hostile or damaged document draws in part instead of hanging or running
 /// out of memory, and the result says so ([`DisplayList::left_out`]). Real scenes stay far
 /// below it (the heaviest benchmark has 50,000 shapes).
@@ -194,7 +194,7 @@ impl DisplayList {
 
     /// Whether stage point `p` lies inside clip `clip` (and every clip enclosing it): the test
     /// that keeps masked-away parts of a shape from being picked.
-    pub fn clip_contains(&self, clip: u32, p: anicraft_geom::Vec2) -> bool {
+    pub fn clip_contains(&self, clip: u32, p: add_ani_geom::Vec2) -> bool {
         let mut c = Some(clip);
         for _ in 0..self.clip_parents.len() {
             let Some(id) = c else { return true };
@@ -447,7 +447,7 @@ fn raw_stroke(e: &Element) -> Option<&Stroke> {
 /// too, so an end says nothing about whose edge the run is. An edge two fills share (their
 /// outlines joined there) goes with the lower of the two, the first in the stack.
 fn fill_of(els: &[Arc<Element>], path: &Path, xf: &Affine) -> Option<usize> {
-    let middle = |pl: anicraft_geom::Polyline| {
+    let middle = |pl: add_ani_geom::Polyline| {
         let k = pl.points.len() / 2;
         match (pl.points.get(k.wrapping_sub(1)), pl.points.get(k)) {
             (Some(a), Some(b)) => Some(a.lerp(*b, 0.5)),
@@ -457,7 +457,7 @@ fn fill_of(els: &[Arc<Element>], path: &Path, xf: &Affine) -> Option<usize> {
     };
     if let Some(p) = path.flatten(xf, 0.25).into_iter().next().and_then(middle)
         && let Some((k, _)) = els.iter().enumerate().find(|(_, e)| {
-            matches!(&e.kind, ElementKind::Shape(s) if s.merge && s.fill.is_some() && (s.path.contains(p, &e.transform, s.fill_rule) || s.path.distance_to_edge(p, &e.transform) <= 2.0 * anicraft_geom::planar::SNAP))
+            matches!(&e.kind, ElementKind::Shape(s) if s.merge && s.fill.is_some() && (s.path.contains(p, &e.transform, s.fill_rule) || s.path.distance_to_edge(p, &e.transform) <= 2.0 * add_ani_geom::planar::SNAP))
         })
     {
         return Some(k);
@@ -511,7 +511,7 @@ fn joined_runs(els: &[Arc<Element>], by_fill: bool) -> Vec<Joined> {
         // A dash pattern restarts, and a width profile is measured, on each run; chained, the
         // pattern and widths would jump on the first frame after the key. Such runs stay apart.
         if chained(&j.el) && let ElementKind::Shape(s) = &mut j.el.kind {
-            s.path = Arc::new(anicraft_geom::morph::chain(&s.path, anicraft_geom::planar::SNAP));
+            s.path = Arc::new(add_ani_geom::morph::chain(&s.path, add_ani_geom::planar::SNAP));
         }
     }
     out
@@ -519,7 +519,7 @@ fn joined_runs(els: &[Arc<Element>], by_fill: bool) -> Vec<Joined> {
 
 /// `e` with its origin moved to `origin` (in its parent's space) and its path moved back, so
 /// it looks the same.
-fn rebase(e: &mut Element, origin: anicraft_geom::Vec2) {
+fn rebase(e: &mut Element, origin: add_ani_geom::Vec2) {
     let mut moved = e.transform;
     moved.m[4] = origin.x;
     moved.m[5] = origin.y;
@@ -581,7 +581,7 @@ fn pair_joined(a: &[Joined], b: &[Joined]) -> Vec<Option<usize>> {
 fn chained_for_morph(el: &Element) -> Element {
     let mut e = el.clone();
     if let ElementKind::Shape(s) = &mut e.kind {
-        s.path = Arc::new(anicraft_geom::morph::chain(&s.path, anicraft_geom::planar::SNAP));
+        s.path = Arc::new(add_ani_geom::morph::chain(&s.path, add_ani_geom::planar::SNAP));
     }
     e
 }
@@ -623,7 +623,7 @@ fn morph_raw_strokes(kf: &crate::Keyframe, next: &crate::Keyframe, t: Progress, 
     let placed = if kf.hints.is_empty() { Vec::new() } else { crate::hints::placed_hints(kf, next) };
     // The hints placed on what `on_a` and `on_b` pick, in the spaces of `x` and `y`.
     let hints =
-        |on_a: &dyn Fn(usize) -> bool, on_b: &dyn Fn(usize) -> bool, x: &Element, y: &Element| -> Vec<(anicraft_geom::Vec2, anicraft_geom::Vec2)> {
+        |on_a: &dyn Fn(usize) -> bool, on_b: &dyn Fn(usize) -> bool, x: &Element, y: &Element| -> Vec<(add_ani_geom::Vec2, add_ani_geom::Vec2)> {
             let (Some(ia), Some(ib)) = (x.transform.inverse(), y.transform.inverse()) else { return Vec::new() };
             placed.iter().filter(|h| on_a(h.0) && on_b(h.1)).map(|h| (ia.apply(h.2), ib.apply(h.3))).collect()
         };
@@ -687,10 +687,10 @@ fn morph_raw_strokes(kf: &crate::Keyframe, next: &crate::Keyframe, t: Progress, 
 }
 
 /// Interpolates two elements; `None` when they cannot tween. With `morph` (a shape tween),
-/// shapes of different structure blend through [`anicraft_geom::morph`], steered by `hints`
+/// shapes of different structure blend through [`add_ani_geom::morph`], steered by `hints`
 /// (shape hints in each element's own space, ADR 0023); otherwise a shape changes only when
 /// both keyframes share its structure.
-fn interpolate(a: &Element, b: &Element, pr: Progress, morph: bool, hints: &[(anicraft_geom::Vec2, anicraft_geom::Vec2)], guide: Option<(&PathWalk, bool)>) -> Option<Element> {
+fn interpolate(a: &Element, b: &Element, pr: Progress, morph: bool, hints: &[(add_ani_geom::Vec2, add_ani_geom::Vec2)], guide: Option<(&PathWalk, bool)>) -> Option<Element> {
     let t = pr.main;
     let kind = match (&a.kind, &b.kind) {
         (ElementKind::Shape(sa), ElementKind::Shape(sb)) => {
@@ -704,7 +704,7 @@ fn interpolate(a: &Element, b: &Element, pr: Progress, morph: bool, hints: &[(an
             } else if Arc::ptr_eq(&sa.path, &sb.path) && hints.is_empty() {
                 sa.path.clone()
             } else if morph {
-                anicraft_geom::morph::morph_hinted(&sa.path, &sb.path, hints, t).map(Arc::new).unwrap_or_else(|| sa.path.clone())
+                add_ani_geom::morph::morph_hinted(&sa.path, &sb.path, hints, t).map(Arc::new).unwrap_or_else(|| sa.path.clone())
             } else {
                 sa.path.lerp(&sb.path, t).map(Arc::new).unwrap_or_else(|| sa.path.clone())
             };
@@ -768,8 +768,8 @@ fn interpolate(a: &Element, b: &Element, pr: Progress, morph: bool, hints: &[(an
     // the area (sx · sy; skew and rotation don't change it) of two keys that share it stays on
     // every frame, and eases smoothly from one to the other when they don't.
     if pr.keep_area {
-        d.sx = anicraft_geom::lerp_geometric(da.sx, db.sx, pr.scale);
-        d.sy = anicraft_geom::lerp_geometric(da.sy, db.sy, pr.scale);
+        d.sx = add_ani_geom::lerp_geometric(da.sx, db.sx, pr.scale);
+        d.sy = add_ani_geom::lerp_geometric(da.sy, db.sy, pr.scale);
     }
     let mut transform = d.compose();
     // An instance with a transformation point (ADR 0111) turns, scales and skews about it: the
@@ -1274,7 +1274,7 @@ fn field_items(t: &crate::TextBlock, f: &crate::TextField, live: Option<(Option<
     out.clip_parents.push(clip);
     out.items.push(item(rect.clone(), xf, Some(Paint::Solid(Rgba::BLACK)), None, clip, Some(inner)));
     let (state, focused) = live.unwrap_or((None, false));
-    let scroll = state.map_or(anicraft_geom::Vec2::ZERO, |s| s.scroll);
+    let scroll = state.map_or(add_ani_geom::Vec2::ZERO, |s| s.scroll);
     let text_xf = xf.mul(&Affine::translate(-scroll.x, -scroll.y));
     let look = state.and_then(|s| s.look.as_deref());
     // The selection, under the text.
@@ -1321,7 +1321,7 @@ fn field_items(t: &crate::TextBlock, f: &crate::TextField, live: Option<(Option<
     if let (true, Some(st), crate::TextKind::Input) = (focused, state, f.kind)
         && st.caret == st.anchor
     {
-        let (at, lh) = look.map_or((anicraft_geom::Vec2::ZERO, t.size * 1.2), |l| (l.caret_at(st.caret), l.line_height));
+        let (at, lh) = look.map_or((add_ani_geom::Vec2::ZERO, t.size * 1.2), |l| (l.caret_at(st.caret), l.line_height));
         let r = Path::rect(crate::FIELD_GUTTER + at.x - 0.5, crate::FIELD_GUTTER + at.y, 1.0, lh);
         out.items.push(item(Arc::new(r), text_xf, Some(Paint::Solid(t.color)), None, Some(inner), None));
     }
@@ -1337,10 +1337,10 @@ fn field_items(t: &crate::TextBlock, f: &crate::TextField, live: Option<(Option<
 /// The stroke keeps its width (times the shape's own scale inside the symbol); gradients follow
 /// the map, their size the shape's own scale times the instance's.
 fn sliced_shape(s: &Shape, own: &Affine, sl: &Slicing) -> (Arc<Path>, Affine, Option<Paint>, Option<Stroke>) {
-    let path = Arc::new(anicraft_geom::slice::slice_path(&s.path, own, &sl.map));
+    let path = Arc::new(add_ani_geom::slice::slice_path(&s.path, own, &sl.map));
     let k = own.mean_scale();
     let stroke = s.stroke.as_ref().map(|st| if (k - 1.0).abs() > 1e-6 { st.scaled(k) } else { st.clone() });
-    let at = |p: anicraft_geom::Vec2| sl.map.map(own.apply(p));
+    let at = |p: add_ani_geom::Vec2| sl.map.map(own.apply(p));
     let size = k * sl.scale.mean_scale();
     let fill = s.fill.as_ref().map(|f| {
         let mut f = f.clone();

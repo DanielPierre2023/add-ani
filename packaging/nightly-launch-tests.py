@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic tests for the Linux Nightly launchers; no app build, no window.
 
-The plain nightly tar's `anicraft` is the canonical shared template
+The plain nightly tar's `add-ani` is the canonical shared template
 (craft-common-actions scripts/nightly-launcher.sh.in), which the shared nightly producer accepts
 byte for byte; `Template` pins its exact argv. The distro formats install their own launcher
 (packaging/linux/nightly-package-launch.sh): the deb/rpm, the AppImage's AppRun, the Arch handoff and
@@ -21,7 +21,7 @@ LINUX = HERE / "linux"
 LAUNCHER = LINUX / "nightly-launch.sh"
 PACKAGE_LAUNCHER = LINUX / "nightly-package-launch.sh"
 # The tar launcher is the canonical template, so its profile folder is the nightly package identity.
-IDENTITY = "ai.storyteller.anicraft.nightly"
+IDENTITY = "com.addindividualsolutions.add-ani.nightly"
 RECORDER = '#!/bin/sh\nfor arg in "$@"; do printf \'%s\\n\' "$arg"; done\n'
 
 
@@ -54,15 +54,15 @@ class Layout(unittest.TestCase):
         (below). The plain nightly tar is the canonical template and is covered by `Template`."""
         made = {}
         base = self.root / "layouts"
-        # AppImage: AppRun at the AppDir root runs usr/bin/anicraft
-        appdir = base / "AniCraft.AppDir"
-        made["appimage"] = (self.launcher(appdir / "AppRun"), self.script(appdir / "usr/bin/anicraft"))
-        # Arch handoff: bin/anicraft runs bin/.anicraft-nightly/anicraft
+        # AppImage: AppRun at the AppDir root runs usr/bin/add-ani
+        appdir = base / "ADD Ani.AppDir"
+        made["appimage"] = (self.launcher(appdir / "AppRun"), self.script(appdir / "usr/bin/add-ani"))
+        # Arch handoff: bin/add-ani runs bin/.add-ani-nightly/add-ani
         arch = base / "arch"
-        made["arch"] = (self.launcher(arch / "bin/anicraft"), self.script(arch / "bin/.anicraft-nightly/anicraft"))
-        # Flatpak: /app/bin/anicraft-nightly runs /app/bin/anicraft-bin
+        made["arch"] = (self.launcher(arch / "bin/add-ani"), self.script(arch / "bin/.add-ani-nightly/add-ani"))
+        # Flatpak: /app/bin/add-ani-nightly runs /app/bin/add-ani-bin
         flatpak = base / "app"
-        made["flatpak"] = (self.launcher(flatpak / "bin/anicraft-nightly"), self.script(flatpak / "bin/anicraft-bin"))
+        made["flatpak"] = (self.launcher(flatpak / "bin/add-ani-nightly"), self.script(flatpak / "bin/add-ani-bin"))
         return made
 
     def run_launcher(self, command, *arguments, env=None, cwd=None):
@@ -75,7 +75,7 @@ class Layout(unittest.TestCase):
         )
 
     def profile(self, data_home=None):
-        return str(Path(data_home or self.home / ".local/share") / "anicraft-nightly/profile")
+        return str(Path(data_home or self.home / ".local/share") / "add-ani-nightly/profile")
 
     def protocol(self, *files, data_home=None):
         return ["--launch-profile", "nightly-v1", "--profile-root", self.profile(data_home), "--", *files]
@@ -97,16 +97,16 @@ class Layout(unittest.TestCase):
         # ever computed from `..`, so no bundle can plant one beside itself.
         launcher = PACKAGE_LAUNCHER.read_text()
         self.assertIn('[ "$here" = /usr/bin ]', launcher)
-        self.assertIn('/usr/lib/anicraft-nightly/anicraft ', launcher)
+        self.assertIn('/usr/lib/add-ani-nightly/add-ani ', launcher)
         self.assertNotIn("..", launcher)
 
     def test_outside_usr_bin_a_co_installed_stable_program_and_a_planted_lib_are_both_refused(self):
-        # The deb/rpm launcher run from anywhere but /usr/bin: a stable `anicraft` beside it and a
+        # The deb/rpm launcher run from anywhere but /usr/bin: a stable `add-ani` beside it and a
         # program planted in a sibling lib folder are not ours, so it refuses instead of running one.
         prefix = self.root / "prefix"
-        command = self.launcher(prefix / "bin/anicraft-nightly")
-        self.script(prefix / "bin/anicraft", "#!/bin/sh\necho THE-STABLE-PROGRAM\n")
-        self.script(prefix / "lib/anicraft-nightly/anicraft", "#!/bin/sh\necho PLANTED-BY-ANOTHER-USER\n")
+        command = self.launcher(prefix / "bin/add-ani-nightly")
+        self.script(prefix / "bin/add-ani", "#!/bin/sh\necho THE-STABLE-PROGRAM\n")
+        self.script(prefix / "lib/add-ani-nightly/add-ani", "#!/bin/sh\necho PLANTED-BY-ANOTHER-USER\n")
         result = self.run_launcher(command, "walk.anicraft")
         self.assertEqual(result.returncode, 2)
         self.assertIn("not where this launcher was installed", result.stderr)
@@ -114,12 +114,12 @@ class Layout(unittest.TestCase):
 
     def test_a_planted_program_beside_a_bundle_is_never_run(self):
         # An AppImage mount and an extracted tar sit under a folder another local user may own, so a
-        # `../lib/anicraft-nightly/anicraft` there must never stand in for the bundle's own program.
+        # `../lib/add-ani-nightly/add-ani` there must never stand in for the bundle's own program.
         layouts = self.layouts()
         for name in ("appimage", "arch", "flatpak"):
             command, _ = layouts[name]
-            for planted in (command.parent.parent / "lib/anicraft-nightly/anicraft",
-                            command.parent.parent / "lib/anicraft-nightly/anicraft-bin"):
+            for planted in (command.parent.parent / "lib/add-ani-nightly/add-ani",
+                            command.parent.parent / "lib/add-ani-nightly/add-ani-bin"):
                 self.script(planted, "#!/bin/sh\necho PLANTED-BY-ANOTHER-USER\n")
             with self.subTest(layout=name):
                 result = self.run_launcher(command, "walk.anicraft")
@@ -172,10 +172,10 @@ class Layout(unittest.TestCase):
     def test_the_launcher_works_when_it_is_found_on_path(self):
         self.layouts()
         arch = self.root / "layouts/arch/bin"
-        # The Arch packager installs the handoff's bin/anicraft as anicraft-nightly (or keeps it).
-        (arch / "anicraft").rename(arch / "anicraft-nightly")
+        # The Arch packager installs the handoff's bin/add-ani as add-ani-nightly (or keeps it).
+        (arch / "add-ani").rename(arch / "add-ani-nightly")
         result = subprocess.run(
-            ["sh", "-c", 'exec anicraft-nightly "$1"', "sh", "walk.anicraft"],
+            ["sh", "-c", 'exec add-ani-nightly "$1"', "sh", "walk.anicraft"],
             capture_output=True, text=True, timeout=30,
             env={"PATH": f"{arch}:/usr/bin:/bin", "HOME": str(self.home)},
         )
@@ -217,9 +217,9 @@ class Layout(unittest.TestCase):
     def test_the_profile_never_sits_in_or_above_stables_folders(self):
         profile = Path(self.profile())
         parts = profile.parts
-        self.assertEqual(parts[-2:], ("anicraft-nightly", "profile"))
+        self.assertEqual(parts[-2:], ("add-ani-nightly", "profile"))
         for stable in (".config", ".cache", ".local/state"):
-            self.assertNotIn(str(self.home / stable / "anicraft"), str(profile))
+            self.assertNotIn(str(self.home / stable / "add-ani"), str(profile))
 
 
 class InstallContract(unittest.TestCase):
@@ -234,9 +234,9 @@ class InstallContract(unittest.TestCase):
         self.assertIn('install -Dm755 "$HERE/nightly-package-launch.sh" "$NFPM_STAGE/usr/bin/$NFPM_BIN"', package)
         self.assertIn('install -Dm755 "$HERE/nightly-package-launch.sh" "$APPDIR/AppRun"', package)
         self.assertNotIn("<<'WRAPPER'", package)
-        self.assertIn('install -Dm755 "$HERE/nightly-package-launch.sh" "$WORK/stage/bin/anicraft-nightly"', self.read("flatpak-bundle.sh"))
-        self.assertIn('cp "$here/nightly-package-launch.sh" "$stage/bin/anicraft"', self.read("nightly-arch-tar.sh"))
-        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/anicraft"', self.read("nightly.sh"))
+        self.assertIn('install -Dm755 "$HERE/nightly-package-launch.sh" "$WORK/stage/bin/add-ani-nightly"', self.read("flatpak-bundle.sh"))
+        self.assertIn('cp "$here/nightly-package-launch.sh" "$stage/bin/add-ani"', self.read("nightly-arch-tar.sh"))
+        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/add-ani"', self.read("nightly.sh"))
         self.assertFalse((LINUX / "nightly-arch-launch.sh").exists(), "the Arch launcher is the distro one file")
 
     def test_no_format_still_moves_the_settings_folder_through_the_environment(self):
@@ -257,29 +257,29 @@ class InstallContract(unittest.TestCase):
     def test_the_formats_that_ship_a_desktop_entry_point_it_at_the_launcher(self):
         package = self.read("package.sh")
         self.assertIn("Exec=$NFPM_BIN\\1", package)
-        self.assertRegex(package, r"StartupWMClass=ai\.storyteller\.anicraft\.nightly-v1")
+        self.assertRegex(package, r"StartupWMClass=com\.addindividualsolutions\.add-ani\.nightly-v1")
         flatpak = self.read("flatpak-bundle.sh")
-        self.assertIn("Exec=anicraft-nightly", flatpak)
-        self.assertIn("s|^command: anicraft$|command: anicraft-nightly|", flatpak)
+        self.assertIn("Exec=add-ani-nightly", flatpak)
+        self.assertIn("s|^command: add-ani$|command: add-ani-nightly|", flatpak)
         arch = self.read("nightly-arch-tar.sh")
-        self.assertIn("Exec=anicraft-nightly", arch)
+        self.assertIn("Exec=add-ani-nightly", arch)
         self.assertIn("StartupWMClass=$nightly_id", arch)
 
     def test_the_tar_is_the_standard_launcher_and_bin_layout(self):
         # `<app>` is the launcher and `<app>-bin` the GUI it starts, as in every app in the batch,
         # so an unpacked tar starts in its own profile and the shared smoke can query the entry.
         nightly = self.read("nightly.sh")
-        self.assertIn('install -m755 "$NIGHTLY_GUI" "$STAGE/anicraft-bin"', nightly)
-        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/anicraft"', nightly)
-        self.assertIn('[[ "$("$STAGE/anicraft" --version)" == "AniCraft $VERSION (nightly-v1)"', nightly)
+        self.assertIn('install -m755 "$NIGHTLY_GUI" "$STAGE/add-ani-bin"', nightly)
+        self.assertIn('install -m755 "$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/add-ani"', nightly)
+        self.assertIn('[[ "$("$STAGE/add-ani" --version)" == "ADD Ani $VERSION (nightly-v1)"', nightly)
         archive = (HERE / "nightly-archive.py").read_text()
-        self.assertIn('"anicraft-bin"', archive)
-        self.assertNotIn('"anicraft-nightly",\n', archive)
+        self.assertIn('"add-ani-bin"', archive)
+        self.assertNotIn('"add-ani-nightly",\n', archive)
 
     def test_the_flatpak_runs_its_own_gui_and_never_asks_for_a_mime_database_it_drops(self):
         flatpak = self.read("flatpak-bundle.sh")
-        # The sandbox's GUI is `anicraft-bin`, which is what the launcher looks for there.
-        self.assertIn("/app/bin/anicraft-bin", flatpak)
+        # The sandbox's GUI is `add-ani-bin`, which is what the launcher looks for there.
+        self.assertIn("/app/bin/add-ani-bin", flatpak)
         # Nightly deletes share/mime, so the default test must not list it (ls exits 2 under set -e).
         self.assertIn("SHARE_PATHS='/app/share/applications /app/share/metainfo /app/share/icons/hicolor/*/apps'", flatpak)
         self.assertIn("if [[ \"$FLATPAK_ID\" = \"$APP_ID\" ]]; then", flatpak)
@@ -291,52 +291,49 @@ class InstallContract(unittest.TestCase):
 
     def test_the_nightly_build_uses_the_apps_default_features(self):
         common = (HERE / "nightly-common.sh").read_text()
-        # `-p anicraft` with its default features is the GUI a stable build ships (sound output and
+        # `-p add-ani` with its default features is the GUI a stable build ships (sound output and
         # the GPU stage); a --features/--no-default-features here would ship a different app.
-        self.assertIn("cargo build --release --locked -p anicraft --target", common)
+        self.assertIn("cargo build --release --locked -p add-ani --target", common)
         self.assertNotIn("--no-default-features", common)
         self.assertNotIn("--features", common)
 
     def test_the_prepared_identity_reaches_build_rs(self):
         common = (HERE / "nightly-common.sh").read_text()
-        self.assertIn("export ANICRAFT_BUILD_CHANNEL ANICRAFT_VERSION ANICRAFT_BUILD_SHA ANICRAFT_BUILD_DATE", common)
+        self.assertIn("export ADD_ANI_BUILD_CHANNEL ADD_ANI_VERSION ADD_ANI_BUILD_SHA ADD_ANI_BUILD_DATE", common)
         self.assertNotIn("OVERRIDE_VERSION", common)
 
     def test_every_platform_checks_the_line_the_flavor_prints(self):
         # The contract's line is `<App> <version> (nightly-v1)`: the display name is not in it.
-        expected = 'AniCraft $VERSION (nightly-v1)'
+        expected = 'ADD Ani $VERSION (nightly-v1)'
         self.assertIn(f'"{expected}"', (HERE / "nightly-common.sh").read_text())
         self.assertIn(f'"{expected}"', (HERE / "linux/nightly.sh").read_text())
-        self.assertIn('"AniCraft $VERSION (nightly-v1)"', (HERE / "macos/nightly-verify.sh").read_text())
-        self.assertIn("AniCraft $ExpectedVersion (nightly-v1)", (HERE / "windows/nightly.ps1").read_text())
-        workflow = (HERE.parent / ".github/workflows/nightly-builds.yml").read_text()
-        self.assertIn('"AniCraft $ANICRAFT_VERSION (nightly-v1)"', workflow)
-        self.assertIn('"AniCraft $env:ANICRAFT_VERSION (nightly-v1)"', workflow)
+        self.assertIn('"ADD Ani $VERSION (nightly-v1)"', (HERE / "macos/nightly-verify.sh").read_text())
+        self.assertIn("ADD Ani $ExpectedVersion (nightly-v1)", (HERE / "windows/nightly.ps1").read_text())
         for name in ("nightly-common.sh", "macos/nightly-verify.sh", "windows/nightly.ps1"):
-            self.assertNotIn("AniCraft Nightly $", (HERE / name).read_text(), name)
+            self.assertNotIn("ADD Ani Nightly $", (HERE / name).read_text(), name)
 
     def test_the_expected_line_is_the_one_the_flavor_composes(self):
         root = HERE.parent
         self.assertIn('BuildFlavor::NightlyV1 => format!("{stable} (nightly-v1)")', (root / "src/build_flavor.rs").read_text())
         # Both queries use the same form: the prepared version, never the display name.
-        self.assertIn('writeln!(std::io::stdout(), "AniCraft {}", version_line())', (root / "src/main.rs").read_text())
-        self.assertIn('println!("AniCraft {}", version_line())', (root / "src/main.rs").read_text())
+        self.assertIn('writeln!(std::io::stdout(), "ADD Ani {}", version_line())', (root / "src/main.rs").read_text())
+        self.assertIn('println!("ADD Ani {}", version_line())', (root / "src/main.rs").read_text())
         # The window title and the Windows ProductName keep the channel's display name.
-        self.assertIn('LaunchIdentity::NightlyV1 => tr_noop!("AniCraft Nightly")', (root / "src/platform.rs").read_text())
-        self.assertIn("if ($ProductName -ne 'AniCraft Nightly'", (HERE / "windows/nightly.ps1").read_text())
+        self.assertIn('LaunchIdentity::NightlyV1 => tr_noop!("ADD Ani Nightly")', (root / "src/platform.rs").read_text())
+        self.assertIn("if ($ProductName -ne 'ADD Ani Nightly'", (HERE / "windows/nightly.ps1").read_text())
 
     def test_the_window_class_is_the_desktop_entry_class(self):
         platform = (HERE.parent / "src/platform.rs").read_text()
         match = re.search(r'pub const APP_ID_NIGHTLY: &str = "([^"]+)";', platform)
         self.assertIsNotNone(match)
         nightly_id = match[1]
-        self.assertEqual(nightly_id, "ai.storyteller.anicraft.nightly-v1")
+        self.assertEqual(nightly_id, "com.addindividualsolutions.add-ani.nightly-v1")
         for name in ("package.sh", "flatpak-bundle.sh"):
             with self.subTest(file=name):
                 self.assertIn(nightly_id, self.read(name))
         # the Arch handoff builds the same id from the stable one it rewrites.
         arch = self.read("nightly-arch-tar.sh")
-        self.assertIn("app_id=ai.storyteller.anicraft", arch)
+        self.assertIn("app_id=com.addindividualsolutions.add-ani", arch)
         self.assertIn("nightly_id=$app_id.nightly-v1", arch)
         self.assertIn("StartupWMClass=$nightly_id", arch)
 
@@ -347,7 +344,7 @@ class Template(unittest.TestCase):
     """The plain nightly tar's launcher: the canonical shared template, byte for byte.
 
     It is rendered from craft-common-actions scripts/nightly-launcher.sh.in for this app's registry
-    row (entrypoint `anicraft`, binary `anicraft-bin`, identity ai.storyteller.anicraft.nightly);
+    row (entrypoint `add-ani`, binary `add-ani-bin`, identity com.addindividualsolutions.add-ani.nightly);
     the shared nightly producer compares the archive's entry point with that render.
     """
 
@@ -359,10 +356,10 @@ class Template(unittest.TestCase):
         self.home.mkdir()
         self.tree = self.root / "unpacked"
         self.tree.mkdir()
-        self.program = self.tree / "anicraft-bin"
+        self.program = self.tree / "add-ani-bin"
         self.program.write_text(RECORDER, encoding="utf-8")
         self.program.chmod(0o755)
-        self.command = self.tree / "anicraft"
+        self.command = self.tree / "add-ani"
         shutil.copyfile(LAUNCHER, self.command)
         self.command.chmod(0o755)
 
@@ -386,7 +383,7 @@ class Template(unittest.TestCase):
     def test_the_file_is_the_rendered_template(self):
         source = LAUNCHER.read_text(encoding="utf-8")
         self.assertIn("# Nightly launcher generated by craft-common-actions scripts/nightly-launcher.sh.in.", source)
-        self.assertIn('target="$dir/anicraft-bin"', source)
+        self.assertIn('target="$dir/add-ani-bin"', source)
         self.assertIn(f'profile_root="${{XDG_DATA_HOME:-$HOME/.local/share}}/{IDENTITY}"', source)
         self.assertIn('  --launch-profile) exec "$target" "$@" ;;', source)
         for placeholder in ("@BINARY@", "@APP_ID@"):
@@ -411,7 +408,7 @@ class Template(unittest.TestCase):
         self.assertEqual(self.query()[-1], "--version", "the template never forwards -V")
 
     def test_the_launchers_own_profile_line_passes_through_untouched(self):
-        # The ArtCraft Launcher starts the entry point with its own profile pair and per-install root;
+        # The ADD Launcher starts the entry point with its own profile pair and per-install root;
         # the template hands that line to the GUI unchanged and the app's parser validates it.
         managed = str(self.root / "launcher root")
         for supplied in (["--launch-profile", "nightly-v1", "--profile-root", managed, "--"],
@@ -441,7 +438,7 @@ class Template(unittest.TestCase):
         linked = self.root / "linked/bin"
         linked.parent.mkdir()
         linked.symlink_to(self.tree)
-        self.assertEqual(self.argv("walk.anicraft", command=linked / "anicraft"),
+        self.assertEqual(self.argv("walk.anicraft", command=linked / "add-ani"),
                          ["--launch-profile", "nightly-v1", "--profile-root", self.profile(), "--", "walk.anicraft"])
 
     def test_no_data_folder_means_no_launch(self):

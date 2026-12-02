@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AniCraft XFL corpus: unknowns. Self-authored from the public description of the format.
-     What a shape may hold that AniCraft has no reading of, and what it must still draw
+<!-- ADD Ani XFL corpus: unknowns. Self-authored from the public description of the format.
+     What a shape may hold that ADD Ani has no reading of, and what it must still draw
      (ADR 0133): a stroke and a fill of kinds that don't exist (`InkStroke` and `PatternFill`
      are names made up for this file, standing in for whatever a newer version writes), an
      outline run cut short by a command that doesn't exist (`?`) with a whole run after it,

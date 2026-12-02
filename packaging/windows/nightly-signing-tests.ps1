@@ -26,9 +26,9 @@ New-Item -ItemType Directory -Path $root | Out-Null
 $sha = "$(git -C $PSScriptRoot rev-parse HEAD)".Trim()
 $runDate = (Get-Date).ToUniversalTime().ToString('yyyyMMdd')
 $version = "0.3.0-nightly.$runDate.12345.1.g$($sha.Substring(0, 12))"
-$env:ANICRAFT_VERSION = $version
-$env:ANICRAFT_BUILD_SHA = $sha
-$env:ANICRAFT_BUILD_DATE = "$($runDate.Substring(0, 4))-$($runDate.Substring(4, 2))-$($runDate.Substring(6, 2))"
+$env:ADD_ANI_VERSION = $version
+$env:ADD_ANI_BUILD_SHA = $sha
+$env:ADD_ANI_BUILD_DATE = "$($runDate.Substring(0, 4))-$($runDate.Substring(4, 2))-$($runDate.Substring(6, 2))"
 function Invoke-Build([switch] $BuildOnly) {
   $arguments = @{Arch='x64';Version=$version;Target='x86_64-pc-windows-msvc';TargetDir=$root;Dist=(Join-Path $root 'dist')}
   if ($BuildOnly) { $arguments.BuildOnly = $true }

@@ -10,12 +10,12 @@ use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 
 /// The nightly archive names (`packaging/nightly-common.sh`, `packaging/macos/nightly.sh`).
-const ARCHIVE_BINARIES: [&str; 2] = ["anicraft.exe", "anicraft"];
+const ARCHIVE_BINARIES: [&str; 2] = ["add-ani.exe", "add-ani"];
 
 /// The environment variables that would move one of Nightly's folders somewhere else, and the
 /// Windows/Linux/macOS install folders a profile must never sit in.
 const FOLDER_ENV: [&str; 6] =
-    ["ANICRAFT_RECOVERY_DIR", "ANICRAFT_TEMPLATES_DIR", "ANICRAFT_COMMANDS_DIR", "ANICRAFT_THEMES_DIR", "ANICRAFT_LOG_DIR", "ANICRAFT_PLUGINS"];
+    ["ADD_ANI_RECOVERY_DIR", "ADD_ANI_TEMPLATES_DIR", "ADD_ANI_COMMANDS_DIR", "ADD_ANI_THEMES_DIR", "ADD_ANI_LOG_DIR", "ADD_ANI_PLUGINS"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Platform {
@@ -110,14 +110,14 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
         Platform::Windows => {
             let mut roots = ["APPDATA", "LOCALAPPDATA"]
                 .into_iter()
-                .map(|key| required_base(env, key).map(|p| p.join("AniCraft")))
+                .map(|key| required_base(env, key).map(|p| p.join("ADD Ani")))
                 .collect::<Result<Vec<_>, _>>()?;
-            // The MSI's default folder (packaging/windows/anicraft.wxs): ProgramFiles64\ArtCraft\
-            // AniCraft, which a per-user install makes %LOCALAPPDATA%\Programs\ArtCraft\AniCraft.
-            roots.push(required_base(env, "LOCALAPPDATA")?.join("Programs").join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
+            // The MSI's default folder (packaging/windows/add-ani.wxs): ProgramFiles64\ADD\
+            // ADD Ani, which a per-user install makes %LOCALAPPDATA%\Programs\ADD\ADD Ani.
+            roots.push(required_base(env, "LOCALAPPDATA")?.join("Programs").join("ADD").join("ADD Ani")); // i18n-exempt: a path component
             for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] { // i18n-exempt: environment variable names
                 if let Some(base) = env(key).filter(|v| !v.is_empty()) {
-                    roots.push(absolute(PathBuf::from(base), key)?.join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
+                    roots.push(absolute(PathBuf::from(base), key)?.join("ADD").join("ADD Ani")); // i18n-exempt: a path component
                 }
             }
             roots
@@ -126,24 +126,24 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
             let mut roots =
                 [("XDG_CONFIG_HOME", ".config"), ("XDG_DATA_HOME", ".local/share"), ("XDG_CACHE_HOME", ".cache"), ("XDG_STATE_HOME", ".local/state")]
                     .into_iter()
-                    .map(|(key, fallback)| xdg_base(env, key, fallback).map(|p| p.join("anicraft")))
+                    .map(|(key, fallback)| xdg_base(env, key, fallback).map(|p| p.join("add-ani")))
                     .collect::<Result<Vec<_>, _>>()?;
-            roots.extend(["/usr/bin/anicraft", "/usr/local/bin/anicraft", "/opt/anicraft"].map(PathBuf::from));
+            roots.extend(["/usr/bin/add-ani", "/usr/local/bin/add-ani", "/opt/add-ani"].map(PathBuf::from));
             // The stable Flatpak keeps its data in its own per-app folder.
-            roots.push(required_base(env, "HOME")?.join(".var/app/ai.storyteller.anicraft"));
+            roots.push(required_base(env, "HOME")?.join(".var/app/com.addindividualsolutions.add-ani"));
             roots
         }
         Platform::Mac => {
             let home = required_base(env, "HOME")?;
             let library = home.join("Library"); // i18n-exempt: a path component
             vec![
-                library.join("Application Support").join("AniCraft"), // i18n-exempt: a path component
-                library.join("Caches").join("AniCraft"), // i18n-exempt: a path component
-                library.join("Preferences").join("AniCraft"), // i18n-exempt: a path component
-                library.join("Preferences").join("ai.storyteller.anicraft.plist"), // i18n-exempt: a path component
-                library.join("Saved Application State").join("ai.storyteller.anicraft.savedState"), // i18n-exempt: a path component
-                home.join("Applications").join("AniCraft.app"), // i18n-exempt: a path component
-                PathBuf::from("/Applications").join("AniCraft.app"),
+                library.join("Application Support").join("ADD Ani"), // i18n-exempt: a path component
+                library.join("Caches").join("ADD Ani"), // i18n-exempt: a path component
+                library.join("Preferences").join("ADD Ani"), // i18n-exempt: a path component
+                library.join("Preferences").join("com.addindividualsolutions.add-ani.plist"), // i18n-exempt: a path component
+                library.join("Saved Application State").join("com.addindividualsolutions.add-ani.savedState"), // i18n-exempt: a path component
+                home.join("Applications").join("ADD Ani.app"), // i18n-exempt: a path component
+                PathBuf::from("/Applications").join("ADD Ani.app"),
             ]
         }
     };
@@ -188,13 +188,13 @@ fn entries_stay_inside(root: &Path) -> Result<(), String> {
 }
 
 /// Whether `path` is inside a portable copy: [`crate::platform::PORTABLE_MARKER`] beside an
-/// AniCraft program, or the `data` folder directly inside such a copy, which is that copy's own
+/// ADD Ani program, or the `data` folder directly inside such a copy, which is that copy's own
 /// settings folder (ADR 0094) and never Nightly's.
 fn is_portable_layout(path: &Path, platform: Platform) -> bool {
     let marker = |dir: &Path| std::fs::symlink_metadata(dir.join(crate::platform::PORTABLE_MARKER)).is_ok_and(|m| m.is_file());
     for (depth, ancestor) in path.ancestors().enumerate() {
-        // Above the chosen folder itself, a marker only counts beside an AniCraft program, so an
-        // unrelated `anicraft-portable` higher up (a user folder, a drive root) refuses nothing.
+        // Above the chosen folder itself, a marker only counts beside an ADD Ani program, so an
+        // unrelated `add-ani-portable` higher up (a user folder, a drive root) refuses nothing.
         if marker(ancestor) && (depth == 0 || ARCHIVE_BINARIES.iter().any(|exe| ancestor.join(exe).is_file())) {
             return true;
         }
@@ -217,7 +217,7 @@ fn is_portable_layout(path: &Path, platform: Platform) -> bool {
 /// The writable hook is the app's own exclusive probe (the one a portable copy uses).
 pub fn probe_writable(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let probe = dir.join(".anicraft-write-test");
+    let probe = dir.join(".add-ani-write-test");
     let file = std::fs::OpenOptions::new().write(true).create_new(true).open(&probe).map_err(|e| e.to_string())?;
     drop(file);
     let _ = std::fs::remove_file(&probe);
@@ -263,7 +263,7 @@ fn validate_for(
         }
     }
     if is_portable_layout(root, platform) || is_portable_layout(&chosen, platform) {
-        return Err(tr!("the nightly root must not use a portable AniCraft installation or its data folder").into());
+        return Err(tr!("the nightly root must not use a portable ADD Ani installation or its data folder").into());
     }
     let exe = absolute(exe.ok_or_else(|| tr!("cannot establish the installation boundary"))?.to_path_buf(), tr!("the executable"))?;
     let forbidden = forbidden_roots(platform, &env, &exe)?;
@@ -309,7 +309,7 @@ mod tests {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let root = loop {
                 let candidate =
-                    std::env::temp_dir().join(format!("anicraft-profile-policy-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+                    std::env::temp_dir().join(format!("add-ani-profile-policy-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
                 match std::fs::create_dir(&candidate) {
                     Ok(()) => break std::fs::canonicalize(candidate).unwrap(),
                     Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -317,7 +317,7 @@ mod tests {
                 }
             };
             let home = root.join("home");
-            let exe = root.join("install/anicraft");
+            let exe = root.join("install/add-ani");
             std::fs::create_dir_all(&home).unwrap();
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(&exe, b"fixture executable, never run").unwrap();
@@ -384,7 +384,7 @@ mod tests {
                 assert_eq!(std::fs::read_dir(&stable_data).unwrap().count(), 1);
             }
         }
-        let private = fixture.root.join("AniCraftData-backup-name/nightly");
+        let private = fixture.root.join("AddAniData-backup-name/nightly");
         assert!(fixture.check(Platform::Linux, &private).is_ok(), "a merely similar name is not a portable data component");
     }
 
@@ -392,7 +392,7 @@ mod tests {
     #[test]
     fn recovery_aliases_cannot_redirect_to_stable_missing_or_profile_root_data() {
         let fixture = Fixture::new();
-        let stable = fixture.home().join(".local/state/anicraft/Recovery");
+        let stable = fixture.home().join(".local/state/add-ani/Recovery");
         std::fs::create_dir_all(&stable).unwrap();
         std::fs::write(stable.join("stable-autosave"), b"stable recovery bytes").unwrap();
         for (index, target) in [stable.clone(), fixture.root.join("missing recovery target")].into_iter().enumerate() {
@@ -436,11 +436,11 @@ mod tests {
     #[test]
     fn overlap_check_handles_ancestor_descendant_and_prefix_lookalikes() {
         let fixture = Fixture::new();
-        let root = fixture.home().join("nightly/profiles/anicraft");
+        let root = fixture.home().join("nightly/profiles/add-ani");
         for platform in [Platform::Windows, Platform::Linux, Platform::Mac] {
             assert!(overlaps(&root, &root.join("Recovery"), platform));
             assert!(overlaps(&root.join("Recovery"), &root, platform));
-            assert!(!overlaps(&root, &root.with_file_name("anicraft-other"), platform));
+            assert!(!overlaps(&root, &root.with_file_name("add-ani-other"), platform));
         }
     }
 
@@ -451,7 +451,7 @@ mod tests {
             fixture.env.insert(key.into(), fixture.root.join(key).into_os_string());
         }
         for key in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] {
-            let stable = PathBuf::from(fixture.get(key).unwrap()).join("anicraft");
+            let stable = PathBuf::from(fixture.get(key).unwrap()).join("add-ani");
             std::fs::create_dir_all(&stable).unwrap();
             std::fs::write(stable.join("stable-sentinel"), b"stable bytes").unwrap();
             for candidate in [stable.clone(), stable.join("nightly"), stable.parent().unwrap().to_path_buf()] {
@@ -460,7 +460,7 @@ mod tests {
             assert_eq!(std::fs::read(stable.join("stable-sentinel")).unwrap(), b"stable bytes");
         }
         let data = PathBuf::from(fixture.get("XDG_DATA_HOME").unwrap());
-        let nightly = data.join("ArtCraftLauncher/nightly/profiles/anicraft");
+        let nightly = data.join("ArtCraftLauncher/nightly/profiles/add-ani");
         assert_eq!(fixture.check(Platform::Linux, &nightly).unwrap(), nightly);
         assert_eq!(std::fs::read_dir(nightly).unwrap().count(), 0);
     }
@@ -468,12 +468,12 @@ mod tests {
     #[test]
     fn mac_fences_only_app_library_subtrees_and_the_entire_bundle() {
         let mut fixture = Fixture::new();
-        fixture.exe = fixture.root.join("install/AniCraft Nightly.app/Contents/MacOS/AniCraft");
+        fixture.exe = fixture.root.join("install/ADD Ani Nightly.app/Contents/MacOS/ADD Ani");
         std::fs::create_dir_all(fixture.exe.parent().unwrap()).unwrap();
         std::fs::write(&fixture.exe, b"fixture executable, never run").unwrap();
         let library = fixture.home().join("Library");
         for suffix in
-            ["Application Support/AniCraft", "Caches/AniCraft", "Preferences/AniCraft", "Saved Application State/ai.storyteller.anicraft.savedState"]
+            ["Application Support/ADD Ani", "Caches/ADD Ani", "Preferences/ADD Ani", "Saved Application State/com.addindividualsolutions.add-ani.savedState"]
         {
             let stable = library.join(suffix);
             assert!(fixture.check(Platform::Mac, &stable.join("nightly")).unwrap_err().contains("overlap"));
@@ -482,7 +482,7 @@ mod tests {
         let inside_resources = fixture.exe.parent().unwrap().parent().unwrap().join("Resources/profile");
         assert!(fixture.check(Platform::Mac, &inside_resources).unwrap_err().contains("overlap"));
         assert!(!inside_resources.exists());
-        let valid = library.join("Application Support/ArtCraftLauncher/nightly/profiles/anicraft");
+        let valid = library.join("Application Support/ArtCraftLauncher/nightly/profiles/add-ani");
         assert_eq!(fixture.check(Platform::Mac, &valid).unwrap(), valid);
     }
 
@@ -490,29 +490,29 @@ mod tests {
     fn windows_roaming_local_and_install_fences_remain_active() {
         let fixture = Fixture::new();
         for key in ["APPDATA", "LOCALAPPDATA"] {
-            let stable = PathBuf::from(fixture.get(key).unwrap()).join("AniCraft");
+            let stable = PathBuf::from(fixture.get(key).unwrap()).join("ADD Ani");
             assert!(fixture.check(Platform::Windows, &stable.join("nightly")).unwrap_err().contains("overlap"));
             assert!(!stable.exists());
         }
         assert!(fixture.check(Platform::Windows, &fixture.exe.parent().unwrap().join("profile")).is_err());
-        assert!(fixture.check(Platform::Windows, &fixture.root.join("Launcher/profiles/anicraft")).is_ok());
+        assert!(fixture.check(Platform::Windows, &fixture.root.join("Launcher/profiles/add-ani")).is_ok());
     }
 
     #[test]
     fn windows_default_msi_install_folders_are_fenced() {
         let mut fixture = Fixture::new();
         let local = PathBuf::from(fixture.get("LOCALAPPDATA").unwrap());
-        let per_user = local.join("Programs").join("ArtCraft").join("AniCraft");
+        let per_user = local.join("Programs").join("ADD").join("ADD Ani");
         assert!(fixture.check(Platform::Windows, &per_user.join("nightly")).unwrap_err().contains("overlap"));
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             let base = fixture.root.join(format!("machine {key}"));
             fixture.env.insert(key.into(), base.clone().into_os_string());
-            let machine = base.join("ArtCraft").join("AniCraft");
+            let machine = base.join("ADD").join("ADD Ani");
             assert!(fixture.check(Platform::Windows, &machine.join("nightly")).unwrap_err().contains("overlap"));
             assert!(!machine.exists());
         }
-        let sibling = local.join("Programs").join("ArtCraft").join("ArtCraftLauncher").join("nightly").join("anicraft");
-        assert!(fixture.check(Platform::Windows, &sibling).is_ok(), "the Launcher's own Programs sibling is not AniCraft's install");
+        let sibling = local.join("Programs").join("ADD").join("ADD Launcher").join("nightly").join("add-ani");
+        assert!(fixture.check(Platform::Windows, &sibling).is_ok(), "the Launcher's own Programs sibling is not ADD Ani's install");
     }
 
     #[test]
@@ -521,7 +521,7 @@ mod tests {
         let portable = fixture.root.join("D/AC");
         std::fs::create_dir_all(&portable).unwrap();
         std::fs::write(portable.join(crate::platform::PORTABLE_MARKER), b"stable portable copy").unwrap();
-        std::fs::write(portable.join("anicraft.exe"), b"stable portable executable, never run").unwrap();
+        std::fs::write(portable.join("add-ani.exe"), b"stable portable executable, never run").unwrap();
         for platform in [Platform::Windows, Platform::Linux, Platform::Mac] {
             for candidate in [portable.join("nightly"), portable.join("deeper/nightly")] {
                 let probed = std::cell::Cell::new(false);
@@ -540,17 +540,17 @@ mod tests {
                 assert!(!candidate.exists());
             }
         }
-        // An `anicraft-portable` that no AniCraft executable sits beside is someone else's file.
+        // An `add-ani-portable` that no ADD Ani executable sits beside is someone else's file.
         let unrelated = fixture.root.join("user folder");
         std::fs::create_dir_all(&unrelated).unwrap();
         std::fs::write(unrelated.join(crate::platform::PORTABLE_MARKER), b"another app's marker").unwrap();
-        assert!(fixture.check(Platform::Windows, &unrelated.join("Launcher/nightly/anicraft")).is_ok());
+        assert!(fixture.check(Platform::Windows, &unrelated.join("Launcher/nightly/add-ani")).is_ok());
     }
 
     #[test]
     fn linux_fences_the_stable_flatpak_data_folder() {
         let fixture = Fixture::new();
-        let flatpak = fixture.home().join(".var/app/ai.storyteller.anicraft");
+        let flatpak = fixture.home().join(".var/app/com.addindividualsolutions.add-ani");
         for candidate in [flatpak.clone(), flatpak.join("data/nightly")] {
             assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("overlap"));
         }
@@ -562,7 +562,7 @@ mod tests {
     #[test]
     fn any_profile_entry_alias_must_stay_inside_the_profile() {
         let fixture = Fixture::new();
-        let stable = fixture.home().join(".config/anicraft/Templates");
+        let stable = fixture.home().join(".config/add-ani/Templates");
         std::fs::create_dir_all(&stable).unwrap();
         std::fs::write(stable.join("stable-template"), b"stable template bytes").unwrap();
         for name in ["Templates", "Logs", "prefs.json"] {
@@ -619,7 +619,7 @@ mod tests {
     #[test]
     fn inherited_folder_overrides_and_non_native_sandbox_are_refused_before_creation() {
         let mut fixture = Fixture::new();
-        let candidate = fixture.home().join("nightly/profiles/anicraft");
+        let candidate = fixture.home().join("nightly/profiles/add-ani");
         fixture.env.insert("XDG_CACHE_HOME".into(), "relative/cache".into());
         assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("absolute"));
         fixture.env.remove("XDG_CACHE_HOME");
@@ -628,14 +628,14 @@ mod tests {
             assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains(key), "{key}");
             fixture.env.remove(key);
         }
-        fixture.env.insert("FLATPAK_ID".into(), "ai.storyteller.anicraft".into());
+        fixture.env.insert("FLATPAK_ID".into(), "com.addindividualsolutions.add-ani".into());
         assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("Flatpak"));
         // The Nightly Flatpak itself is a supported format, as long as its profile stays in the
         // sandbox's own home; anything else keeps the inheritance refusal.
         fixture.env.insert("FLATPAK_ID".into(), crate::platform::APP_ID_NIGHTLY_PACKAGE.into());
-        let in_sandbox = fixture.home().join("sandbox-home/anicraft-nightly/profile");
+        let in_sandbox = fixture.home().join("sandbox-home/add-ani-nightly/profile");
         assert_eq!(fixture.check(Platform::Linux, &in_sandbox).unwrap(), std::fs::canonicalize(&in_sandbox).unwrap());
-        let outside = fixture.root.join("outside-the-sandbox").join("anicraft-nightly");
+        let outside = fixture.root.join("outside-the-sandbox").join("add-ani-nightly");
         let probed = std::cell::Cell::new(false);
         let result = validate_for(Platform::Linux, &outside, |key| fixture.get(key), Some(&fixture.exe), |_| {
             probed.set(true);
@@ -659,21 +659,21 @@ mod tests {
         let result = validate_for(Platform::Linux, &candidate, |key| fixture.get(key), Some(&fixture.exe), |_| Err("read-only medium".into()));
         assert!(result.unwrap_err().contains("not writable"));
         assert!(candidate.is_dir(), "no fallback folder is created elsewhere");
-        assert!(!fixture.home().join(".config/anicraft").exists(), "stable's settings folder is never made");
+        assert!(!fixture.home().join(".config/add-ani").exists(), "stable's settings folder is never made");
     }
 
     #[test]
     fn windows_and_macos_compare_like_paths_case_insensitively() {
         let fixture = Fixture::new();
         for (platform, stable) in [
-            (Platform::Windows, PathBuf::from(fixture.get("APPDATA").unwrap()).join("AniCraft")),
-            (Platform::Mac, fixture.home().join("Library").join("Application Support").join("AniCraft")),
+            (Platform::Windows, PathBuf::from(fixture.get("APPDATA").unwrap()).join("ADD Ani")),
+            (Platform::Mac, fixture.home().join("Library").join("Application Support").join("ADD Ani")),
         ] {
-            let shouty = stable.with_file_name("ANICRAFT");
+            let shouty = stable.with_file_name("ADD ANI");
             assert!(fixture.check(platform, &shouty.join("Nightly")).unwrap_err().contains("overlap"), "{shouty:?}");
         }
         // Linux paths are case-sensitive: a differently cased folder is another folder.
-        let linux = fixture.home().join(".config/AniCraft/nightly");
+        let linux = fixture.home().join(".config/ADD Ani/nightly");
         assert!(fixture.check(Platform::Linux, &linux).is_ok());
     }
 }

@@ -20,9 +20,9 @@ const FRAMES_NOTE: &str = "Frame flags on the command line (--frame, --from, --t
 
 const ROOTS_NOTE: &str = "Commands read files only inside the read roots and write only inside the write root: links and `..` are followed first, and a refusal names the root. --automation-read-root may be given several times (docs/mcp.md).";
 
-/// AniCraft without a window: headless animation engine, MCP server and the app's control channel
+/// ADD Ani without a window: headless animation engine, MCP server and the app's control channel
 #[derive(Parser, Debug)]
-#[command(name = "anicraft-cli", version, propagate_version = true, arg_required_else_help = true, after_help = EXIT_STATUS, after_long_help = format!("{FRAMES_NOTE}\n\n{EXIT_STATUS}"))]
+#[command(name = "add-ani-cli", version, propagate_version = true, arg_required_else_help = true, after_help = EXIT_STATUS, after_long_help = format!("{FRAMES_NOTE}\n\n{EXIT_STATUS}"))]
 pub(crate) struct Cli {
     #[command(subcommand)]
     pub(crate) command: Command,
@@ -66,13 +66,13 @@ pub(crate) enum Command {
     ///
     /// The steps are one undo step, and nothing changes if one fails. With FILE, the document is
     /// FILE; with --sample, the first argument is the script.
-    #[command(after_help = DOCUMENT_NOTE, override_usage = "anicraft-cli run [OPTIONS] <FILE> <SCRIPT>\n       anicraft-cli run [OPTIONS] --sample <SCRIPT>")]
+    #[command(after_help = DOCUMENT_NOTE, override_usage = "add-ani-cli run [OPTIONS] <FILE> <SCRIPT>\n       add-ani-cli run [OPTIONS] --sample <SCRIPT>")]
     Run(RunArgs),
     /// Run one command on a document and print its result
     ///
     /// With FILE, the arguments are FILE, the command id and its JSON params; with --sample, the
     /// command id and its JSON params.
-    #[command(after_help = DOCUMENT_NOTE, override_usage = "anicraft-cli exec [OPTIONS] <FILE> <COMMAND> [PARAMS]\n       anicraft-cli exec [OPTIONS] --sample <COMMAND> [PARAMS]")]
+    #[command(after_help = DOCUMENT_NOTE, override_usage = "add-ani-cli exec [OPTIONS] <FILE> <COMMAND> [PARAMS]\n       add-ani-cli exec [OPTIONS] --sample <COMMAND> [PARAMS]")]
     Exec(ExecArgs),
     /// Create an empty document
     New(NewArgs),
@@ -90,8 +90,8 @@ pub(crate) enum Command {
     /// Serve the Model Context Protocol on stdin and stdout, for AI assistants (docs/mcp.md)
     ///
     /// Both roots are required: an assistant's commands read files only inside the read roots and
-    /// write only inside the write root. With --bridge, the same tools act live on the AniCraft
-    /// window started with `anicraft --control <port>` (docs/control-protocol.md); the window
+    /// write only inside the write root. With --bridge, the same tools act live on the ADD Ani
+    /// window started with `add-ani --control <port>` (docs/control-protocol.md); the window
     /// applies the roots to this assistant's commands.
     #[command(after_help = format!("{DOCUMENT_NOTE}\n{ROOTS_NOTE}"))]
     Mcp(McpArgs),
@@ -123,7 +123,7 @@ pub(crate) struct OptionalDocument {
 #[derive(Args, Debug)]
 pub(crate) struct Plugins {
     /// Load the WebAssembly plug-ins in a folder first
-    #[arg(long, value_name = "FOLDER", env = "ANICRAFT_PLUGINS", value_parser = non_empty_path)]
+    #[arg(long, value_name = "FOLDER", env = "ADD_ANI_PLUGINS", value_parser = non_empty_path)]
     pub(crate) plugins: Option<PathBuf>,
 }
 
@@ -428,7 +428,7 @@ pub(crate) struct McpArgs {
     pub(crate) document: OptionalDocument,
     #[command(flatten)]
     pub(crate) plugins: Plugins,
-    /// Act live on the AniCraft window listening on this port (or host:port), not on a file
+    /// Act live on the ADD Ani window listening on this port (or host:port), not on a file
     #[arg(long, value_name = "PORT", conflicts_with_all = ["file", "sample"])]
     pub(crate) bridge: Option<String>,
     /// A folder the assistant's commands may read from (repeatable)
@@ -506,7 +506,7 @@ fn split(subcommand: &str, sample: bool, inputs: &[OsString], names: &[&str]) ->
 /// Parses the arguments (without the program name). Help and the version come back as errors too,
 /// which print to stdout and exit 0.
 pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
-    let matches = command().try_get_matches_from(std::iter::once(OsString::from("anicraft-cli")).chain(args.iter().cloned()))?;
+    let matches = command().try_get_matches_from(std::iter::once(OsString::from("add-ani-cli")).chain(args.iter().cloned()))?;
     let mut cli = Cli::from_arg_matches(&matches)?;
     match &mut cli.command {
         Command::Run(run) => {
@@ -530,7 +530,7 @@ pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
                 // The variable alone doesn't conflict: only the flag says this run wants plug-ins.
                 let sub = matches.subcommand_matches("mcp");
                 if sub.and_then(|m| m.value_source("plugins")) == Some(clap::parser::ValueSource::CommandLine) {
-                    return Err(usage_error("mcp", "--bridge acts on the open AniCraft window: it takes no --plugins"));
+                    return Err(usage_error("mcp", "--bridge acts on the open ADD Ani window: it takes no --plugins"));
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 crate::control::parse_bridge_target(target).map_err(|reason| usage_error("mcp", format!("--bridge {target}: {reason}")))?;

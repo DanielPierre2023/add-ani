@@ -11,48 +11,48 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 # An application, not a library: not published to crates.io.
 publish = false
-repository = "https://github.com/storytold/AniCraft"
+repository = "https://github.com/DanielPierre2023/add-ani"
 rust-version = "1.95"
 
 [workspace.dependencies]
-craft-video = { git = "https://github.com/storytold/craft-libs", rev = "fd91be74f078d7062945ff6512cf65afea0c73ac", default-features = false, features = ["screen-video"] }
-craft-palette = { git = "https://github.com/storytold/craft-libs", rev = "de97c35f2b2af01c62371647e57a6affeab456fd" }
-craft-lottie = { git = "https://github.com/storytold/craft-libs", rev = "83cb1133dd2bdd0d655ba2300f88863f0f53db0b" }
-anicraft-geom = { path = "crates/geom" }
-anicraft-doc = { path = "crates/doc" }
-anicraft-render = { path = "crates/render" }
-anicraft-engine = { path = "crates/engine" }
-anicraft-xfl = { path = "crates/xfl" }
-anicraft-fla = { path = "crates/fla" }
-anicraft-xml = { path = "crates/xml" }
-anicraft-flamedia = { path = "crates/flamedia" }
-anicraft-svg = { path = "crates/svg" }
-anicraft-text = { path = "crates/text" }
-anicraft-plugins = { path = "crates/plugins" }
-anicraft-audio = { path = "crates/audio" }
-anicraft-gpu = { path = "crates/gpu" }
-anicraft-guide = { path = "crates/guide" }
-craft-anicraft-format = { git = "https://github.com/storytold/craft-libs", rev = "08da5e1486ee640de1d2cccd8fe8dd32b1d3b62c" }
-craft-svg = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "d20a82481b1f7b1d32c818b19c620338af9755d3", default-features = false }
-craft-mime = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
-craft-html = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18", default-features = false }
-craft-audio = { git = "https://github.com/storytold/craft-libs", rev = "e2bf53f2bdba4828e21097774a568ed9c74b0004", default-features = false, features = ["decode", "pcm-encode"] }
-craft-gif = { git = "https://github.com/storytold/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
+craft-video = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "fd91be74f078d7062945ff6512cf65afea0c73ac", default-features = false, features = ["screen-video"] }
+craft-palette = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "de97c35f2b2af01c62371647e57a6affeab456fd" }
+craft-lottie = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "83cb1133dd2bdd0d655ba2300f88863f0f53db0b" }
+add-ani-geom = { path = "crates/geom" }
+add-ani-doc = { path = "crates/doc" }
+add-ani-render = { path = "crates/render" }
+add-ani-engine = { path = "crates/engine" }
+add-ani-xfl = { path = "crates/xfl" }
+add-ani-fla = { path = "crates/fla" }
+add-ani-xml = { path = "crates/xml" }
+add-ani-flamedia = { path = "crates/flamedia" }
+add-ani-svg = { path = "crates/svg" }
+add-ani-text = { path = "crates/text" }
+add-ani-plugins = { path = "crates/plugins" }
+add-ani-audio = { path = "crates/audio" }
+add-ani-gpu = { path = "crates/gpu" }
+add-ani-guide = { path = "crates/guide" }
+craft-anicraft-format = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "08da5e1486ee640de1d2cccd8fe8dd32b1d3b62c" }
+craft-svg = { version = "0.1.0", git = "https://github.com/DanielPierre2023/craft-libs", rev = "d20a82481b1f7b1d32c818b19c620338af9755d3", default-features = false }
+craft-mime = { version = "0.1.0", git = "https://github.com/DanielPierre2023/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
+craft-html = { version = "0.1.0", git = "https://github.com/DanielPierre2023/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18", default-features = false }
+craft-audio = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "e2bf53f2bdba4828e21097774a568ed9c74b0004", default-features = false, features = ["decode", "pcm-encode"] }
+craft-gif = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
 # Isolate the already-merged APNG container from the existing raster-codec pin.
-craft-apng-container = { package = "craft-image-codecs", version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "55b1d7f3c598b600a130ae63f4a40334a230ae7b", default-features = false }
-craft-image-codecs = { git = "https://github.com/storytold/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
-craft-webp = { git = "https://github.com/storytold/craft-libs", rev = "0c144b7d983899d4b5b281046dd03a8b1ab35fbb" }
-craft-xfl = { git = "https://github.com/storytold/craft-libs", rev = "b67b9f90c50091a3090f93fa054c34e409edba11" }
+craft-apng-container = { package = "craft-image-codecs", version = "0.1.0", git = "https://github.com/DanielPierre2023/craft-libs", rev = "55b1d7f3c598b600a130ae63f4a40334a230ae7b", default-features = false }
+craft-image-codecs = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
+craft-webp = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "0c144b7d983899d4b5b281046dd03a8b1ab35fbb" }
+craft-xfl = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "b67b9f90c50091a3090f93fa054c34e409edba11" }
 # Delimited text (CSV, TSV) for data tables (ADR 0118): encoding and delimiter detection and a
 # bounded record parser. The same reviewed commit as craft-mime and craft-gif.
-craft-csv = { git = "https://github.com/storytold/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "b67b9f90c50091a3090f93fa054c34e409edba11" }
+craft-csv = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18" }
+craft-xml = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "b67b9f90c50091a3090f93fa054c34e409edba11" }
 # The compound binary container ([MS-CFB]) of legacy Flash 8–CS4 .fla files (ADR 0120). The same
 # reviewed commit as craft-xfl and craft-xml.
-craft-cfb = { git = "https://github.com/storytold/craft-libs", rev = "b67b9f90c50091a3090f93fa054c34e409edba11" }
+craft-cfb = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "b67b9f90c50091a3090f93fa054c34e409edba11" }
 # The Unicode bidi algorithm (UAX #9) for text that mixes directions (ADR 0130): only the `bidi`
 # module, which brings unicode-bidi and unicode-bidi-mirroring (both MIT OR Apache-2.0).
-craft-text = { git = "https://github.com/storytold/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18", default-features = false, features = ["bidi"] }
+craft-text = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "f0f4758c01581d79577b9bf5046c06f4e77b1f18", default-features = false, features = ["bidi"] }
 # The GPU stage (ADR 0019) uses the wgpu that eframe's egui-wgpu brings, with the same
 # (default) features, so the tree keeps one wgpu build.
 wgpu = "30"
@@ -60,7 +60,7 @@ wgpu = "30"
 naga = { version = "30", features = ["wgsl-in"] }
 pollster = "1"
 bytemuck = "1"
-anicraft-actions = { path = "crates/actions" }
+add-ani-actions = { path = "crates/actions" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -97,14 +97,14 @@ dbg_macro = "warn"
 todo = "warn"
 
 [package]
-name = "anicraft"
-description = "AniCraft desktop app: egui shell over the AniCraft engine"
+name = "add-ani"
+description = "ADD Ani desktop app: egui shell over the ADD Ani engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 repository.workspace = true
-default-run = "anicraft"
+default-run = "add-ani"
 
 [features]
 # Plays sound during stage playback. Off: playback is silent (for builders without ALSA headers).
@@ -114,22 +114,22 @@ sound-output = ["dep:cpal"]
 # when there is a usable one, and on the CPU (the oracle, and what exports use) otherwise and
 # for anything the GPU can't draw. Preferences › Stage › Renderer can choose the CPU. Build with
 # `--no-default-features --features sound-output` for a CPU-only shell.
-gpu-stage = ["dep:anicraft-gpu"]
+gpu-stage = ["dep:add-ani-gpu"]
 
 [[bin]]
-name = "anicraft"
+name = "add-ani"
 path = "src/main.rs"
 
 [dependencies]
-anicraft-geom.workspace = true
-anicraft-doc.workspace = true
-anicraft-render.workspace = true
-anicraft-engine.workspace = true
-anicraft-gpu = { workspace = true, optional = true }
+add-ani-geom.workspace = true
+add-ani-doc.workspace = true
+add-ani-render.workspace = true
+add-ani-engine.workspace = true
+add-ani-gpu = { workspace = true, optional = true }
 egui.workspace = true
 serde.workspace = true
 fontdb.workspace = true
-anicraft-audio.workspace = true
+add-ani-audio.workspace = true
 serde_json.workspace = true
 web-time.workspace = true
 # The system's interface language, for the default language (ADR 0040; MIT OR Apache-2.0).
@@ -137,11 +137,11 @@ sys-locale = "0.3"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # The user guide, bundled for Help › User Guide (ADR 0069). The web build serves it as pages instead.
-anicraft-guide.workspace = true
+add-ani-guide.workspace = true
 # The live control port and the tools it serves (ADR 0104): the same dispatcher as the
 # headless MCP server, so live and headless never drift.
-anicraft-cli = { path = "crates/cli" }
-craft-update = { git = "https://github.com/storytold/craft-libs", rev = "6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a" }
+add-ani-cli = { path = "crates/cli" }
+craft-update = { git = "https://github.com/DanielPierre2023/craft-libs", rev = "6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a" }
 
 eframe = { workspace = true, features = ["links"] }
 rfd.workspace = true
@@ -192,7 +192,7 @@ web-sys = { version = "0.3", features = ["BeforeUnloadEvent", "Blob", "BlobPrope
 wat = "1.228"
 
 [build-dependencies]
-# Embeds the app icon in anicraft.exe on Windows (build.rs); does nothing on other targets.
+# Embeds the app icon in add-ani.exe on Windows (build.rs); does nothing on other targets.
 winresource = "0.1"
 
 [lints]
@@ -232,8 +232,8 @@ opt-level = "s"
 strip = true
 
 # ...except the CPU renderer and the geometry under it, which draw the stage there on one thread.
-[profile.web.package.anicraft-render]
+[profile.web.package.add-ani-render]
 opt-level = 3
 
-[profile.web.package.anicraft-geom]
+[profile.web.package.add-ani-geom]
 opt-level = 3

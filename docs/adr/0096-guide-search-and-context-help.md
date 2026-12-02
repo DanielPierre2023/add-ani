@@ -16,12 +16,12 @@ nothing may come from a server or a CDN, and a `file://` page may not `fetch` a 
 
 ## Decision
 
-1. **Search: a prebuilt index, a small script, one ranking.** `anicraft_guide::search` splits
+1. **Search: a prebuilt index, a small script, one ranking.** `add_ani_guide::search` splits
    the book into sections (one per heading, every heading of every page, levels 1 to 6) with
    their plain text. The book gains three files: `search-index.js` (the sections as JSON assigned
    to a global, so a `<script>` tag loads it from `file://`), `search.js` (no libraries) and
    `search.html`. The index is generated from the compiled-in chapters whenever the book is
-   built (Help › User Guide, context help, `anicraft-cli guide`, the web build's
+   built (Help › User Guide, context help, `add-ani-cli guide`, the web build's
    `scripts/build-web.sh`), so it always matches the pages beside it. It is 329 KB for 366
    sections, the size of the text itself; we chose plain text over an inverted index because
    snippets need the text anyway and a 366-section scan is instant.
@@ -31,7 +31,7 @@ nothing may come from a server or a CDN, and a `file://` page may not `fetch` a 
    (2, `tween` → "tweens"), or as a longer form of it (1, `masks` → "mask"). Every word must
    match in a section. Score per word: 30 × best in the heading + 8 × best in the chapter title
    + matches in the text (capped at 15); +60 when the words appear together in the heading, +20
-   in the text. Ties keep book order. Integers keep the Rust (`anicraft-cli guide search`) and
+   in the text. Ties keep book order. Integers keep the Rust (`add-ani-cli guide search`) and
    JavaScript ports identical; a test runs `search.js` under Node, when it is installed, and
    requires the same results, scores and snippets for a set of queries. We rejected stemming
    libraries and BM25-style weighting: they add floating point and a dependency to the browser
@@ -45,7 +45,7 @@ nothing may come from a server or a CDN, and a `file://` page may not `fetch` a 
    every tool, panel, dialog and command namespace (longest id prefix wins, so `file.export`
    can differ from `file.`) to a chapter link such as `timeline.md#onion-skin`. Tests require an
    entry for every `Tool`, `Panel`, `Dialog` and registry namespace, and pass every target
-   through `anicraft_guide::check_targets`, the guide's own link check, so renaming a heading
+   through `add_ani_guide::check_targets`, the guide's own link check, so renaming a heading
    fails a test as a broken chapter link does. Links are written in Markdown form so they read
    like the chapters' own and resolve on GitHub too.
 5. **What F1 is about**, in order: a dialog that holds the editor (a confirmation or prompt
@@ -65,7 +65,7 @@ nothing may come from a server or a CDN, and a `file://` page may not `fetch` a 
    whose meta refresh goes to the section, and opens that. The web build opens
    `guide/page.html#anchor` in a new tab. The status bar names the section ("Opened the user
    guide at “Building an armature”"). Context help is a shell action like Help › User Guide;
-   the headless equivalent is `anicraft-cli guide search`.
+   the headless equivalent is `add-ani-cli guide search`.
 8. **PDF: proposed, not built.** The pure-Rust, permissively licensed routes (`printpdf`,
    `krilla`, MIT or Apache-2.0) write PDF objects but leave typesetting to us: line breaking,
    tables, code blocks and lists, and they need font files embedded, which we may not commit and
@@ -78,7 +78,7 @@ nothing may come from a server or a CDN, and a `file://` page may not `fetch` a 
 ## Consequences
 
 * The book grows by about 340 KB (index and script); building it with the index takes about
-  50 ms (`anicraft-cli guide --out`, 33 files, Windows), and one search from the CLI about 20 ms
+  50 ms (`add-ani-cli guide --out`, 33 files, Windows), and one search from the CLI about 20 ms
   including start-up.
 * A new tool, panel, dialog or command namespace fails a test until it has a place in the guide.
 * Users who pressed F1 for the shortcut editor now get the guide; the guide, the shortcut sheet

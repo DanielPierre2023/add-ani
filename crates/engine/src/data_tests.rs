@@ -2,8 +2,8 @@
 //! what `evaluate` shows, baking to keyframes, the Library, undo, the file and plug-ins.
 
 use crate::{Session, format};
-use anicraft_doc::{BoundProperty, DataId, Document, ElementId, ElementKind, LibraryItem, LoopMode, evaluate};
-use anicraft_geom::Affine;
+use add_ani_doc::{BoundProperty, DataId, Document, ElementId, ElementKind, LibraryItem, LoopMode, evaluate};
+use add_ani_geom::Affine;
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -321,7 +321,7 @@ fn tables_are_library_items() {
     run(&mut s, "library.rename", json!({"data": t, "name": "Pollen 2026"}));
     let f = run(&mut s, "library.new_folder", json!({"name": "Data"}))["folder"].as_u64().unwrap();
     run(&mut s, "library.move", json!({"items": [{"data": t}], "to": f}));
-    assert_eq!(s.doc.entry_path(anicraft_doc::LibraryEntry::Item(LibraryItem::Data(DataId(t)))), "Data/Pollen 2026");
+    assert_eq!(s.doc.entry_path(add_ani_doc::LibraryEntry::Item(LibraryItem::Data(DataId(t)))), "Data/Pollen 2026");
     table(&mut s, "other", json!({"v": [1]}));
     assert!(fails(&mut s, "library.rename", json!({"data": t, "name": "OTHER"})).contains("already named"));
     assert_eq!(run(&mut s, "data.bindings", json!({}))["bindings"][0]["table_name"], "Pollen 2026");
@@ -390,7 +390,7 @@ fn hostile_params_never_panic() {
     }
 }
 
-/// The numbers in ADR 0118 (`cargo test -p anicraft-engine data_timings -- --ignored --nocapture`).
+/// The numbers in ADR 0118 (`cargo test -p add-ani-engine data_timings -- --ignored --nocapture`).
 #[test]
 #[ignore = "prints timings; not a check"]
 fn data_timings() {

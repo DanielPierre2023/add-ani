@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::cmds_audio_keys::{self, KeyProperty, curve_keys, default_mouths, held_keys};
-use anicraft_doc::{ElementKind, LayerId, LoopMode, Property};
+use add_ani_doc::{ElementKind, LayerId, LoopMode, Property};
 use serde_json::json;
 use std::f32::consts::TAU;
 
@@ -46,7 +46,7 @@ fn burst() -> Vec<f32> {
 
 /// Imports `sound` to the stage as a stream on a layer of its own; that layer's id.
 fn add_sound(s: &mut Session, tag: &str, sound: &[f32]) -> u64 {
-    let dir = std::env::temp_dir().join(format!("anicraft-audio-keys-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-audio-keys-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let wav = dir.join("voice.wav");
     std::fs::write(&wav, crate::cmds_sound::test_wav(RATE, sound)).unwrap();
@@ -76,7 +76,7 @@ fn key_starts(s: &Session, layer: u64) -> Vec<u32> {
 /// The square's width at `frame`.
 fn width_at(s: &mut Session, layer: u64, id: u64, frame: u32) -> f32 {
     s.set_frame(frame);
-    s.element_bounds_on(LayerId(layer), anicraft_doc::ElementId(id)).width()
+    s.element_bounds_on(LayerId(layer), add_ani_doc::ElementId(id)).width()
 }
 
 /// A sine burst gives keys exactly where it sounds: one where it starts, one where it stops.
@@ -95,7 +95,7 @@ fn a_burst_keys_the_scale_exactly_where_it_sounds() {
     }
     // It grows about its middle.
     s.set_frame(14);
-    let b = s.element_bounds_on(LayerId(art), anicraft_doc::ElementId(square));
+    let b = s.element_bounds_on(LayerId(art), add_ani_doc::ElementId(square));
     assert!((b.center().x - 150.0).abs() < 0.01 && (b.center().y - 150.0).abs() < 0.01, "{b:?}");
     // One undo step.
     assert_eq!(s.undo_label(), Some("Convert Audio to Keyframes…"));
@@ -125,7 +125,7 @@ fn every_property_maps_silence_to_min_and_the_loudest_frame_to_max() {
         run(&mut s, "sound.to_keyframes", json!({"layer": art, "property": prop, "min": min, "max": max, "threshold": 0.1, "smoothing": 0}));
         let at = |s: &mut Session, f: u32| {
             s.set_frame(f);
-            s.element_bounds_on(LayerId(art), anicraft_doc::ElementId(square))
+            s.element_bounds_on(LayerId(art), add_ani_doc::ElementId(square))
         };
         let (quiet, loud) = (at(&mut s, 3), at(&mut s, 14));
         let near = |a: f32, b: f64| (f64::from(a) - b).abs() < 0.01;
@@ -204,7 +204,7 @@ fn a_motion_tween_takes_the_keys_on_its_curve() {
     // object's own alpha.
     let near = |got: Option<Vec<(u32, f32)>>, want: &[(u32, f32)]| got.is_some_and(|g| g.len() == want.len() && g.iter().zip(want).all(|(a, b)| a.0 == b.0 && (a.1 - b.1).abs() < 0.01));
     assert!(near(track(Property::Alpha), &[(0, 10.0), (11, 10.0), (12, 100.0), (17, 100.0), (18, 10.0), (23, 10.0), (24, 100.0)]), "{:?}", track(Property::Alpha));
-    let alpha = |f: u32| anicraft_doc::evaluate_layer_elements(&layer, f).and_then(|(_, e)| e.first().map(|e| e.color.alpha())).expect("the ball");
+    let alpha = |f: u32| add_ani_doc::evaluate_layer_elements(&layer, f).and_then(|(_, e)| e.first().map(|e| e.color.alpha())).expect("the ball");
     assert!((alpha(5) - 0.1).abs() < 1e-4 && (alpha(14) - 1.0).abs() < 1e-4 && (alpha(20) - 0.1).abs() < 1e-4 && (alpha(28) - 1.0).abs() < 1e-4);
     // Scale writes both scale curves, as shares of the object's own size; a second run
     // replaces the keys of the first.
@@ -309,7 +309,7 @@ fn the_mouth_chart_is_lip_synced_to_synthetic_speech() {
 
 #[test]
 fn mouths_are_found_by_label_and_fall_back_sensibly() {
-    let chart = anicraft_doc::templates::TEMPLATES.iter().find(|t| t.id == "lip-sync").map(|t| (t.build)()).expect("the template");
+    let chart = add_ani_doc::templates::TEMPLATES.iter().find(|t| t.id == "lip-sync").map(|t| (t.build)()).expect("the template");
     let sym = chart.library.iter().find(|x| x.name == "Mouth").expect("the Mouth symbol");
     assert_eq!(default_mouths(sym), [0, 1, 2, 3, 8]);
     assert_eq!(cmds_audio_keys::labelled_frame(sym, " c-d-g-k-n-r-s-th-y-z "), Some(5));

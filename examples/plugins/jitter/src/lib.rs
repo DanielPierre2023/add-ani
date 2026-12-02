@@ -2,7 +2,7 @@
 //! about its own centre, for a hand-placed look. A selection transform: it needs a selection,
 //! and leaves the same elements selected.
 
-use anicraft_plugin_sdk::{self as ac, Rng};
+use add_ani_plugin_sdk::{self as ac, Rng};
 use serde_json::{Value, json};
 
 const MANIFEST: &str = r##"{
@@ -10,7 +10,7 @@ const MANIFEST: &str = r##"{
   "name": "Jitter Selection",
   "version": "1.0.0",
   "kind": "command",
-  "author": "AniCraft contributors",
+  "author": "ADD Ani contributors",
   "description": "Moves, turns and scales each selected element by a random amount.",
   "selection": "required",
   "params": {

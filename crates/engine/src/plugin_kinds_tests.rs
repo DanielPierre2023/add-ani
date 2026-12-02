@@ -8,7 +8,7 @@ use crate::plugin_export;
 use crate::plugin_tests::{esc, install, request_calls, temp};
 use crate::publish::Control;
 use crate::{EngineError, Session};
-use anicraft_doc::{Easing, sample};
+use add_ani_doc::{Easing, sample};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -78,7 +78,7 @@ fn an_exporter_reads_evaluated_frames_and_its_file_is_written() {
     let r = &d["result"];
     assert_eq!((r["index"].as_u64(), r["frame"].as_u64()), (Some(2), Some(5)));
     let items = r["items"].as_array().expect("items");
-    let dl = anicraft_doc::evaluate(&s.doc, 5);
+    let dl = add_ani_doc::evaluate(&s.doc, 5);
     assert_eq!(items.len(), dl.items.iter().filter(|i| !i.guide).count());
     let first = &items[0];
     assert!(first["path"].as_str().is_some_and(|p| p.starts_with('M')), "{first}");

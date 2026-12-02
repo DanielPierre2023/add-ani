@@ -7,7 +7,7 @@
 use crate::cmds_timeline::{shift_after, target};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::{Element, KeyRef, Keyframe, Layer, LayerKind, Property};
+use add_ani_doc::{Element, KeyRef, Keyframe, Layer, LayerKind, Property};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -51,7 +51,7 @@ fn move_keys(s: &mut Session, p: &Value) -> Result<Value> {
     if by.unsigned_abs() > u64::from(MAX_FRAME) {
         return Err(EngineError::Param(format!("param 'by' must be within ±{MAX_FRAME}")));
     }
-    let lid = opt_u64(p, "layer")?.map(anicraft_doc::LayerId);
+    let lid = opt_u64(p, "layer")?.map(add_ani_doc::LayerId);
     let at = match opt_u32(p, "frame")? {
         Some(f) if f > MAX_FRAME => return Err(EngineError::Param(format!("param 'frame' must be at most {MAX_FRAME}"))),
         Some(f) => f,

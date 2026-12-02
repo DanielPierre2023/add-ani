@@ -6,7 +6,7 @@
 
 ## 1. Our licence
 
-AniCraft is **MIT OR Apache-2.0**, the same as its sibling PhotoCraft (`LICENSE-MIT`,
+ADD Ani is **MIT OR Apache-2.0**, the same as its sibling PhotoCraft (`LICENSE-MIT`,
 `LICENSE-APACHE`, `NOTICE`; every crate declares `license.workspace = true`).
 
 * Dual licensing is the Rust-ecosystem norm. It is compatible with GPLv2 users (MIT) and
@@ -42,7 +42,7 @@ Craft crates brought two licences the allowlist doesn't name. Both are accepted 
 exceptions in `deny.toml`, and the allowlist itself is unchanged:
 
 * `symphonia` 0.6 and its sub-crates, **MPL-2.0**, through `craft-audio` (sound decoding).
-  MPL-2.0 is file-level copyleft: AniCraft uses the files unmodified, names them in
+  MPL-2.0 is file-level copyleft: ADD Ani uses the files unmodified, names them in
   `ATTRIBUTION.md` with a link to their source, and keeps its own code under MIT OR Apache-2.0.
   Modifying a symphonia file would make that file's changes MPL-2.0.
 * `jpeg-encoder` 0.6, **(MIT OR Apache-2.0) AND IJG**, through `craft-image-codecs` (JPEG
@@ -76,7 +76,7 @@ cargo deny check advisories              # RustSec security advisories (needs ne
   `wasmi_ir`, `wasmi_collections` (MIT OR Apache-2.0), `wasmparser` 0.228 (Apache-2.0 WITH
   LLVM-exception, already allowed) and `spin` (MIT). Tests only: `wat` and its
   `wasm-encoder`/`wast` (Apache-2.0 WITH LLVM-exception). No new licence. Plug-ins are the
-  user's own files: AniCraft ships none in the binary; the sample plug-ins are source under
+  user's own files: ADD Ani ships none in the binary; the sample plug-ins are source under
   `examples/plugins` (MIT OR Apache-2.0).
 
 ### Pictures from the system clipboard (2026-11-17, ADR 0108)
@@ -90,7 +90,7 @@ app. No crate was added to the build, and the web build does not use it.
 
 New crate, from crates.io, macOS builds only: `fmv-macos-events` 0.1.0 (MIT OR Apache-2.0),
 pinned with `=`. It registers AppKit's open-documents and quit Apple Event handlers so that
-AniCraft's own code stays free of `unsafe`. It was read in full before it was added: about 170
+ADD Ani's own code stays free of `unsafe`. It was read in full before it was added: about 170
 lines, no network or file access. Its `objc2` 0.6, `objc2-app-kit` 0.3 and `objc2-foundation`
 0.3 (MIT, Zlib OR Apache-2.0 OR MIT) were already in the tree through wgpu. No new licence. It
 declares `rust-version = 1.95`, so the workspace's minimum Rust is now 1.95.
@@ -158,7 +158,7 @@ fonts as the desktop app (egui's, plus Inter and JetBrains Mono when built with 
 Tests only: `boa_engine` 0.21 (a JavaScript engine in pure Rust, Unlicense OR MIT) and its tree
 (`boa_*`, `icu_*` and `zerovec`-family crates under Unicode-3.0 or MIT/Apache-2.0, `ryu-js`
 Apache-2.0 OR BSL-1.0, `regress`, `intrusive-collections`, `num-bigint`, `time` and others
-under MIT/Apache-2.0), as a dev-dependency of `anicraft-render`: the tests run the exported
+under MIT/Apache-2.0), as a dev-dependency of `add-ani-render`: the tests run the exported
 page's player in it. Nothing of it is in the app or the CLI. No new licence. The page's
 JavaScript is our own code (`crates/render/src/html/`), MIT OR Apache-2.0 like the rest, and
 uses no npm packages.
@@ -194,13 +194,13 @@ No new crate. The installers are built with tools that are not Rust dependencies
 
 * **WiX Toolset 5** (Windows MSI), Microsoft Reciprocal Licence (MS-RL). A build tool, but the
   MSI also carries parts of it: the WixUI dialog definitions and, for the Finish page's "Launch
-  AniCraft", the `Wix4UtilCA` custom-action DLL. MS-RL asks that files containing its code be
+  ADD Ani", the `Wix4UtilCA` custom-action DLL. MS-RL asks that files containing its code be
   distributed with that licence and their source, which is public at
   <https://github.com/wixtoolset/wix>. Every Craft app ships the same; **counsel to confirm** (open
   item below).
 * **AppImage type2-runtime** (prepended to each AppImage), MIT, statically linking libfuse3
   (LGPL-2.1) and squashfuse (BSD-2-Clause). A separate program in the same file, not linked
-  with AniCraft. Pinned by version and SHA-256 in `packaging/linux/package.sh`.
+  with ADD Ani. Pinned by version and SHA-256 in `packaging/linux/package.sh`.
 * **appimagetool** (MIT), **nfpm** (MIT), **flatpak-builder** (LGPL-2.1), Apple's `hdiutil`,
   `codesign`, `notarytool`, `sips` and `iconutil`, Microsoft's `signtool`: build tools only;
   nothing of them ships.
@@ -221,13 +221,13 @@ No new crate. The installers are built with tools that are not Rust dependencies
     fonts, and small (≤ 2.5 MB embedded in total). **No font files are committed to this
     repository.**
 * **User-selected system fonts** (Preferences › Appearance) are read at runtime from the user's
-  own OS installation and never bundled or redistributed by AniCraft, so their licences do not
+  own OS installation and never bundled or redistributed by ADD Ani, so their licences do not
   bind our distribution. Enumeration uses `fontdb` (MIT).
 * **Platform crates** added for ADR 0006: `rfd` (MIT, native file dialogs), eframe's `glow`
   OpenGL fallback (`glow`, `glutin`: MIT OR Apache-2.0). The `directories` crate was rejected
   because its dependency `option-ext` is MPL-2.0; the settings folder is resolved in our own
   code.
-* **Icons and UI graphics**: drawn in code by AniCraft contributors (no icon packs, no
+* **Icons and UI graphics**: drawn in code by ADD Ani contributors (no icon packs, no
   vendor-derived glyphs).
 * **Sample content**: generated in code. Screenshots in docs contain only our UI and sample.
 * **Never** commit Adobe material: icons, workspace layouts copied pixel-for-pixel, preset
@@ -241,8 +241,8 @@ No new crate. The installers are built with tools that are not Rust dependencies
 | Animation features (keyframes, classic tweens, easing, onion skin, symbols) | Long-standing prior art in animation software since the 1990s. | No feature copies a specific proprietary implementation. |
 | GPU renderer (M3) | **As built** (ADR 0019): tile binning with per-row backdrops and per-pixel exact area coverage, written from the public descriptions of Vello and the sparse-strips work (Apache-2.0 OR MIT) and our own oracle's coverage integral; no third-party shader or code copied. Uses `wgpu` (MIT OR Apache-2.0), `pollster` and `bytemuck`, all already in the tree through eframe; no new licence. | Same rule: public papers and permissive code only. |
 | PNG, GIF, SVG, WebP | Royalty-free (GIF's LZW patents expired in 2003–2004). | OK to implement. |
-| **Video export** | H.264/HEVC/AAC are covered by patent pools. VP9, AV1 and Opus are royalty-free. | **Never bundle encoders for patent-pool codecs.** MP4/H.264 only by piping to a user-installed ffmpeg. Default to WebM (VP9/AV1). **As built** (`file.export_video`): AniCraft starts the user's ffmpeg (found via a parameter, `ANICRAFT_FFMPEG` or the PATH) with an argument list, never a shell, writes raw RGBA frames to its stdin, and ships no codec code; the default file type is `.webm` (VP9). |
-| **Video import** (M5, ADR 0116) | Decoding H.264, HEVC and AAC is covered by the same patent pools as encoding them. | **No video decoder in-tree, of any format.** `file.import_video` and reference layers start the user's own ffmpeg (found as Export Video finds it) with an argument list, never a shell, and read uncompressed pictures (Netpbm binary PPM) from its standard output and an uncompressed WAV for the sound; AniCraft's code handles only those two open, unencumbered formats, with every size checked. ffmpeg is not bundled, linked or downloaded; when it is missing the message says how to install it. CI installs the distribution's ffmpeg package on the Linux runner as a test tool only. No dependency and no licence was added. |
+| **Video export** | H.264/HEVC/AAC are covered by patent pools. VP9, AV1 and Opus are royalty-free. | **Never bundle encoders for patent-pool codecs.** MP4/H.264 only by piping to a user-installed ffmpeg. Default to WebM (VP9/AV1). **As built** (`file.export_video`): ADD Ani starts the user's ffmpeg (found via a parameter, `ADD_ANI_FFMPEG` or the PATH) with an argument list, never a shell, writes raw RGBA frames to its stdin, and ships no codec code; the default file type is `.webm` (VP9). |
+| **Video import** (M5, ADR 0116) | Decoding H.264, HEVC and AAC is covered by the same patent pools as encoding them. | **No video decoder in-tree, of any format.** `file.import_video` and reference layers start the user's own ffmpeg (found as Export Video finds it) with an argument list, never a shell, and read uncompressed pictures (Netpbm binary PPM) from its standard output and an uncompressed WAV for the sound; ADD Ani's code handles only those two open, unencumbered formats, with every size checked. ffmpeg is not bundled, linked or downloaded; when it is missing the message says how to install it. CI installs the distribution's ffmpeg package on the Linux runner as a test tool only. No dependency and no licence was added. |
 | **Sound** (M5, ADR 0020) | WAV/PCM is unencumbered; Vorbis and Opus are royalty-free; the MP3 patents expired in 2017; AAC is in a patent pool. | Decode WAV, Ogg Vorbis and MP3 in-process (pure-Rust, permissive decoders; no encoders). The video soundtrack is encoded by the user's ffmpeg: Opus for WebM (the default), AAC only for MP4, never by code we ship. Exported audio is uncompressed WAV. |
 | **XFL / FLA import** (M4) | Adobe's proprietary formats, without a public specification. | Clean room: work only from files users or we author, public community docs and observation. Never use Adobe code, SDKs or decompiled software. Interoperability-focused (generally protected in EU Software Directive art. 6 and US DMCA §1201(f)); **confirm with counsel before shipping**. |
 | **ActionScript compatibility** (M6, ADR 0013) | A programming language; no known patent pool. Implemented from ECMA-262 (3rd edition) and Adobe's public ActionScript 3.0 references. | Clean room as for XFL: public documents and self-authored files only; never Adobe compilers, SDKs or player code. Keep and run a timeline subset only; no bytecode VM. Tier 1 (keeping scripts, built) reads only the XFL `<Actionscript>` element, linkage attributes and publish settings from self-authored files. |
@@ -260,7 +260,7 @@ No new crate. The installers are built with tools that are not Rust dependencies
 * "ActionScript" is also an Adobe trademark. Docs and compatibility messages (import reports,
   the language a kept script is written in) name it nominatively; the features themselves have
   generic names (Actions panel, frame scripts, Test Movie). See ADR 0013.
-* "AniCraft": the project lead accepted the name (2026-11-09). No formal clearance search was
+* "ADD Ani": the project lead accepted the name (2026-11-09). No formal clearance search was
   done; that was their decision.
 
 ## 6. Release checklist (before any public binary)
@@ -278,7 +278,7 @@ No new crate. The installers are built with tools that are not Rust dependencies
 | Item | Status |
 |---|---|
 | Counsel review of this document (patents, XFL interoperability, ActionScript compatibility and naming) | Open, before the first public release |
-| "AniCraft" trademark clearance | Settled by the project lead (2026-11-09): the name is kept |
+| "ADD Ani" trademark clearance | Settled by the project lead (2026-11-09): the name is kept |
 | Freedom-to-operate patent search for core animation features | Open (recommended before 1.0) |
 | Full licence-text bundle generation (`cargo about`) in the release pipeline | Open (M8; the installers ship `LICENSE-*`, `NOTICE`, `ATTRIBUTION.md` and the font OFLs today) |
 | MPL-2.0 `symphonia` (incl. an AAC decoder) and IJG `jpeg-encoder` through the shared crates | Accepted as exceptions by the project lead (2026-11-17); opt-in AAC and permissive decoders raised in storytold/craft-libs#2100; counsel to confirm the AAC decoder |

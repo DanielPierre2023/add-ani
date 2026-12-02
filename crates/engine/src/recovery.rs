@@ -19,7 +19,7 @@
 //! the persistent document (an `Arc` clone, O(1)) and never waits for serialization or disk.
 
 use crate::{EngineError, Result, format};
-use anicraft_doc::Document;
+use add_ani_doc::Document;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::fs::{File, OpenOptions};
@@ -50,7 +50,7 @@ pub struct RecoveryMeta {
     pub name: String,
     /// Seconds since 1970 (UTC) when it was written.
     pub saved_at: u64,
-    /// The AniCraft version that wrote it.
+    /// The ADD Ani version that wrote it.
     pub app: String,
     /// Movie frames and scenes, for the restore list.
     pub frames: u32,
@@ -266,7 +266,7 @@ pub fn scan(dir: &Path, own: Option<&str>) -> Vec<Entry> {
 pub fn find(dir: &Path, id: &str) -> Result<Entry> {
     check_id(id)?;
     if is_live(dir, id) {
-        return Err(EngineError::State("that document is open in another AniCraft window; it is still being autosaved there".into()));
+        return Err(EngineError::State("that document is open in another ADD Ani window; it is still being autosaved there".into()));
     }
     let document = document_path(dir, id);
     let ours = file(dir, id, "lock").is_file() || file(dir, id, "json").is_file();
@@ -388,7 +388,7 @@ impl Autosaver {
         let (done_tx, done) = std::sync::mpsc::channel();
         let dir = lock.dir.clone();
         let id = lock.id.clone();
-        let thread = std::thread::Builder::new().name("anicraft-autosave".into()).spawn(move || worker(&dir, &id, &rx, &done_tx))?;
+        let thread = std::thread::Builder::new().name("add-ani-autosave".into()).spawn(move || worker(&dir, &id, &rx, &done_tx))?;
         Ok(Autosaver { lock: Some(lock), tx: Some(tx), done, thread: Some(thread), next_tag: 0 })
     }
 
@@ -495,10 +495,10 @@ fn worker(dir: &Path, id: &str, rx: &Receiver<Job>, done: &Sender<Outcome>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::sample;
+    use add_ani_doc::sample;
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("anicraft-recovery-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("add-ani-recovery-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         d
     }
@@ -608,7 +608,7 @@ mod tests {
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].meta.name, "Untitled");
         assert!(load(&dir, "broken").is_err(), "a corrupt copy is an error, not a panic");
-        assert!(scan(Path::new("/no/such/folder/anicraft"), None).is_empty());
+        assert!(scan(Path::new("/no/such/folder/add-ani"), None).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

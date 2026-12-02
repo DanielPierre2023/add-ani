@@ -12,7 +12,7 @@
 use crate::find::{Scope, Step};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Document, ElementId, ElementKind, FrameScript, Keyframe, LayerId, LayerKind, Paint, Symbol, SymbolId, SymbolKind, Timeline};
+use add_ani_doc::{Document, ElementId, ElementKind, FrameScript, Keyframe, LayerId, LayerKind, Paint, Symbol, SymbolId, SymbolKind, Timeline};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
@@ -235,7 +235,7 @@ impl<'a> Walk<'a> {
         let s = self.o.show;
         (s.scripts && k.script.is_some())
             || (s.media && k.sound.is_some())
-            || anicraft_doc::expand_groups(&k.elements).iter().any(|e| match &e.kind {
+            || add_ani_doc::expand_groups(&k.elements).iter().any(|e| match &e.kind {
                 ElementKind::Symbol { .. } => s.symbols,
                 ElementKind::Text(_) => s.text,
                 ElementKind::Shape(sh) => s.media && matches!(sh.fill, Some(Paint::Bitmap { .. })),
@@ -309,10 +309,10 @@ impl<'a> Walk<'a> {
     /// Whether a keyframe row has children (its label alone makes the row, not children).
     fn keyframe_has(&self, k: &Keyframe) -> bool {
         let s = self.o.show;
-        (s.scripts && k.script.is_some()) || (s.media && k.sound.is_some()) || anicraft_doc::expand_groups(&k.elements).iter().any(|e| self.element_shows(e))
+        (s.scripts && k.script.is_some()) || (s.media && k.sound.is_some()) || add_ani_doc::expand_groups(&k.elements).iter().any(|e| self.element_shows(e))
     }
 
-    fn element_shows(&self, e: &anicraft_doc::Element) -> bool {
+    fn element_shows(&self, e: &add_ani_doc::Element) -> bool {
         let s = self.o.show;
         match &e.kind {
             ElementKind::Symbol { .. } => s.symbols,
@@ -346,7 +346,7 @@ impl<'a> Walk<'a> {
             }
         }
         // What is inside a group is listed as on its keyframe (ADR 0073).
-        for e in anicraft_doc::expand_groups(&k.elements).iter() {
+        for e in add_ani_doc::expand_groups(&k.elements).iter() {
             if self.full() || !self.element_shows(e) {
                 continue;
             }
@@ -374,7 +374,7 @@ impl<'a> Walk<'a> {
                     }
                     if s.scripts {
                         for (n, h) in events.iter().enumerate() {
-                            let desc = h.actions.iter().map(anicraft_doc::Action::describe).collect::<Vec<_>>().join("; ");
+                            let desc = h.actions.iter().map(add_ani_doc::Action::describe).collect::<Vec<_>>().join("; ");
                             if !self.push(Row { key: format!("{ekey}/h{n}"), depth: depth + 1, kind: NodeKind::Handler, name: h.event.key().to_string(), extra: line(&desc), frame: Some(k.start), children: false, open: false, go: ego.clone() }) {
                                 return;
                             }

@@ -1,8 +1,8 @@
 use super::*;
-use anicraft_doc::actions::{ButtonEvent, EventHandler, PluginScript, Property, Target};
-use anicraft_doc::player::{Event, NoScripts, PlayerState, start, step};
-use anicraft_doc::{BlendMode, ColorEffect, ColorTransform, ElementId, GradientStop, Keyframe, LayerId, LoopMode, Scene, Shape, Symbol, Tween, evaluate_player, sample};
-use anicraft_geom::Vec2;
+use add_ani_doc::actions::{ButtonEvent, EventHandler, PluginScript, Property, Target};
+use add_ani_doc::player::{Event, NoScripts, PlayerState, start, step};
+use add_ani_doc::{BlendMode, ColorEffect, ColorTransform, ElementId, GradientStop, Keyframe, LayerId, LoopMode, Scene, Shape, Symbol, Tween, evaluate_player, sample};
+use add_ani_geom::Vec2;
 use boa_engine::{Context, Source};
 
 // ----- fixtures ---------------------------------------------------------------------------------
@@ -52,7 +52,7 @@ fn on(event: ButtonEvent, actions: Vec<Action>) -> EventHandler {
 /// fades it on hover, a nested clip addressed by a dotted path, a looping graphic under a mask,
 /// a faded group, a gradient, a target that doesn't exist, and a second scene that goes back.
 fn fixture() -> Document {
-    let mut d = Document { stage: anicraft_doc::Stage { width: 640, height: 360, fps: 24.0, background: Rgba::hex(0x223344) }, ..Document::default() };
+    let mut d = Document { stage: add_ani_doc::Stage { width: 640, height: 360, fps: 24.0, background: Rgba::hex(0x223344) }, ..Document::default() };
     // The door: closed (stop), opening (a slide), open (stop, trace).
     let slide_a = rect(1001, 0.0, 0.0, 80.0, 120.0, 0x8b5a2b);
     let mut slide_b = (*slide_a).clone();
@@ -95,7 +95,7 @@ fn fixture() -> Document {
     let mut mask = Layer::new(LayerId(6), "mask");
     mask.kind = LayerKind::Mask;
     // A soft mask (ADR 0070): the player numbers its clip's mode as the evaluator does.
-    mask.mask_mode = anicraft_doc::MaskMode::Luminance;
+    mask.mask_mode = add_ani_doc::MaskMode::Luminance;
     mask.keyframes = vec![kf(0, 30, vec![rect(5005, 400.0, 0.0, 20.0, 100.0, 0)], vec![], "")];
     let mut masked = Layer::new(LayerId(7), "masked");
     masked.parent = Some(LayerId(6));
@@ -170,7 +170,7 @@ impl Js {
         ctx.eval(Source::from_bytes(FILTERS_JS)).unwrap_or_else(|e| panic!("filters.js: {e}"));
         ctx.eval(Source::from_bytes(HOST_JS)).unwrap();
         let polys: Vec<Value> = m.paths.iter().map(|p| Value::Array(p.flatten(&Affine::IDENTITY, 0.05).into_iter().map(|l| json!({"c": l.closed, "p": l.points.iter().map(|q| json!([q.x, q.y])).collect::<Vec<_>>()})).collect())).collect();
-        let setup = format!("var POLYS = {}; var P = new AniCraft.Player({}, host);", Value::Array(polys), m.json);
+        let setup = format!("var POLYS = {}; var P = new AddAni.Player({}, host);", Value::Array(polys), m.json);
         ctx.eval(Source::from_bytes(&setup)).unwrap_or_else(|e| panic!("setup: {e}"));
         Js { ctx }
     }
@@ -218,7 +218,7 @@ fn snapshot(st: &PlayerState) -> Value {
 }
 
 /// A styled run in the shape of the JS player's snapshot.
-fn run_json(r: &anicraft_doc::TextRun) -> Value {
+fn run_json(r: &add_ani_doc::TextRun) -> Value {
     let s = &r.style;
     let b = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     // Whole numbers as JSON writes them from JavaScript (14, not 14.0).
@@ -226,17 +226,17 @@ fn run_json(r: &anicraft_doc::TextRun) -> Value {
     json!([r.chars, s.font, n(s.size), s.bold, s.italic, [b(s.color.r), b(s.color.g), b(s.color.b)], n(s.letter_spacing), s.underline, s.url])
 }
 
-fn align_json(a: anicraft_doc::TextAlign) -> &'static str {
+fn align_json(a: add_ani_doc::TextAlign) -> &'static str {
     match a {
-        anicraft_doc::TextAlign::Left => "left",
-        anicraft_doc::TextAlign::Center => "center",
-        anicraft_doc::TextAlign::Right => "right",
+        add_ani_doc::TextAlign::Left => "left",
+        add_ani_doc::TextAlign::Center => "center",
+        add_ani_doc::TextAlign::Right => "right",
     }
 }
 
 /// A script value's kind, as the JS snapshot tags it.
-fn kind(v: &anicraft_doc::actions::as3::ir::Value) -> &'static str {
-    use anicraft_doc::actions::as3::ir::Value as V;
+fn kind(v: &add_ani_doc::actions::as3::ir::Value) -> &'static str {
+    use add_ani_doc::actions::as3::ir::Value as V;
     match v {
         V::Undefined => "u",
         V::Null => "null",
@@ -283,7 +283,7 @@ fn close(a: f64, b: f32, tol: f64) -> bool {
 fn same_display_list(js: &mut Js, m: &Movie, doc: &Document, st: &PlayerState, when: &str) {
     let dl = evaluate_player(doc, st);
     let ours = js.eval("P.evaluate()");
-    let items: Vec<&anicraft_doc::DisplayItem> = dl.items.iter().filter(|i| !i.guide).collect();
+    let items: Vec<&add_ani_doc::DisplayItem> = dl.items.iter().filter(|i| !i.guide).collect();
     let theirs = ours["items"].as_array().unwrap();
     assert_eq!(theirs.len(), items.len(), "{when}: item count");
     for (k, (a, b)) in theirs.iter().zip(&items).enumerate() {
@@ -314,9 +314,9 @@ fn same_display_list(js: &mut Js, m: &Movie, doc: &Document, st: &PlayerState, w
     let modes = ours["modes"].as_array().unwrap();
     for c in 0..dl.clip_parents.len() {
         let want = match dl.clip_mode(c as u32) {
-            anicraft_doc::MaskMode::Coverage => 0,
-            anicraft_doc::MaskMode::Alpha => 1,
-            anicraft_doc::MaskMode::Luminance => 2,
+            add_ani_doc::MaskMode::Coverage => 0,
+            add_ani_doc::MaskMode::Alpha => 1,
+            add_ani_doc::MaskMode::Luminance => 2,
         };
         assert_eq!(modes.get(c).and_then(Value::as_u64).unwrap_or(0), want, "{when}: clip {c} mode");
     }
@@ -343,7 +343,7 @@ fn compare(doc: &Document, script: &[(Vec<Event>, Vec<Event>)]) -> Vec<String> {
     for (i, (between, after)) in script.iter().enumerate() {
         let when = format!("step {}", i + 1);
         if !between.is_empty() {
-            let r = anicraft_doc::player::input(doc, &st, between, &mut NoScripts);
+            let r = add_ani_doc::player::input(doc, &st, between, &mut NoScripts);
             assert_eq!(js.eval(&format!("P.input({}).output", js_events(between))), json!(r.output), "{when}: input output");
             lines.extend(r.output.iter().cloned());
             st = r.state;
@@ -421,12 +421,12 @@ fn the_camera_and_layer_depth_come_across_and_buttons_answer_through_them() {
     // layer behind the stage (parallax): the knob is clicked where the camera shows it.
     let mut doc = fixture();
     let stage = doc.stage;
-    let mut far = anicraft_doc::Camera::rest(&stage);
+    let mut far = add_ani_doc::Camera::rest(&stage);
     far.center = Vec2::new(260.0, 150.0);
     far.zoom = 1.5;
     far.rotation = 0.2;
-    far.color = anicraft_doc::ColorEffect::Tint { color: Rgba::hex(0x3366ff), amount: 0.3 };
-    let rest = anicraft_doc::Camera::rest(&stage).to_element(ElementId(7001));
+    far.color = add_ani_doc::ColorEffect::Tint { color: Rgba::hex(0x3366ff), amount: 0.3 };
+    let rest = add_ani_doc::Camera::rest(&stage).to_element(ElementId(7001));
     let near = far.to_element(ElementId(7001));
     let mut cam = Layer::new(LayerId(70), "Camera");
     cam.kind = LayerKind::Camera;
@@ -459,7 +459,7 @@ fn the_page_holds_the_movie_and_the_player_and_nothing_can_close_its_scripts() {
     }
     // Exactly the three scripts' closing tags, and the data reads back as the movie.
     assert_eq!(e.html.matches("</script>").count(), 2);
-    let start = e.html.find("id=\"anicraft-movie\">").unwrap() + "id=\"anicraft-movie\">".len();
+    let start = e.html.find("id=\"add-ani-movie\">").unwrap() + "id=\"add-ani-movie\">".len();
     let end = start + e.html[start..].find("</script>").unwrap();
     let back: Value = serde_json::from_str(&e.html[start..end]).unwrap();
     assert_eq!(back, movie(&doc, &HtmlOptions::default()).json);
@@ -508,7 +508,7 @@ fn frames_are_baked_and_stored_once() {
 
 #[test]
 fn variable_width_strokes_become_filled_outlines() {
-    use anicraft_doc::{ProfilePreset, Stroke};
+    use add_ani_doc::{ProfilePreset, Stroke};
     let mut doc = Document::default();
     let shape = Shape { path: Arc::new(Path::line(Vec2::new(10.0, 10.0), Vec2::new(200.0, 10.0))), fill: None, stroke: Some(Stroke::new(Rgba::hex(0x00ff00), 10.0).with_profile(ProfilePreset::TaperEnd.profile())), fill_rule: FillRule::NonZero, merge: false, warp: None };
     let el = Element { id: ElementId(77), name: String::new(), transform: Affine::translate(5.0, 0.0), color: Default::default(), kind: ElementKind::Shape(shape) };
@@ -522,7 +522,7 @@ fn variable_width_strokes_become_filled_outlines() {
 
 #[test]
 fn stroke_caps_joins_and_dashes_reach_the_page() {
-    use anicraft_doc::{Cap, Dash, Join, Stroke, StrokeStyle};
+    use add_ani_doc::{Cap, Dash, Join, Stroke, StrokeStyle};
     let mut doc = Document::default();
     let style = StrokeStyle { cap: Cap::Butt, join: Join::Miter, miter_limit: 6.0, dash: Some(Dash::Dashed { lengths: vec![4.0, 1.5].into(), offset: 1.0 }) };
     let line = |y: f32, st: Stroke| Shape { path: Arc::new(Path::line(Vec2::new(10.0, y), Vec2::new(200.0, y))), fill: None, stroke: Some(st), fill_rule: FillRule::NonZero, merge: false, warp: None };
@@ -554,14 +554,14 @@ fn what_does_not_carry_across_is_reported() {
     let l = Arc::make_mut(&mut tl.layers[2]);
     let k = l.keyframe_mut(0).unwrap();
     if let ElementKind::Symbol { filters, blend, .. } = &mut Arc::make_mut(&mut k.elements[0]).kind {
-        filters.push(anicraft_doc::Filter::Blur { blur_x: 4.0, blur_y: 4.0, quality: 1 }.into());
+        filters.push(add_ani_doc::Filter::Blur { blur_x: 4.0, blur_y: 4.0, quality: 1 }.into());
         *blend = BlendMode::Subtract;
     }
     Arc::make_mut(&mut tl.layers[0]).keyframe_mut(1).unwrap().script = Some(FrameScript::Plugin(PluginScript { id: "org.example.menu".into(), entry: "main".into() }));
     // A 9-slice symbol, scaled: the page scales it as a whole (ADR 0055).
     let ElementKind::Symbol { symbol: sym, .. } = doc.timeline(0).layers[2].keyframes[0].elements[0].kind else { panic!("the fixture's third layer holds an instance") };
     if let Some(x) = doc.library.iter_mut().find(|x| x.id == sym) {
-        Arc::make_mut(x).scale_grid = Some(anicraft_doc::ScaleGrid { left: 1.0, right: 2.0, top: 1.0, bottom: 2.0 });
+        Arc::make_mut(x).scale_grid = Some(add_ani_doc::ScaleGrid { left: 1.0, right: 2.0, top: 1.0, bottom: 2.0 });
     }
     let m = movie(&doc, &HtmlOptions::default());
     assert_eq!(m.report.get(NINE_SLICE), None, "unscaled instances draw the same either way");
@@ -585,17 +585,17 @@ fn what_does_not_carry_across_is_reported() {
 fn bitmaps_and_sounds_are_embedded_once() {
     let mut doc = Document::default();
     let png = crate::encode_png(1, 1, &[255, 0, 0, 255]).unwrap();
-    let bitmap = anicraft_doc::Bitmap::from_png(anicraft_doc::BitmapId(50), "dot", png).unwrap();
+    let bitmap = add_ani_doc::Bitmap::from_png(add_ani_doc::BitmapId(50), "dot", png).unwrap();
     doc.bitmaps.push(Arc::new(bitmap));
-    let wav = anicraft_doc::audio::wav::encode(8000, 1, &[0.0; 80], anicraft_doc::audio::wav::Bits::Int16);
-    doc.sounds.push(Arc::new(anicraft_doc::Sound::from_data(anicraft_doc::SoundId(60), "beep", wav).unwrap()));
-    let fill = Paint::Bitmap { bitmap: anicraft_doc::BitmapId(50), repeat: true, matrix: Affine::scale(2.0, 2.0) };
+    let wav = add_ani_doc::audio::wav::encode(8000, 1, &[0.0; 80], add_ani_doc::audio::wav::Bits::Int16);
+    doc.sounds.push(Arc::new(add_ani_doc::Sound::from_data(add_ani_doc::SoundId(60), "beep", wav).unwrap()));
+    let fill = Paint::Bitmap { bitmap: add_ani_doc::BitmapId(50), repeat: true, matrix: Affine::scale(2.0, 2.0) };
     let a = Element { id: ElementId(70), name: String::new(), transform: Affine::IDENTITY, color: Default::default(), kind: ElementKind::Shape(Shape::filled(Path::rect(0.0, 0.0, 10.0, 10.0), fill.clone())) };
     let b = Element { id: ElementId(71), kind: ElementKind::Shape(Shape::filled(Path::rect(20.0, 0.0, 10.0, 10.0), fill)), ..a.clone() };
     {
         let k = Arc::make_mut(&mut doc.timeline_mut(0).layers[0]).keyframe_mut(0).unwrap();
         k.elements = vec![Arc::new(a), Arc::new(b)];
-        k.sound = Some(anicraft_doc::FrameSound::new(anicraft_doc::SoundId(60)));
+        k.sound = Some(add_ani_doc::FrameSound::new(add_ani_doc::SoundId(60)));
     }
     let m = movie(&doc, &HtmlOptions::default());
     assert_eq!(m.stats.images, 1);
@@ -615,17 +615,17 @@ fn bitmaps_and_sounds_are_embedded_once() {
     }
     let hard = movie(&doc, &HtmlOptions::default());
     assert_eq!(hard.json["paints"][0], json!({"b": 0, "rep": true, "m": [2, 0, 0, 2, 0, 0], "px": true}));
-    let svg = crate::svg::to_svg(&anicraft_doc::evaluate(&doc, 0), &doc.stage);
+    let svg = crate::svg::to_svg(&add_ani_doc::evaluate(&doc, 0), &doc.stage);
     assert!(svg.contains("image-rendering=\"pixelated\""), "{svg}");
 }
 
 #[test]
 fn sounds_carry_their_envelopes_and_volumes_and_start_in_graphics_and_clips_as_in_the_player() {
-    use anicraft_doc::{FrameSound, Keyframe, Layer, LayerId, SoundEffect, SoundId, SoundSync, Symbol, SymbolId, SymbolKind, Timeline};
+    use add_ani_doc::{FrameSound, Keyframe, Layer, LayerId, SoundEffect, SoundId, SoundSync, Symbol, SymbolId, SymbolKind, Timeline};
     let mut doc = Document::default();
     doc.stage.fps = 8.0;
-    let wav = anicraft_doc::audio::wav::encode(8000, 1, &[0.25; 4000], anicraft_doc::audio::wav::Bits::Int16);
-    doc.sounds.push(Arc::new(anicraft_doc::Sound::from_data(SoundId(60), "beep", wav).unwrap()));
+    let wav = add_ani_doc::audio::wav::encode(8000, 1, &[0.25; 4000], add_ani_doc::audio::wav::Bits::Int16);
+    doc.sounds.push(Arc::new(add_ani_doc::Sound::from_data(SoundId(60), "beep", wav).unwrap()));
     let snd = |sync, effect| Some(FrameSound { sync, effect, ..FrameSound::new(SoundId(60)) });
     let key = |start, n, sound: Option<FrameSound>, elements: Vec<Arc<Element>>| {
         let mut k = Keyframe::new(start, n);
@@ -653,25 +653,25 @@ fn sounds_carry_their_envelopes_and_volumes_and_start_in_graphics_and_clips_as_i
     assert_eq!(m.json["timelines"][c_tl]["snd"]["0"], json!([[0, "stream", 1, false, 3, 0.5, [[0, 1, 0]]]]));
     // Frame by frame, the page starts what the Rust player starts, at the same volumes.
     let mut js = Js::new(&m);
-    let mut r = anicraft_doc::player::start(&doc, &mut NoScripts);
+    let mut r = add_ani_doc::player::start(&doc, &mut NoScripts);
     let mut ours = js.eval("P.start().sounds");
     for step in 0..6 {
         let theirs: Vec<Value> = r.sounds.iter().map(|s| json!([s.sound.sound.0 - 60, s.sound.sync.key(), f64::from(s.gain)])).collect();
         let page: Vec<Value> = ours.as_array().unwrap().iter().map(|s| json!([s[0], s[1], s[5].as_f64()])).collect();
         assert_eq!(page, theirs, "step {step}");
-        r = anicraft_doc::player::step(&doc, &r.state, &[], &mut NoScripts);
+        r = add_ani_doc::player::step(&doc, &r.state, &[], &mut NoScripts);
         ours = js.eval("P.step([]).sounds");
     }
 }
 
 #[test]
 fn button_sounds_start_in_the_page_as_in_the_player() {
-    use anicraft_doc::{FrameSound, Sound, SoundId, SoundSync};
+    use add_ani_doc::{FrameSound, Sound, SoundId, SoundSync};
     // A button at (100, 100), 10 × 10 art, a 100 × 100 Hit frame; a sound on each of its frames
     // (Over's a stream) on a layer at half volume; the button's own layer at half volume too.
     let mut d = Document::default();
     for (i, name) in ["up", "over", "down", "hit"].iter().enumerate() {
-        let wav = anicraft_doc::audio::wav::encode(8000, 1, &[0.25; 800], anicraft_doc::audio::wav::Bits::Int16);
+        let wav = add_ani_doc::audio::wav::encode(8000, 1, &[0.25; 800], add_ani_doc::audio::wav::Bits::Int16);
         d.sounds.push(Arc::new(Sound::from_data(SoundId(60 + i as u64), *name, wav).unwrap()));
     }
     let with = |k: Arc<Keyframe>, i: u64, sync| {
@@ -708,7 +708,7 @@ fn button_sounds_start_in_the_page_as_in_the_player() {
     let mut heard = Vec::new();
     for (i, events) in batches.iter().enumerate() {
         // Between frames and with a frame, alike.
-        let (rs, page) = if i % 2 == 0 { (anicraft_doc::player::input(&d, &r.state, events, &mut NoScripts), js.eval(&format!("P.input({}).sounds", js_events(events)))) } else { (step(&d, &r.state, events, &mut NoScripts), js.eval(&format!("P.step({}).sounds", js_events(events)))) };
+        let (rs, page) = if i % 2 == 0 { (add_ani_doc::player::input(&d, &r.state, events, &mut NoScripts), js.eval(&format!("P.input({}).sounds", js_events(events)))) } else { (step(&d, &r.state, events, &mut NoScripts), js.eval(&format!("P.step({}).sounds", js_events(events)))) };
         let theirs: Vec<Value> = rs.sounds.iter().map(|s| json!([d.sound(s.sound.sound).unwrap().name, s.sound.sync.key(), f64::from(s.gain)])).collect();
         let ours: Vec<Value> = page.as_array().unwrap().iter().map(|s| json!([names[s[0].as_u64().unwrap() as usize], s[1], s[5].as_f64()])).collect();
         assert_eq!(ours, theirs, "batch {i}");
@@ -742,7 +742,7 @@ fn hostile_documents_export_without_panicking() {
 
 /// `k` with a kept ActionScript 3.0 script in place of its actions.
 fn as3(k: &mut Arc<Keyframe>, src: &str) {
-    Arc::make_mut(k).script = Some(FrameScript::Source(Arc::new(anicraft_doc::actions::SourceScript::new(anicraft_doc::actions::Language::ActionScript3, src))));
+    Arc::make_mut(k).script = Some(FrameScript::Source(Arc::new(add_ani_doc::actions::SourceScript::new(add_ani_doc::actions::Language::ActionScript3, src))));
 }
 
 /// The fixture with its frame actions and the knob's handlers written as ActionScript: the
@@ -898,20 +898,20 @@ fn the_js_player_draws_random_numbers_like_the_rust_player() {
     for seed in [0u64, 1, 7, 0xdead_beef, u64::from(u32::MAX) + 5] {
         let mut d = Document::default();
         let k = Arc::make_mut(&mut Arc::make_mut(&mut d.timeline_mut(0).layers[0]).keyframes[0]);
-        k.script = Some(FrameScript::Source(Arc::new(anicraft_doc::actions::SourceScript::new(anicraft_doc::actions::Language::ActionScript3, "for (var i:int = 0; i < 20; i++) trace(Math.random());"))));
+        k.script = Some(FrameScript::Source(Arc::new(add_ani_doc::actions::SourceScript::new(add_ani_doc::actions::Language::ActionScript3, "for (var i:int = 0; i < 20; i++) trace(Math.random());"))));
         let m = movie(&d, &HtmlOptions::default());
-        let rust = anicraft_doc::player::start_seeded(&d, seed, &mut NoScripts).output;
+        let rust = add_ani_doc::player::start_seeded(&d, seed, &mut NoScripts).output;
         let mut js = Js::new(&m);
-        js.eval(&format!("(P = new AniCraft.Player({}, host, {seed}), 0)", m.json));
+        js.eval(&format!("(P = new AddAni.Player({}, host, {seed}), 0)", m.json));
         assert_eq!(js.eval("P.start().output"), json!(rust), "seed {seed}");
     }
 }
 
 /// A text field element (ADR 0066): `text` in a `w` × `h` box at `at`, its outline a stand-in
 /// (layout isn't compared: neither player lays text out here).
-fn field_el(id: u64, name: &str, at: Vec2, (w, h): (f32, f32), text: &str, f: Option<anicraft_doc::TextField>) -> Arc<Element> {
+fn field_el(id: u64, name: &str, at: Vec2, (w, h): (f32, f32), text: &str, f: Option<add_ani_doc::TextField>) -> Arc<Element> {
     let n = text.chars().count() as f32;
-    let t = anicraft_doc::TextBlock { text: text.into(), font: "Inter".into(), size: 14.0, bold: true, italic: false, color: Rgba::hex(0x112233), align: anicraft_doc::TextAlign::Center, letter_spacing: 0.5, line_spacing: 2.0, width: None, outline: Arc::new(Path::rect(2.0, 2.0, 8.0 * n, 12.0)), box_width: w, box_height: h, field: f, on_path: None, ..Default::default() };
+    let t = add_ani_doc::TextBlock { text: text.into(), font: "Inter".into(), size: 14.0, bold: true, italic: false, color: Rgba::hex(0x112233), align: add_ani_doc::TextAlign::Center, letter_spacing: 0.5, line_spacing: 2.0, width: None, outline: Arc::new(Path::rect(2.0, 2.0, 8.0 * n, 12.0)), box_width: w, box_height: h, field: f, on_path: None, ..Default::default() };
     Arc::new(Element { id: ElementId(id), name: name.into(), transform: Affine::translate(at.x, at.y), color: ColorEffect::default(), kind: ElementKind::Text(Arc::new(t)) })
 }
 
@@ -921,8 +921,8 @@ fn field_el(id: u64, name: &str, at: Vec2, (w, h): (f32, f32), text: &str, f: Op
 /// set text to null, give a field a playhead, and a keyboard listener copies what was typed into
 /// the dynamic field until a key takes the movie to a frame without the fields.
 fn fields_doc() -> Document {
-    use anicraft_doc::{TextField, TextKind};
-    let mut d = Document { stage: anicraft_doc::Stage { width: 200, height: 100, fps: 24.0, background: Rgba::hex(0xffffff) }, ..Document::default() };
+    use add_ani_doc::{TextField, TextKind};
+    let mut d = Document { stage: add_ani_doc::Stage { width: 200, height: 100, fps: 24.0, background: Rgba::hex(0xffffff) }, ..Document::default() };
     d.library = vec![symbol(100, SymbolKind::MovieClip, vec![layer(101, vec![kf(0, 1, vec![rect(1001, 0.0, 0.0, 20.0, 20.0, 0x884422)], vec![], "")])])];
     let mut score = TextField::new(TextKind::Dynamic);
     (score.background, score.background_color, score.border, score.border_color) = (true, Rgba::hex(0xffffee), true, Rgba::hex(0x333333));
@@ -1007,8 +1007,8 @@ fn the_js_player_runs_text_fields_like_the_rust_player() {
 /// markup) and read back, on a touched and an untouched field with authored runs; `maxChars` and
 /// `restrict`; a change listener and the input field's change actions; wrong-kind messages.
 fn html_fields_doc() -> Document {
-    use anicraft_doc::{CharStyle, TextField, TextKind, TextRun};
-    let mut d = Document { stage: anicraft_doc::Stage { width: 200, height: 100, fps: 24.0, background: Rgba::hex(0xffffff) }, ..Document::default() };
+    use add_ani_doc::{CharStyle, TextField, TextKind, TextRun};
+    let mut d = Document { stage: add_ani_doc::Stage { width: 200, height: 100, fps: 24.0, background: Rgba::hex(0xffffff) }, ..Document::default() };
     d.library = vec![symbol(100, SymbolKind::MovieClip, vec![layer(101, vec![kf(0, 1, vec![rect(1001, 0.0, 0.0, 20.0, 20.0, 0x884422)], vec![], "")])])];
     let mut name = TextField::new(TextKind::Input);
     name.on_change = vec![Action::Trace { message: "edited".into() }];
@@ -1018,7 +1018,7 @@ fn html_fields_doc() -> Document {
         let t = Arc::make_mut(t);
         let base = t.char_style();
         let red = CharStyle { color: Rgba::hex(0xcc0000), italic: true, size: 13.3, letter_spacing: -0.755, underline: true, url: "https://example.com/?a=1&b=\"2\"".into(), ..base.clone() };
-        let (left, right) = (anicraft_doc::ParagraphStyle::default(), anicraft_doc::ParagraphStyle { align: anicraft_doc::TextAlign::Right, ..Default::default() });
+        let (left, right) = (add_ani_doc::ParagraphStyle::default(), add_ani_doc::ParagraphStyle { align: add_ani_doc::TextAlign::Right, ..Default::default() });
         t.set_styles(vec![TextRun { chars: 2, style: base }, TextRun { chars: 5, style: red }], vec![left, right]);
     }
     let fields = vec![field_el(50, "score_txt", Vec2::new(10.0, 10.0), (100.0, 20.0), "Score", Some(TextField::new(TextKind::Dynamic))), field_el(51, "name_txt", Vec2::new(10.0, 40.0), (120.0, 20.0), "", Some(name)), inst(52, 100, "door", Affine::translate(150.0, 60.0), vec![]), styled];
@@ -1107,34 +1107,34 @@ fn rng(seed: &mut u64) -> u64 {
 
 #[test]
 fn the_js_html_text_reader_and_writer_match_rust_on_any_input() {
-    use anicraft_doc::html_text;
+    use add_ani_doc::html_text;
     let doc = html_fields_doc();
     let m = movie(&doc, &HtmlOptions::default());
     let mut js = Js::new(&m);
     js.ctx
         .eval(Source::from_bytes(
-            "function RT(html) { var b = { font: 'Arial', size: 12, bold: false, italic: false, color: [0, 0, 0], ls: 0, u: false, url: '' }; var p = AniCraft.htmlText.parse(html, b, { al: 'left' }); \
-             return [p.text, p.runs.map(function (r) { return [r.n, r.s.font, r.s.size, r.s.bold, r.s.italic, r.s.color, r.s.ls, r.s.u, r.s.url]; }), p.paras.map(function (q) { return q.al; }), AniCraft.htmlText.write(p.text, p.runs, p.paras)]; }",
+            "function RT(html) { var b = { font: 'Arial', size: 12, bold: false, italic: false, color: [0, 0, 0], ls: 0, u: false, url: '' }; var p = AddAni.htmlText.parse(html, b, { al: 'left' }); \
+             return [p.text, p.runs.map(function (r) { return [r.n, r.s.font, r.s.size, r.s.bold, r.s.italic, r.s.color, r.s.ls, r.s.u, r.s.url]; }), p.paras.map(function (q) { return q.al; }), AddAni.htmlText.write(p.text, p.runs, p.paras)]; }",
         ))
         .unwrap();
     const PIECES: [&str; 52] = [
         "<", ">", "</", "/>", "&", ";", "#", "\"", "'", "=", " ", "\n", "\r", "\t", "\u{0}", "\u{85}", "\u{a0}", "\u{2028}", "a", "Zz", "é", "😀", "K", "<b>", "</b>", "<i>", "</I>", "<u>", "</u>", "<font size=\"+3\" color=\"#ff00ff\">", "<FONT SIZE=-2.5 face='Geo\"rgia' letterspacing=\"1e3\">", "<font size=\"13.333\">",
         "</font>", "<a href=\"javascript:x\">", "<a href=\" java\tscript:x\">", "<a href=\"http://a.b/?q=<1>\">", "</a>", "<p align=\"right\">", "<p ALIGN=center >", "</p>", "<br>", "<br/>", "<script>", "</script>", "<style>", "<!--", "-->", "&lt;", "&#x41;", "&#99999999;", "&#xD800;", "&#10;",
     ];
-    let base = anicraft_doc::CharStyle { font: "Arial".into(), size: 12.0, color: Rgba::BLACK, ..Default::default() };
+    let base = add_ani_doc::CharStyle { font: "Arial".into(), size: 12.0, color: Rgba::BLACK, ..Default::default() };
     let mut seed = 0x2545_f491_4f6c_dd1du64;
     for round in 0..400 {
         let n = (rng(&mut seed) % 30) as usize;
         let html: String = (0..n).map(|_| PIECES[(rng(&mut seed) % PIECES.len() as u64) as usize]).collect();
-        let p = html_text::parse(&html, &base, &anicraft_doc::ParagraphStyle::default());
+        let p = html_text::parse(&html, &base, &add_ani_doc::ParagraphStyle::default());
         let want = json!([p.text, p.styles.runs.iter().map(run_json).collect::<Vec<_>>(), p.styles.paragraphs.iter().map(|q| align_json(q.align)).collect::<Vec<_>>(), html_text::write(&p.text, &p.styles)]);
         let got = js.eval(&format!("RT({})", Value::String(html.clone())));
         assert_eq!(got, want, "round {round}: {html:?}");
     }
     // `restrict` reads the same in both.
     for (r, text) in [("A-Z 0-9", "Ab 9-z"), ("^a-z", "aBc1"), ("A-Z^Q", "PQR"), ("0-9\\-", "1-2a"), ("", "abc"), ("abc-", "a-c"), ("z-a", "amz"), ("é-ü😀", "é😀a"), ("\\", "\\a"), ("^", "x")] {
-        let want: String = text.chars().filter(|c| anicraft_doc::field::allowed(r, *c)).collect();
-        let got = js.eval(&format!("Array.from({}).filter(function (c) {{ return AniCraft.restrictAllows({}, c); }}).join('')", Value::String(text.into()), Value::String(r.into())));
+        let want: String = text.chars().filter(|c| add_ani_doc::field::allowed(r, *c)).collect();
+        let got = js.eval(&format!("Array.from({}).filter(function (c) {{ return AddAni.restrictAllows({}, c); }}).join('')", Value::String(text.into()), Value::String(r.into())));
         assert_eq!(got, json!(want), "{r:?} on {text:?}");
     }
 }
@@ -1168,8 +1168,8 @@ fn embedded_glyphs_reach_the_page_and_its_layout_uses_them() {
     js.ctx
         .eval(Source::from_bytes(
             "function L(text, html, multiline) { var tf = Object.assign({}, FIELD); if (multiline) tf.ln = 'multiline'; \
-               var styles = html === null ? AniCraft.fieldStyles({ text: text, rich: null }, tf) : (function () { var p = AniCraft.htmlText.parse(html, AniCraft.fieldStyles({ text: '', rich: null }, tf).runs[0].s, { al: tf.al }); text = p.text; return { runs: p.runs, paras: p.paras }; })(); \
-               return AniCraft.fieldLayout(tf, text, styles, P.M.fonts, function (st, t) { return Array.from(t).length * st.size * 0.5; }).map(function (l) { return [l.top, l.base, l.h, l.w, l.segs.map(function (s) { return [s.text, s.x, s.w, s.face !== null, s.st.bold, s.st.size]; })]; }); }",
+               var styles = html === null ? AddAni.fieldStyles({ text: text, rich: null }, tf) : (function () { var p = AddAni.htmlText.parse(html, AddAni.fieldStyles({ text: '', rich: null }, tf).runs[0].s, { al: tf.al }); text = p.text; return { runs: p.runs, paras: p.paras }; })(); \
+               return AddAni.fieldLayout(tf, text, styles, P.M.fonts, function (st, t) { return Array.from(t).length * st.size * 0.5; }).map(function (l) { return [l.top, l.base, l.h, l.w, l.segs.map(function (s) { return [s.text, s.x, s.w, s.face !== null, s.st.bold, s.st.size]; })]; }); }",
         ))
         .unwrap();
     // The field's exported settings, found in the movie's data.
@@ -1214,7 +1214,7 @@ fn embedded_glyphs_reach_the_page_and_its_layout_uses_them() {
 
 #[test]
 fn text_fields_export_as_named_instances_and_static_text_as_before() {
-    use anicraft_doc::{LineType, TextField, TextKind};
+    use add_ani_doc::{LineType, TextField, TextKind};
     let mut doc = Document::default();
     let mut pass = TextField::new(TextKind::Input);
     (pass.lines, pass.max_chars) = (LineType::Password, 5);
@@ -1275,8 +1275,8 @@ fn stop(offset: f32, c: u32, a: f32) -> GradientStop {
 }
 
 /// Every filter, with each of its sides, knockouts and switches, and stacks of them.
-fn filter_cases() -> Vec<Vec<anicraft_doc::Filter>> {
-    use anicraft_doc::{Filter, FilterSide};
+fn filter_cases() -> Vec<Vec<add_ani_doc::Filter>> {
+    use add_ani_doc::{Filter, FilterSide};
     let ds = |inner, knockout, hide_object, angle: f32| Filter::DropShadow { blur_x: 6.0, blur_y: 3.0, strength: 1.3, quality: 2, angle, distance: 5.0, color: Rgba::new(0.1, 0.2, 0.6, 0.8), inner, knockout, hide_object };
     let glow = |inner, knockout| Filter::Glow { blur_x: 7.0, blur_y: 7.0, strength: 2.0, quality: 3, color: Rgba::hex(0xffcc00), inner, knockout };
     let bevel = |side, knockout| Filter::Bevel { blur_x: 4.0, blur_y: 5.0, strength: 1.5, quality: 1, angle: 45.0, distance: 3.0, shadow_color: Rgba::hex(0x000033), highlight_color: Rgba::WHITE.with_alpha(0.9), side, knockout };
@@ -1312,11 +1312,11 @@ fn filter_cases() -> Vec<Vec<anicraft_doc::Filter>> {
 
 /// A movie clip with a gradient, a translucent shape and a stroke (soft edges everywhere), on a
 /// small stage, with `filters`.
-fn filtered_doc(filters: &[anicraft_doc::Filter]) -> Document {
-    let mut d = Document { stage: anicraft_doc::Stage { width: 64, height: 56, fps: 24.0, background: Rgba::WHITE }, ..Document::default() };
+fn filtered_doc(filters: &[add_ani_doc::Filter]) -> Document {
+    let mut d = Document { stage: add_ani_doc::Stage { width: 64, height: 56, fps: 24.0, background: Rgba::WHITE }, ..Document::default() };
     let grad = Paint::linear(Vec2::new(0.0, 0.0), Vec2::new(24.0, 18.0), vec![stop(0.0, 0xff3300, 1.0), stop(1.0, 0x3366ff, 0.6)]);
     let mut a = Shape::filled(Path::ellipse(12.0, 10.0, 11.0, 8.5), grad);
-    a.stroke = Some(anicraft_doc::Stroke::new(Rgba::hex(0x112233), 1.5));
+    a.stroke = Some(add_ani_doc::Stroke::new(Rgba::hex(0x112233), 1.5));
     let b = Shape::filled(Path::rect(16.3, 4.6, 9.2, 13.7), Paint::Solid(Rgba::hex(0x22aa44).with_alpha(0.5)));
     let el = |id, s| Arc::new(Element { id: ElementId(id), name: String::new(), transform: Affine::IDENTITY, color: ColorEffect::default(), kind: ElementKind::Shape(s) });
     d.library.push(symbol(300, SymbolKind::MovieClip, vec![layer(301, vec![kf(0, 1, vec![el(302, a), el(303, b)], vec![], "")])]));
@@ -1343,7 +1343,7 @@ fn exported_filters(m: &Movie) -> (Value, Value) {
 /// oracle's.
 type Filtered = ((i32, i32, usize, usize), Vec<[f32; 4]>, Vec<[f32; 4]>);
 
-fn page_and_oracle_filtered(js: &mut Context, l: &crate::FilterLayer, pm: &[crate::paint::Premul], filters: &[anicraft_doc::Filter], (fx, fm): &(Value, Value), scale: f32) -> Filtered {
+fn page_and_oracle_filtered(js: &mut Context, l: &crate::FilterLayer, pm: &[crate::paint::Premul], filters: &[add_ani_doc::Filter], (fx, fm): &(Value, Value), scale: f32) -> Filtered {
     let (w, h) = (l.bounds.width(), l.bounds.height());
     let mut want = pm.to_vec();
     crate::filters::apply(&mut want, w, h, filters, scale);
@@ -1356,7 +1356,7 @@ fn page_and_oracle_filtered(js: &mut Context, l: &crate::FilterLayer, pm: &[crat
         }
     }
     let code = format!(
-        "(function () {{ var b = new Float32Array({big}); var r = AniCraftFilters.region(b, {bw}, {bh}, AniCraftFilters.reach({fm}, {scale})); if (!r) return null; var w = r[2] - r[0], h = r[3] - r[1]; var c = new Float32Array(w * h * 4); for (var y = 0; y < h; y++) for (var x = 0; x < w * 4; x++) c[y * w * 4 + x] = b[((y + r[1]) * {bw} + r[0]) * 4 + x]; AniCraftFilters.apply(c, w, h, {fx}, {scale}); return {{ r: r, c: Array.from(c) }}; }})()",
+        "(function () {{ var b = new Float32Array({big}); var r = AddAniFilters.region(b, {bw}, {bh}, AddAniFilters.reach({fm}, {scale})); if (!r) return null; var w = r[2] - r[0], h = r[3] - r[1]; var c = new Float32Array(w * h * 4); for (var y = 0; y < h; y++) for (var x = 0; x < w * 4; x++) c[y * w * 4 + x] = b[((y + r[1]) * {bw} + r[0]) * 4 + x]; AddAniFilters.apply(c, w, h, {fx}, {scale}); return {{ r: r, c: Array.from(c) }}; }})()",
         big = json!(big),
     );
     let out = js_json(js, &code);
@@ -1387,7 +1387,7 @@ fn the_pages_filters_give_the_renderers_pixels() {
         let m = movie(&doc, &HtmlOptions::default());
         let exported = exported_filters(&m);
         assert_eq!(exported.0.as_array().map(Vec::len), Some(filters.len()), "case {n}");
-        let dl = anicraft_doc::evaluate(&doc, 0);
+        let dl = add_ani_doc::evaluate(&doc, 0);
         // Every case at the stage size, and at a fractional or a double view scale in turn.
         for scale in [1.0f32, if n % 2 == 0 { 1.5 } else { 2.0 }] {
             let view = crate::View { transform: Affine::scale(scale, scale), width: (64.0 * scale) as u32, height: (56.0 * scale) as u32, background: None };
@@ -1411,8 +1411,8 @@ fn the_pages_filters_give_the_renderers_pixels() {
 /// layer with the instance), or a soft mask inside the filtered symbol (`inside` true: the
 /// symbol's own mask layer over its artwork). The mask is a gradient from opaque white through
 /// half-transparent grey to faint black, so alpha and luminance reveal differently.
-fn soft_masked_doc(mode: anicraft_doc::MaskMode, inside: bool) -> Document {
-    use anicraft_doc::{Filter, FilterSide};
+fn soft_masked_doc(mode: add_ani_doc::MaskMode, inside: bool) -> Document {
+    use add_ani_doc::{Filter, FilterSide};
     let filters = vec![
         Filter::DropShadow { blur_x: 5.0, blur_y: 5.0, strength: 1.0, quality: 2, angle: 45.0, distance: 4.0, color: Rgba::new(0.1, 0.0, 0.3, 1.0), inner: false, knockout: false, hide_object: false },
         Filter::Bevel { blur_x: 3.0, blur_y: 3.0, strength: 1.2, quality: 1, angle: 45.0, distance: 2.0, shadow_color: Rgba::BLACK, highlight_color: Rgba::WHITE, side: FilterSide::Inner, knockout: false },
@@ -1453,7 +1453,7 @@ fn soft_masked_doc(mode: anicraft_doc::MaskMode, inside: bool) -> Document {
 /// equal the oracle's frame, in alpha and luminance mode, at two view scales.
 #[test]
 fn filters_and_soft_masks_compose_in_the_page_as_in_the_renderer() {
-    use anicraft_doc::MaskMode;
+    use add_ani_doc::MaskMode;
     let mut js = filters_js();
     let mut worst = 0.0f32;
     for mode in [MaskMode::Alpha, MaskMode::Luminance] {
@@ -1463,7 +1463,7 @@ fn filters_and_soft_masks_compose_in_the_page_as_in_the_renderer() {
             compare(&doc, &[(vec![], vec![])]);
             let m = movie(&doc, &HtmlOptions::default());
             let exported = exported_filters(&m);
-            let dl = anicraft_doc::evaluate(&doc, 0);
+            let dl = add_ani_doc::evaluate(&doc, 0);
             assert_eq!((dl.clip_parents.len(), dl.clip_mode(0)), (1, mode), "{when}");
             let filters = dl.groups.iter().find(|g| !g.filters.is_empty()).unwrap().filters.clone();
             for scale in [1.0f32, 1.5] {
@@ -1477,7 +1477,7 @@ fn filters_and_soft_masks_compose_in_the_page_as_in_the_renderer() {
                 // A mask over the symbol: its artwork drawn as it looks on its own, read as the
                 // page reads it (canvas.js `maskEnd`).
                 let reveal: Option<Vec<f32>> = (!inside).then(|| {
-                    let art = anicraft_doc::DisplayList { left_out: false, links: Vec::new(), items: dl.items.iter().filter(|i| i.masks.is_some()).map(|i| anicraft_doc::DisplayItem { masks: None, clip: None, group: None, ..i.clone() }).collect(), clip_parents: Vec::new(), clip_modes: Vec::new(), groups: Vec::new() };
+                    let art = add_ani_doc::DisplayList { left_out: false, links: Vec::new(), items: dl.items.iter().filter(|i| i.masks.is_some()).map(|i| add_ani_doc::DisplayItem { masks: None, clip: None, group: None, ..i.clone() }).collect(), clip_parents: Vec::new(), clip_modes: Vec::new(), groups: Vec::new() };
                     let (mp, _) = crate::render(&art, &crate::View { background: None, ..view }).unwrap();
                     mp.data.iter().map(|p| mode.reveal(*p)).collect()
                 });
@@ -1510,7 +1510,7 @@ fn filters_and_soft_masks_compose_in_the_page_as_in_the_renderer() {
 #[test]
 fn the_pages_filters_resolve_like_the_renderers() {
     use crate::filters::{FilterOp, resolve};
-    use anicraft_doc::{Filter, FilterSide};
+    use add_ani_doc::{Filter, FilterSide};
     let mut js = filters_js();
     let mut cases = Vec::new();
     for angle in [0.0f32, 30.0, 45.0, 60.0, 90.0, 135.0, 180.0, 210.0, 270.0, 300.0, 359.0, -45.0, 725.0] {
@@ -1524,7 +1524,7 @@ fn the_pages_filters_resolve_like_the_renderers() {
         }
     }
     let list: Vec<Value> = cases.iter().map(|(f, s)| json!([filter_json(f), s])).collect();
-    let got = js_json(&mut js, &format!("{}.map(function (c) {{ var o = AniCraftFilters.resolve(c[0], c[1]); return [o.blur.nx, o.blur.ny, o.blur.passes, o.dx, o.dy]; }})", Value::Array(list)));
+    let got = js_json(&mut js, &format!("{}.map(function (c) {{ var o = AddAniFilters.resolve(c[0], c[1]); return [o.blur.nx, o.blur.ny, o.blur.passes, o.dx, o.dy]; }})", Value::Array(list)));
     for ((f, scale), g) in cases.iter().zip(got.as_array().unwrap()) {
         let (blur, dx, dy) = match resolve(f, *scale) {
             FilterOp::Shadow { blur, dx, dy, .. } | FilterOp::Bevel { blur, dx, dy, .. } => (blur, dx, dy),
@@ -1535,7 +1535,7 @@ fn the_pages_filters_resolve_like_the_renderers() {
     assert!(cases.len() > 4000);
     // How far a group's filters reach: the renderer's margin.
     for (m, scale) in [(3.0f32, 1.0f32), (7.25, 1.5), (0.0, 2.0)] {
-        assert_eq!(js_json(&mut js, &format!("AniCraftFilters.reach({m}, {scale})")), json!(((m * scale).ceil() + 2.0) as i64));
+        assert_eq!(js_json(&mut js, &format!("AddAniFilters.reach({m}, {scale})")), json!(((m * scale).ceil() + 2.0) as i64));
     }
 }
 
@@ -1554,7 +1554,7 @@ fn the_page_subtracts_and_inverts_like_the_renderer() {
         }
     }
     for (mode, key) in [(BlendMode::Subtract, "subtract"), (BlendMode::Invert, "invert")] {
-        let got = js_json(&mut js, &format!("{}.map(function (p) {{ return AniCraftFilters.blendPixel('{key}', p[0], p[1], [0, 0, 0, 0]); }})", json!(cases)));
+        let got = js_json(&mut js, &format!("{}.map(function (p) {{ return AddAniFilters.blendPixel('{key}', p[0], p[1], [0, 0, 0, 0]); }})", json!(cases)));
         for ((s, b), g) in cases.iter().zip(got.as_array().unwrap()) {
             let want = crate::blend(mode, *s, *b);
             for k in 0..4 {
@@ -1565,7 +1565,7 @@ fn the_page_subtracts_and_inverts_like_the_renderer() {
         let src: Vec<u8> = vec![230, 40, 100, 255, 10, 200, 90, 128, 255, 255, 255, 60, 0, 0, 0, 0];
         let dst: Vec<u8> = vec![120, 180, 30, 255, 250, 20, 140, 255, 60, 60, 60, 200, 77, 88, 99, 255];
         let alpha = 0.75f32;
-        let out = js_json(&mut js, &format!("(function () {{ var d = new Uint8ClampedArray({}); AniCraftFilters.blendImage(d, new Uint8ClampedArray({}), {alpha}, '{key}'); return Array.from(d); }})()", json!(dst), json!(src)));
+        let out = js_json(&mut js, &format!("(function () {{ var d = new Uint8ClampedArray({}); AddAniFilters.blendImage(d, new Uint8ClampedArray({}), {alpha}, '{key}'); return Array.from(d); }})()", json!(dst), json!(src)));
         let pre = |p: &[u8], k: f32| {
             let a = f32::from(p[3]) / 255.0 * k;
             [f32::from(p[0]) / 255.0 * a, f32::from(p[1]) / 255.0 * a, f32::from(p[2]) / 255.0 * a, a]
@@ -1587,7 +1587,7 @@ fn the_page_subtracts_and_inverts_like_the_renderer() {
 #[test]
 fn the_pages_filters_survive_broken_data() {
     let mut js = filters_js();
-    let out = js_json(&mut js, "(function () { var b = new Float32Array([0.5, 0, 0, 0.5, 1, 1, 1, 1]); AniCraftFilters.apply(b, 2, 1, [null, 3, {k: 'sparkle'}, {k: 'adjust', m: [1]}, {k: 'blur', x: 'wide', y: NaN, q: -4}, {k: 'shadow'}, {k: 'bevel', st: 'x'}, {k: 'gglow', st: [[0.5]]}], NaN); AniCraftFilters.apply(b, 3, 1, [{k: 'blur', x: 2, y: 2, q: 1}], 1); AniCraftFilters.blendImage(new Uint8ClampedArray(4), new Uint8ClampedArray(8), NaN, 'invert'); return [Array.from(b).every(isFinite), AniCraftFilters.region(new Uint8ClampedArray(16), 2, 2, 5)]; })()");
+    let out = js_json(&mut js, "(function () { var b = new Float32Array([0.5, 0, 0, 0.5, 1, 1, 1, 1]); AddAniFilters.apply(b, 2, 1, [null, 3, {k: 'sparkle'}, {k: 'adjust', m: [1]}, {k: 'blur', x: 'wide', y: NaN, q: -4}, {k: 'shadow'}, {k: 'bevel', st: 'x'}, {k: 'gglow', st: [[0.5]]}], NaN); AddAniFilters.apply(b, 3, 1, [{k: 'blur', x: 2, y: 2, q: 1}], 1); AddAniFilters.blendImage(new Uint8ClampedArray(4), new Uint8ClampedArray(8), NaN, 'invert'); return [Array.from(b).every(isFinite), AddAniFilters.region(new Uint8ClampedArray(16), 2, 2, 5)]; })()");
     assert_eq!(out, json!([true, null]));
 }
 
@@ -1595,26 +1595,26 @@ fn the_pages_filters_survive_broken_data() {
 fn gradient_options_are_drawn_the_nearest_way_canvas_can() {
     // ADR 0074: canvas gradients only pad, so reflect and repeat lay the ramp end to end.
     let two = vec![GradientStop { offset: 0.0, color: Rgba::BLACK }, GradientStop { offset: 1.0, color: Rgba::WHITE }];
-    let (copies, st) = spread_stops(&two, anicraft_doc::Spread::Pad, false, false);
+    let (copies, st) = spread_stops(&two, add_ani_doc::Spread::Pad, false, false);
     assert_eq!((copies, st.len()), (0, 2));
-    let (copies, st) = spread_stops(&two, anicraft_doc::Spread::Repeat, false, false);
+    let (copies, st) = spread_stops(&two, add_ani_doc::Spread::Repeat, false, false);
     let n = 2 * copies + 1;
     assert!(copies > 0 && st.len() == 2 * n && st.len() <= 255);
     // A linear ramp is the middle copy, forwards.
     assert_eq!((st[2 * copies].offset, st[2 * copies].color), (copies as f32 / n as f32, Rgba::BLACK));
-    let (_, st) = spread_stops(&two, anicraft_doc::Spread::Reflect, false, false);
+    let (_, st) = spread_stops(&two, add_ani_doc::Spread::Reflect, false, false);
     assert_eq!(st[2 * copies + 2].color, Rgba::WHITE, "the copy after it runs backwards");
     // A radial one has no inside of its centre: the ramp comes first, then its copies.
-    let (_, out) = spread_stops(&two, anicraft_doc::Spread::Reflect, false, true);
+    let (_, out) = spread_stops(&two, add_ani_doc::Spread::Reflect, false, true);
     assert_eq!((out[0].offset, out[0].color, out[2].color), (0.0, Rgba::BLACK, Rgba::WHITE));
     // Linear RGB is sampled into stops: the midpoint is the linear-light grey (≈ 0.735).
-    let (_, lin) = spread_stops(&two, anicraft_doc::Spread::Pad, true, false);
+    let (_, lin) = spread_stops(&two, add_ani_doc::Spread::Pad, true, false);
     let mid = lin.iter().find(|s| (s.offset - 0.5).abs() < 1e-6).expect("a stop at the middle");
     assert!((mid.color.r - 0.735).abs() < 0.01, "{:?}", mid.color);
     // Through the export: the radial's focal point and the reflected linear's longer span.
     let mut lin_p = Paint::linear(Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), two.clone());
     if let Paint::Linear { spread, .. } = &mut lin_p {
-        *spread = anicraft_doc::Spread::Reflect;
+        *spread = add_ani_doc::Spread::Reflect;
     }
     let mut rad = Paint::radial(Vec2::new(50.0, 50.0), 20.0, two);
     if let Paint::Radial { focal, .. } = &mut rad {
@@ -1640,9 +1640,9 @@ fn custom_and_per_property_eases_play_in_the_page_as_they_evaluate() {
     // ADR 0081: a classic tween eased by a custom curve of several segments that overshoots, its
     // rotation and scale by presets of their own, and a looping movie clip inside tweened with
     // Elastic; the page plays the same frames, step by step, as the Rust player draws them.
-    use anicraft_doc::{CustomEase, EaseGroup, Easing};
+    use add_ani_doc::{CustomEase, EaseGroup, Easing};
     let curve = CustomEase::from_flat(&[(0.0, 0.0), (0.2, 1.5), (0.3, 1.5), (0.4, 1.5), (0.5, 1.5), (0.6, 0.6), (0.7, 0.6), (0.8, 0.6), (0.9, 1.0), (1.0, 1.0)].map(|(x, y)| Vec2::new(x, y))).unwrap();
-    let mut tw = Tween::new(Easing::Custom(Arc::new(curve)), anicraft_doc::TweenKind::Classic);
+    let mut tw = Tween::new(Easing::Custom(Arc::new(curve)), add_ani_doc::TweenKind::Classic);
     tw.set_ease(EaseGroup::Rotation, Some(Easing::BounceOut));
     tw.set_ease(EaseGroup::Scale, Some(Easing::BackInOut));
     let mut a = (*rect(1, 0.0, 0.0, 40.0, 40.0, 0x2a9d8f)).clone();
@@ -1660,7 +1660,7 @@ fn custom_and_per_property_eases_play_in_the_page_as_they_evaluate() {
     inner_b.transform = Affine::translate(60.0, 0.0);
     let mut i0 = Keyframe::new(0, 8);
     i0.elements = vec![Arc::new(inner_a)];
-    i0.tween = Some(Tween::new(Easing::ElasticOut, anicraft_doc::TweenKind::Classic));
+    i0.tween = Some(Tween::new(Easing::ElasticOut, add_ani_doc::TweenKind::Classic));
     let mut i1 = Keyframe::new(8, 1);
     i1.elements = vec![Arc::new(inner_b)];
     let mut d = Document::default();
@@ -1704,7 +1704,7 @@ fn shared_html_escape_preserves_all_unicode_scalars() {
 /// static text and fields alike; and what an input field can't show is reported.
 #[test]
 fn filters_on_text_reach_the_page_and_group_as_in_the_renderer() {
-    use anicraft_doc::{Filter, FilterEntry, TextField, TextKind};
+    use add_ani_doc::{Filter, FilterEntry, TextField, TextKind};
     let with = |e: Arc<Element>, filters: Vec<FilterEntry>, color: ColorEffect| {
         let mut e = (*e).clone();
         if let Some(list) = e.kind.filters_mut() {
@@ -1718,7 +1718,7 @@ fn filters_on_text_reach_the_page_and_group_as_in_the_renderer() {
     let off = FilterEntry { filter: Filter::new("blur").unwrap(), enabled: false };
     let mut note = TextField::new(TextKind::Dynamic);
     (note.background, note.border) = (true, true);
-    let mut doc = Document { stage: anicraft_doc::Stage { width: 200, height: 120, fps: 24.0, background: Rgba::hex(0xffffff) }, ..Document::default() };
+    let mut doc = Document { stage: add_ani_doc::Stage { width: 200, height: 120, fps: 24.0, background: Rgba::hex(0xffffff) }, ..Document::default() };
     let els = vec![
         // Static text with a glow, half transparent: the group fades, after the filters.
         with(field_el(60, "", Vec2::new(5.0, 5.0), (40.0, 16.0), "Hi", None), vec![glow.clone()], ColorEffect::Alpha(0.5)),

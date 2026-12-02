@@ -1,12 +1,12 @@
-//! Templates (ADR 0065): new documents from the templates AniCraft ships with
-//! (`anicraft_doc::templates`, built by code) and from the user's own, which File › Save as
+//! Templates (ADR 0065): new documents from the templates ADD Ani ships with
+//! (`add_ani_doc::templates`, built by code) and from the user's own, which File › Save as
 //! Template keeps as plain `.anicraft` files with a picture beside them:
 //! `<folder>/<category>/<name>.anicraft` and `<name>.png`. The shell passes the folder (its
 //! settings folder's `Templates`); the engine never looks for it, as with recent files.
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session, format};
-use anicraft_doc::templates::{self, TEMPLATES};
+use add_ani_doc::templates::{self, TEMPLATES};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -118,7 +118,7 @@ pub fn user_templates(folder: &Path) -> Vec<UserTemplate> {
 
 /// A template's picture: its first frame fitting the recent files' thumbnail size, guides
 /// drawn, their lines widened to stay visible at that size.
-pub fn picture_png(doc: &anicraft_doc::Document) -> Result<Vec<u8>> {
+pub fn picture_png(doc: &add_ani_doc::Document) -> Result<Vec<u8>> {
     let (w, h) = (doc.stage.width.max(1) as f32, doc.stage.height.max(1) as f32);
     let scale = (crate::cmds_recent::THUMB_W as f32 / w).min(crate::cmds_recent::THUMB_H as f32 / h).min(1.0);
     crate::cmds_recent::thumbnail_png(&templates::with_guides_shown(doc, 1.5 / scale.max(1e-3)))
@@ -143,7 +143,7 @@ fn new_from_template(s: &mut Session, p: &Value) -> Result<Value> {
     // A new document: untitled, so Save asks for a name and never writes over the template.
     s.replace_document(doc, None);
     // Ready to draw: the top layer that takes artwork is active (not a locked guide).
-    if let Some(l) = s.timeline().layers.iter().find(|l| l.kind == anicraft_doc::LayerKind::Normal && !l.locked) {
+    if let Some(l) = s.timeline().layers.iter().find(|l| l.kind == add_ani_doc::LayerKind::Normal && !l.locked) {
         s.layer = l.id;
     }
     let mut info = s.info();

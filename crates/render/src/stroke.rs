@@ -8,13 +8,13 @@
 //! On the inside of a bend the two edges are cut where they cross; where they are too short to
 //! cross (a line wider than its curve is tight) the outline goes through the bend's own point
 //! instead, which keeps every part of it wound the same way, so parts that overlap add up and
-//! never cancel. The loops of all runs are then united ([`anicraft_geom::polygons::union`]):
+//! never cancel. The loops of all runs are then united ([`add_ani_geom::polygons::union`]):
 //! where a stroke folds over itself, crosses itself, or its dashes' caps overlap, each pixel
 //! is still covered once, and the renderers' sum of signed areas is the stroke's true coverage.
 
-use anicraft_doc::width::left_normal;
-use anicraft_doc::{Cap, DisplayItem, DisplayList, Join, Stroke, WidthProfile};
-use anicraft_geom::{Affine, Path, Polyline, Vec2, polygons};
+use add_ani_doc::width::left_normal;
+use add_ani_doc::{Cap, DisplayItem, DisplayList, Join, Stroke, WidthProfile};
+use add_ani_geom::{Affine, Path, Polyline, Vec2, polygons};
 
 #[cfg(test)]
 fn signed_area(p: &[Vec2]) -> f32 {
@@ -92,7 +92,7 @@ pub fn variable_polygons(lines: &[Polyline], hw: f32, profile: &WidthProfile, to
 }
 
 /// How a stroke's outline is shaped, in output units (the stroker's view of a
-/// [`anicraft_doc::StrokeStyle`]).
+/// [`add_ani_doc::StrokeStyle`]).
 #[derive(Clone, Copy, Debug)]
 pub struct Outline<'a> {
     pub cap: Cap,
@@ -105,7 +105,7 @@ pub struct Outline<'a> {
 
 impl Outline<'_> {
     /// Round caps and joins, solid: the stroke every shape had before styles.
-    pub const ROUND: Outline<'static> = Outline { cap: Cap::Round, join: Join::Round, miter_limit: anicraft_doc::stroke_style::DEFAULT_MITER_LIMIT, dash: None };
+    pub const ROUND: Outline<'static> = Outline { cap: Cap::Round, join: Join::Round, miter_limit: add_ani_doc::stroke_style::DEFAULT_MITER_LIMIT, dash: None };
 
     fn is_round(&self) -> bool {
         self.cap == Cap::Round && self.join == Join::Round && self.dash.is_none()
@@ -512,7 +512,7 @@ fn join(p: Vec2, u: Vec2, v: Vec2, mid: Vec2, o0: Vec2, o1: Vec2, radius: f32, o
             // The outer edges meet at p + (o0 + o1) / (1 + o0·o1) · radius, 1 / cos(θ/2) half-
             // widths out (θ the turn); SVG's miter ratio is that over the half-width.
             let c = 1.0 + o0.dot(o1);
-            let limit = outline.miter_limit.clamp(1.0, anicraft_doc::stroke_style::MAX_MITER_LIMIT);
+            let limit = outline.miter_limit.clamp(1.0, add_ani_doc::stroke_style::MAX_MITER_LIMIT);
             if outline.join == Join::Miter && c > 1e-6 && c * limit * limit >= 2.0 {
                 vec![p + (o0 + o1) * (radius / c)]
             } else {
@@ -700,7 +700,7 @@ pub fn outline_variable_strokes(dl: &DisplayList) -> std::borrow::Cow<'_, Displa
         }
         let outline = stroke_outline(&it.path, &it.transform, st, crate::TOLERANCE);
         if !outline.is_empty() {
-            items.push(DisplayItem { path: std::sync::Arc::new(outline), transform: Affine::IDENTITY, fill: Some(anicraft_doc::Paint::Solid(st.color)), stroke: None, fill_rule: anicraft_geom::FillRule::NonZero, image: None, ..it.clone() });
+            items.push(DisplayItem { path: std::sync::Arc::new(outline), transform: Affine::IDENTITY, fill: Some(add_ani_doc::Paint::Solid(st.color)), stroke: None, fill_rule: add_ani_geom::FillRule::NonZero, image: None, ..it.clone() });
         }
     }
     std::borrow::Cow::Owned(DisplayList { links: Vec::new(), clip_modes: dl.clip_modes.clone(), items, clip_parents: dl.clip_parents.clone(), groups: dl.groups.clone(), left_out: dl.left_out })
@@ -714,7 +714,7 @@ mod style_tests;
 mod tests {
     use super::*;
     use crate::raster::{Coverage, IRect};
-    use anicraft_geom::FillRule;
+    use add_ani_geom::FillRule;
 
     /// The winding number of `loops` round `q`.
     pub(super) fn winding(loops: &[Vec<Vec2>], q: Vec2) -> i32 {
@@ -764,8 +764,8 @@ mod tests {
         // A gently curving dashed line, wide, as the stage flattens it at 100 % and at 6400 %:
         // every join is a thin wedge on the outside of its bend, never most of a disc, so the
         // stroke covers the same area (in its own units) at every zoom.
-        let path = anicraft_geom::Path::from_svg("M30 150C90 20 130 280 200 150C270 20 300 280 370 150").unwrap();
-        let taper = anicraft_doc::ProfilePreset::Bulge.profile().unwrap();
+        let path = add_ani_geom::Path::from_svg("M30 150C90 20 130 280 200 150C270 20 300 280 370 150").unwrap();
+        let taper = add_ani_doc::ProfilePreset::Bulge.profile().unwrap();
         let mut areas: Vec<[f32; 3]> = Vec::new();
         for zoom in [1.0f32, 24.0, 64.0] {
             let lines = path.flatten(&Affine::scale(zoom, zoom), 0.1);
@@ -800,7 +800,7 @@ mod tests {
     #[test]
     fn variable_outlines_follow_the_profile() {
         let line = Polyline { points: vec![Vec2::new(0.0, 0.0), Vec2::new(100.0, 0.0)], closed: false };
-        let taper = anicraft_doc::ProfilePreset::TaperBoth.profile().unwrap();
+        let taper = add_ani_doc::ProfilePreset::TaperBoth.profile().unwrap();
         let loops = variable_polygons(std::slice::from_ref(&line), 5.0, &taper, None, false);
         assert_eq!(loops.len(), 1);
         assert!(loops[0].len() > 100, "the line is subdivided so the width can vary: {}", loops[0].len());
@@ -810,7 +810,7 @@ mod tests {
         assert!(half(0.0) < 0.2 && half(100.0) < 0.2, "{} {}", half(0.0), half(100.0));
         assert!((half(50.0) - 5.0).abs() < 0.05, "full width in the middle: {}", half(50.0));
         // One side only: the other side stays on the line.
-        let one = WidthProfile::new(vec![anicraft_doc::WidthPoint::new(0.5, 2.0, 0.0)]).unwrap();
+        let one = WidthProfile::new(vec![add_ani_doc::WidthPoint::new(0.5, 2.0, 0.0)]).unwrap();
         let loops = variable_polygons(std::slice::from_ref(&line), 5.0, &one, None, false);
         let ys: Vec<f32> = loops.iter().flatten().map(|q| q.y).collect();
         assert!(ys.iter().all(|&y| y < 1e-3) && ys.iter().any(|&y| (y + 10.0).abs() < 1e-3), "heading +x on a y-down screen, the left is -y");
@@ -827,7 +827,7 @@ mod tests {
     fn a_sharp_bend_gets_a_join_on_its_outer_side() {
         // Right 20, then down 10: the outer side of the corner is up and to the right.
         let pl = Polyline { points: vec![Vec2::new(0.0, 0.0), Vec2::new(20.0, 0.0), Vec2::new(20.0, 10.0)], closed: false };
-        let fat = WidthProfile::new(vec![anicraft_doc::WidthPoint::new(0.0, 2.0, 2.0)]).unwrap();
+        let fat = WidthProfile::new(vec![add_ani_doc::WidthPoint::new(0.0, 2.0, 2.0)]).unwrap();
         let loops = variable_polygons(&[pl], 2.0, &fat, None, false);
         // The corner's outer quarter (x > 20, y < 0) is covered by the join, within radius 4.
         let reach = loops.iter().flatten().filter(|q| q.x > 20.0 && q.y < 0.0).map(|q| q.distance(Vec2::new(20.0, 0.0))).fold(0.0f32, f32::max);
@@ -837,7 +837,7 @@ mod tests {
 
     /// Lines that overlap themselves every way a drawn line does, on a 400 × 300 stage.
     fn tangles() -> Vec<(&'static str, Vec<Polyline>)> {
-        let flat = |d: &str| anicraft_geom::Path::from_svg(d).unwrap().flatten(&Affine::IDENTITY, 0.1);
+        let flat = |d: &str| add_ani_geom::Path::from_svg(d).unwrap().flatten(&Affine::IDENTITY, 0.1);
         vec![
             ("a wide wave", flat("M30 150C90 20 130 280 200 150C270 20 300 280 370 150")),
             ("a hairpin tighter than the line is wide", flat("M60 80C330 80 330 104 60 104")),
@@ -846,7 +846,7 @@ mod tests {
             ("a zigzag", flat("M40 250L120 60L170 240L230 80L260 230L350 50")),
             ("there and back", flat("M60 150L340 150L60 150")),
             ("two lines that cross", flat("M40 40L360 260M40 260L360 40")),
-            ("a ring smaller than the line is wide", anicraft_geom::Path::ellipse(200.0, 150.0, 10.0, 10.0).flatten(&Affine::IDENTITY, 0.1)),
+            ("a ring smaller than the line is wide", add_ani_geom::Path::ellipse(200.0, 150.0, 10.0, 10.0).flatten(&Affine::IDENTITY, 0.1)),
             ("a closed outline", flat("M60 50L340 50L340 250L60 250Z")),
         ]
     }
@@ -865,8 +865,8 @@ mod tests {
             ("dashes", 5.0, Outline { dash: Some((&DASH, 3.0)), ..o(Cap::Butt, Join::Round) }, None),
             ("dashes whose round caps overlap", 7.0, Outline { dash: Some((&CLOSE, 0.0)), ..Outline::ROUND }, None),
             ("dots that overlap", 6.0, Outline { dash: Some((&DOTS, 0.0)), ..Outline::ROUND }, None),
-            ("a bulge", 9.0, Outline::ROUND, anicraft_doc::ProfilePreset::Bulge.profile()),
-            ("a dashed taper", 8.0, Outline { dash: Some((&DASH, 0.0)), ..o(Cap::Square, Join::Miter) }, anicraft_doc::ProfilePreset::TaperEnd.profile()),
+            ("a bulge", 9.0, Outline::ROUND, add_ani_doc::ProfilePreset::Bulge.profile()),
+            ("a dashed taper", 8.0, Outline { dash: Some((&DASH, 0.0)), ..o(Cap::Square, Join::Miter) }, add_ani_doc::ProfilePreset::TaperEnd.profile()),
         ]
     }
 
@@ -962,9 +962,9 @@ mod tests {
             fill: None,
             stroke: Some(st),
             fill_rule: FillRule::NonZero,
-            color: anicraft_doc::ColorTransform::IDENTITY,
-            layer: anicraft_doc::LayerId(0),
-            element: anicraft_doc::ElementId(0),
+            color: add_ani_doc::ColorTransform::IDENTITY,
+            layer: add_ani_doc::LayerId(0),
+            element: add_ani_doc::ElementId(0),
             outline: None,
             clip: None,
             masks: None,
@@ -975,15 +975,15 @@ mod tests {
             warp: None,
         };
         let dl = DisplayList { left_out: false, links: Vec::new(), clip_modes: Vec::new(), items: vec![item], clip_parents: Vec::new(), groups: Vec::new() };
-        let view = crate::View { transform: Affine::IDENTITY, width: 400, height: 300, background: Some(anicraft_doc::Rgba::WHITE) };
+        let view = crate::View { transform: Affine::IDENTITY, width: 400, height: 300, background: Some(add_ani_doc::Rgba::WHITE) };
         let (pm, _) = crate::render(&dl, &view).unwrap();
         pm.data.iter().map(|p| 1.0 - p[0]).collect()
     }
 
     #[test]
     fn a_see_through_line_that_crosses_itself_is_no_darker_where_it_does() {
-        let half = anicraft_doc::Rgba::new(0.0, 0.0, 0.0, 0.5);
-        let dashes = anicraft_doc::StrokeStyle { dash: anicraft_doc::Dash::dashed(20.0, 8.0), ..Default::default() };
+        let half = add_ani_doc::Rgba::new(0.0, 0.0, 0.0, 0.5);
+        let dashes = add_ani_doc::StrokeStyle { dash: add_ani_doc::Dash::dashed(20.0, 8.0), ..Default::default() };
         for (what, path, st) in [
             ("a knot", "M50 50C300 50 50 280 300 280C50 280 300 50 50 250", Stroke::new(half, 14.0)),
             ("a hairpin", "M60 80C330 80 330 104 60 104", Stroke::new(half, 30.0)),

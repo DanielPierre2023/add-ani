@@ -1,16 +1,16 @@
 //! The XFL corpus as `.fla` archives (ADR 0054): every package, packed every way zip writers
 //! lay one out, imports exactly as its folder does (same document, same report); hostile
 //! archives built from the corpus never panic and fail with a readable error; and a generated
-//! 50 MB `.fla` measures import time (`cargo test --release -p anicraft-xfl --test fla --
+//! 50 MB `.fla` measures import time (`cargo test --release -p add-ani-xfl --test fla --
 //! --ignored --nocapture`). The golden renders of the `.fla` forms are checked in
 //! `crates/engine/tests/xfl_corpus.rs`.
 
 #[path = "support/fla.rs"]
 mod pack;
 
-use anicraft_doc::{Document, evaluate};
-use anicraft_text::Fonts;
-use anicraft_xfl::{Report, XflError, import_fla_with_fonts, import_with_fonts};
+use add_ani_doc::{Document, evaluate};
+use add_ani_text::Fonts;
+use add_ani_xfl::{Report, XflError, import_fla_with_fonts, import_with_fonts};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -59,13 +59,13 @@ fn every_package_opens_the_same_from_disk_in_every_form() {
     std::fs::create_dir_all(&dir).unwrap();
     for case in cases() {
         let folder = corpus().join(&case);
-        let (doc, report) = anicraft_xfl::import_path(&folder).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let (doc, report) = add_ani_xfl::import_path(&folder).unwrap_or_else(|e| panic!("{case}: {e}"));
         let fla = dir.join(format!("{case}.fla"));
         std::fs::write(&fla, pack::pack(&pack::package(&folder), &pack::VARIANTS[0])).unwrap();
         let renamed = dir.join(format!("{case} (copy).zip"));
         std::fs::copy(&fla, &renamed).unwrap();
         for path in [folder.join(format!("{case}.xfl")), folder.join("DOMDocument.xml"), fla, renamed] {
-            let (d, r) = anicraft_xfl::import_path(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            let (d, r) = add_ani_xfl::import_path(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
             assert!(d == doc && r == report, "{} opens differently from its folder", path.display());
         }
     }
@@ -96,14 +96,14 @@ fn non_ascii_names_import_identically_in_every_encoding() {
 fn an_old_binary_fla_says_what_to_do() {
     let mut old = vec![0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
     old.resize(4096, 0);
-    let e = anicraft_xfl::import_fla(&old).err().unwrap().to_string();
+    let e = add_ani_xfl::import_fla(&old).err().unwrap().to_string();
     assert!(e.contains("Flash CS4 or earlier") && e.contains("save it again"), "{e}");
-    let e = anicraft_xfl::import_fla(b"PK\x03\x04 cut short").err().unwrap().to_string();
+    let e = add_ani_xfl::import_fla(b"PK\x03\x04 cut short").err().unwrap().to_string();
     assert_eq!(e, "not a zip archive (no end-of-directory record)");
 }
 
 /// #226: one damaged part the document can do without (a bitmap's file, a library symbol) is
-/// left out and reported, and everything else opens, as it did before AniCraft read those
+/// left out and reported, and everything else opens, as it did before ADD Ani read those
 /// parts; damage to `DOMDocument.xml` still refuses the file.
 #[test]
 fn damaged_parts_are_left_out_not_the_whole_document() {
@@ -355,7 +355,7 @@ fn measure_importing_a_50_mb_fla() {
     let mut times = Vec::new();
     for _ in 0..5 {
         let t = std::time::Instant::now();
-        let a = anicraft_xfl::zip::Archive::open(&fla).unwrap();
+        let a = add_ani_xfl::zip::Archive::open(&fla).unwrap();
         let open = t.elapsed();
         let names: Vec<String> = a.names().map(str::to_string).collect();
         let t = std::time::Instant::now();

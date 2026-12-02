@@ -5,7 +5,7 @@
 use super::*;
 use crate::Session;
 use crate::onion::OnionSkin;
-use anicraft_doc::{ElementKind, Keyframe, LayerId};
+use add_ani_doc::{ElementKind, Keyframe, LayerId};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -281,13 +281,13 @@ fn onion_skin_inside_a_symbol_composes_its_own_frames_where_it_stands() {
     assert_eq!(dl.items.len(), plain.items.len() + 1, "frame 0 of the symbol under its frame 4");
     // The symbol's origin stands at x 110: its frame 0 (x −10..10) shows at x 100..120, tinted
     // and faded; its frame 4 (x 30..50) at 140..160 at full strength, on top.
-    let left = |i: &anicraft_doc::DisplayItem| i.path.bounds().transformed(&i.transform).min.x;
+    let left = |i: &add_ani_doc::DisplayItem| i.path.bounds().transformed(&i.transform).min.x;
     let n = dl.items.len();
     let (ghost, now) = (&dl.items[n - 2], &dl.items[n - 1]);
     assert_eq!((left(ghost), left(now)), (100.0, 140.0));
     assert!(ghost.color.mul[3] < 1.0 && ghost.color.changes_colour() && now.color.is_identity());
     // The job does the same, keyed apart from the plain picture.
-    let view = anicraft_render::View { transform: Affine::IDENTITY, width: 64, height: 64, background: None };
+    let view = add_ani_render::View { transform: Affine::IDENTITY, width: 64, height: 64, background: None };
     let plain_job = crate::render_service::make_job(pic.state, &pic.doc, pic.frame, view, Some(&ghosts));
     let job = plain_job.clone().inside(pic.front.clone());
     assert_ne!(job.key, plain_job.key);
@@ -302,12 +302,12 @@ fn onion_skin_inside_a_symbol_composes_its_own_frames_where_it_stands() {
 }
 
 fn make_off(pic: &crate::editing::StagePicture) -> crate::render_service::FrameJob {
-    let view = anicraft_render::View { transform: Affine::IDENTITY, width: 64, height: 64, background: None };
+    let view = add_ani_render::View { transform: Affine::IDENTITY, width: 64, height: 64, background: None };
     crate::render_service::make_job(pic.state, &pic.doc, pic.frame, view, None).inside(pic.front.clone())
 }
 
 
-/// Measured numbers for ADR 0051: `cargo test -p anicraft-engine --lib multi_timings -- --ignored --nocapture`.
+/// Measured numbers for ADR 0051: `cargo test -p add-ani-engine --lib multi_timings -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn multi_timings() {

@@ -1,15 +1,30 @@
-AniCraft
-Copyright (c) 2026 ArtCraft Team and the AniCraft contributors.
+ADD Ani
+Copyright (c) 2026 ADD Individual Solutions Ltd (modifications).
+
+ADD Ani is a modified version of AniCraft (https://github.com/storytold/anicraft).
+AniCraft: Copyright (c) 2026 ArtCraft Team and the AniCraft contributors.
+Changes by ADD Individual Solutions Ltd: renamed the product and its programs, folders and
+identifiers to ADD Ani (the .anicraft document format, the theme, brush-library, swatch,
+filter-preset and saved-command file formats and the plug-in interface are unchanged, so existing
+files and plug-ins keep working); replaced the app icon with the ADD brand mark; removed the
+ArtCraft brand assets; added a Romanian interface translation; replaced the build workflows.
+ADD Ani is not made or endorsed by the ArtCraft Team.
+
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE). Contributions are accepted under the same terms; the Apache
 License 2.0 includes an express patent licence from contributors (section 3).
 
+The ADD app icon (assets/app-icon/add-ani.svg and its renders) draws its letters from Fraunces
+ExtraBold, Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces),
+SIL Open Font License 1.1, as outlines; no font file is bundled. See assets/app-icon/LICENSE.txt.
+
 Trademarks
 
-Adobe, Adobe Animate and Flash are trademarks of Adobe Inc. AniCraft is an independent,
-clean-room project. It is not affiliated with, endorsed by or derived from Adobe. Those names
-appear only in documentation, to describe compatibility. The ArtCraft name and marks belong to
-the ArtCraft Team and are not covered by the licences above.
+Adobe, Adobe Animate and Flash are trademarks of Adobe Inc. ADD Ani, like AniCraft, is an
+independent, clean-room project. It is not affiliated with, endorsed by or derived from Adobe.
+Those names appear only in documentation, to describe compatibility. The ArtCraft name and marks
+belong to the ArtCraft Team and are not covered by the licences above. The ADD name and mark are
+ADD Individual Solutions Ltd's.
 
 Third-party material
 
@@ -34,5 +49,5 @@ the shared Craft libraries:
   Their source code is at https://github.com/pdeljanov/Symphonia (see ATTRIBUTION.md).
   jpeg-encoder (JPEG export): MIT or Apache-2.0, with portions under the IJG licence.
   This software is based in part on the work of the Independent JPEG Group. Where a crate offers a copyleft alternative,
-AniCraft uses it under its permissive licence. Binary releases ship the full licence texts of
+ADD Ani uses it under its permissive licence. Binary releases ship the full licence texts of
 all crates (see docs/legal/compliance.md, "Release checklist").

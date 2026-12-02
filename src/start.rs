@@ -1,4 +1,4 @@
-//! The start screen (ADR 0059): what AniCraft shows when it starts without a document to open,
+//! The start screen (ADR 0059): what ADD Ani shows when it starts without a document to open,
 //! as Animate's Home screen does. New with stage-size presets (and a custom size), Open, the
 //! recent files with their pictures, the sample animation, and the templates (ADR 0065: built-in
 //! and the user's own; File › New from Template opens the screen on them). It takes the place of the
@@ -41,7 +41,7 @@ pub struct StartScreen {
 
 impl Default for StartScreen {
     fn default() -> Self {
-        let d = anicraft_engine::doc::Stage::default();
+        let d = add_ani_engine::doc::Stage::default();
         StartScreen { width: d.width, height: d.height, fps: d.fps, show_templates: false }
     }
 }
@@ -103,9 +103,9 @@ fn header(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.vertical(|ui| {
             ui.label(text(Type::Title, crate::platform::name()));
             if crate::platform::stable_services_allowed() {
-                ui.label(text(Type::Caption, tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(crate::app::RELEASE_STAGE))));
+                ui.label(text(Type::Caption, tr!("Version {version} · {stage}", version = env!("ADD_ANI_BUILT_VERSION"), stage = crate::i18n::t(crate::app::RELEASE_STAGE))));
             } else {
-                ui.label(text(Type::Caption, tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION"))));
+                ui.label(text(Type::Caption, tr!("Version {version}", version = env!("ADD_ANI_BUILT_VERSION"))));
             }
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -153,7 +153,7 @@ fn new_column(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(12.0);
     ui.label(text(Type::Label, tr!("Custom size")));
     let Some(st) = app.start.as_mut() else { return };
-    let max = anicraft_engine::doc::MAX_STAGE_EDGE;
+    let max = add_ani_engine::doc::MAX_STAGE_EDGE;
     let mut create = false;
     ui.horizontal(|ui| {
         ui.add(egui::DragValue::new(&mut st.width).range(1..=max).suffix(" px")).named(tr!("Custom width")); // i18n-exempt: a unit
@@ -183,7 +183,7 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(text(Type::Heading, tr!("Open")));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("An AniCraft document, or an Animate .fla or .xfl")).clicked() {
+        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("An ADD Ani document, or an Animate .fla or .xfl")).clicked() {
             app.invoke("file.open");
         }
         if ui.add(egui::Button::new(tr!("Sample animation")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A short animation to look at and take apart")).clicked() {
@@ -213,8 +213,8 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
 
 /// A recent file: its picture, name and folder. A click opens it; a missing file is dimmed with
 /// Remove; Pin keeps it first.
-fn card(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, i: usize, e: &anicraft_engine::cmds_recent::RecentFile, missing: bool, act: &mut Option<(&'static str, serde_json::Value)>) {
-    let thumb = Vec2::new(anicraft_engine::cmds_recent::THUMB_W as f32 * 0.66, anicraft_engine::cmds_recent::THUMB_H as f32 * 0.66);
+fn card(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, i: usize, e: &add_ani_engine::cmds_recent::RecentFile, missing: bool, act: &mut Option<(&'static str, serde_json::Value)>) {
+    let thumb = Vec2::new(add_ani_engine::cmds_recent::THUMB_W as f32 * 0.66, add_ani_engine::cmds_recent::THUMB_H as f32 * 0.66);
     let name = crate::recent::display_name(&e.path);
     ui.vertical(|ui| {
         ui.set_width(thumb.x);
@@ -262,7 +262,7 @@ fn footer(app: &mut App, ui: &mut egui::Ui) {
     ui.separator();
     ui.horizontal(|ui| {
         let mut on = app.prefs.start_screen;
-        if crate::theme::checkbox(ui, &mut on, tr!("Show this screen when AniCraft starts")).changed() {
+        if crate::theme::checkbox(ui, &mut on, tr!("Show this screen when ADD Ani starts")).changed() {
             let mut p = app.prefs.clone();
             p.start_screen = on;
             let ctx = ui.ctx().clone();
@@ -277,11 +277,11 @@ fn footer(app: &mut App, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
+    use add_ani_engine::Session;
 
     fn app() -> (App, egui::Context) {
         let ctx = egui::Context::default();
-        let app = App::with_context(&ctx, Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        let app = App::with_context(&ctx, Session::new(add_ani_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         (app, ctx)
     }
 
@@ -306,7 +306,7 @@ mod tests {
         app.request("file.new", new_params(640, 480, 12.0));
         assert_eq!((app.s.doc.stage.width, app.s.doc.stage.height, app.s.doc.stage.fps), (640, 480, 12.0));
         crate::start::open(&mut app);
-        app.request("file.new", new_params(anicraft_engine::doc::MAX_STAGE_EDGE + 1, 10, 24.0));
+        app.request("file.new", new_params(add_ani_engine::doc::MAX_STAGE_EDGE + 1, 10, 24.0));
         assert!(app.start.is_some(), "a refused New leaves the start screen up");
     }
 

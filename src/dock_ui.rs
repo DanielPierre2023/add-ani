@@ -86,7 +86,7 @@ pub struct DockView {
     pub(crate) stage: Option<Rect>,
     /// Floating windows placed this session (later frames leave them where the user put them).
     pub(crate) placed: HashSet<u32>,
-    /// Where windows of their own are now (desktop points), kept when AniCraft quits.
+    /// Where windows of their own are now (desktop points), kept when ADD Ani quits.
     pub(crate) live: HashMap<u32, ([f32; 2], [f32; 2])>,
     /// Windows of their own on the desktop (points): drop targets for a drag.
     pub(crate) desk: HashMap<u32, Rect>,
@@ -366,7 +366,7 @@ pub fn save_when_settled(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-/// When AniCraft quits: where the windows of their own are, into the preferences.
+/// When ADD Ani quits: where the windows of their own are, into the preferences.
 pub fn remember(app: &mut App) {
     if app.dock_view.live.is_empty() {
         return;
@@ -1411,7 +1411,7 @@ mod tests {
 
     pub(crate) fn app() -> (App, egui::Context) {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         // Screenshot mode: default preferences, nothing saved.
         let app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         (app, ctx)

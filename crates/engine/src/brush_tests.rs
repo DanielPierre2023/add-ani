@@ -1,8 +1,8 @@
 //! The Brush tool's command (ADR 0033).
 
 use crate::Session;
-use anicraft_doc::{ElementKind, Paint, Rgba, Shape};
-use anicraft_geom::{Affine, FillRule, Vec2};
+use add_ani_doc::{ElementKind, Paint, Rgba, Shape};
+use add_ani_geom::{Affine, FillRule, Vec2};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -10,7 +10,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn blank(object: bool) -> Session {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "draw.object_drawing", json!({"on": object}));
     s
 }
@@ -50,8 +50,8 @@ fn area(sh: &Shape) -> f32 {
 }
 
 /// The curve's own bounds (control points reach past it).
-fn bounds(sh: &Shape) -> anicraft_geom::Rect {
-    let mut r = anicraft_geom::Rect::EMPTY;
+fn bounds(sh: &Shape) -> add_ani_geom::Rect {
+    let mut r = add_ani_geom::Rect::EMPTY;
     sh.path.flatten(&Affine::IDENTITY, 0.01).iter().flat_map(|pl| pl.points.iter()).for_each(|p| r.include(*p));
     r
 }
@@ -158,7 +158,7 @@ fn a_wash_stays_its_own_shape_and_composites() {
     run(&mut s, "draw.brush", json!({"points": stroke(200.0, 60.0, 200.0, 240.0), "size": 20, "color": "#ff000080"}));
     let washes = shapes(&s).iter().filter(|(sh, _)| fill_of(sh).is_some_and(|c| c.a < 1.0)).count();
     assert_eq!(washes, 2, "washes of one colour do not join");
-    let px = |x, y| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().pixel(x, y).unwrap();
+    let px = |x, y| add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap().pixel(x, y).unwrap();
     let one = px(120, 150);
     let two = px(200, 150);
     let bare = px(150, 120);
@@ -215,7 +215,7 @@ fn paint_behind_only_fills_empty_areas() {
         let first = shapes(&s).first().and_then(|(sh, _)| fill_of(sh));
         assert_eq!(first, Some(Rgba::hex(0xff0000)), "object {object}: painted at the bottom");
         // The CPU renderer agrees (the oracle).
-        let px = |x, y| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().pixel(x, y).unwrap();
+        let px = |x, y| add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap().pixel(x, y).unwrap();
         let (on, off) = (px(200, 150), px(70, 150));
         assert!(on[2] > 0.9 && on[0] < 0.1 && off[0] > 0.9 && off[2] < 0.1, "{on:?} {off:?}");
     }
@@ -343,7 +343,7 @@ fn textured_and_scattered_brushes_paint_vector_fills_that_merge() {
     assert_eq!(r["merged"], true, "raw paint, merged like any other");
     let raw: Vec<Shape> = shapes(&s).into_iter().map(|(sh, _)| sh).collect();
     assert!(raw.iter().all(|sh| sh.merge && fill_of(sh).is_some()));
-    let holes: usize = raw.iter().map(|sh| sh.path.cmds.iter().filter(|c| matches!(c, anicraft_geom::PathCmd::MoveTo(_))).count()).sum();
+    let holes: usize = raw.iter().map(|sh| sh.path.cmds.iter().filter(|c| matches!(c, add_ani_geom::PathCmd::MoveTo(_))).count()).sum();
     assert!(holes > 10, "the paper grain shows through: {holes} loops");
     // The same stroke again gives the same paint.
     let mut t = blank(false);
@@ -430,7 +430,7 @@ fn an_outline_traced_ahead_is_taken_by_its_own_stroke_only() {
     let stroke = json!({"points": [[100, 100], [220, 130], [300, 90]], "size": 12, "color": "#000000"});
     let other = json!({"points": [[100, 100], [220, 130], [300, 95]], "size": 12, "color": "#000000"});
     // A marker no trace would give: a square far from the stroke.
-    let marker = anicraft_geom::Path::rect(600.0, 400.0, 50.0, 50.0);
+    let marker = add_ani_geom::Path::rect(600.0, 400.0, 50.0, 50.0);
     let painted_at = |staged: &Value, painted: &Value| {
         let mut s = blank(true);
         let ahead = crate::cmds_brush::stroke_request(&s, staged).unwrap().prepare();

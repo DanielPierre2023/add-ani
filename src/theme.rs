@@ -897,7 +897,7 @@ pub fn stage_text_run_font(size: f32) -> egui::FontId {
 }
 
 /// A run's own colour (document data) as the editor shows it, at least faintly visible.
-pub fn stage_text_colour(c: anicraft_engine::doc::Rgba) -> Color32 {
+pub fn stage_text_colour(c: add_ani_engine::doc::Rgba) -> Color32 {
     let b = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     Color32::from_rgba_unmultiplied(b(c.r), b(c.g), b(c.b), b(c.a.max(0.25)))
 }
@@ -927,8 +927,8 @@ pub fn hebrew_font() -> Option<&'static [u8]> {
 /// Whether `bytes` is a valid font file that covers every Unicode scalar in `range`.
 fn covers_range(bytes: &[u8], range: std::ops::RangeInclusive<char>) -> bool {
     let letters: String = range.collect();
-    let fonts = anicraft_engine::text::Fonts::from_faces([bytes.to_vec()]);
-    fonts.layout(&letters, &anicraft_engine::text::Style::default()).is_ok_and(|laid| laid.missing == 0)
+    let fonts = add_ani_engine::text::Fonts::from_faces([bytes.to_vec()]);
+    fonts.layout(&letters, &add_ani_engine::text::Style::default()).is_ok_and(|laid| laid.missing == 0)
 }
 
 #[cfg(test)]
@@ -1267,9 +1267,9 @@ pub fn with_type<R>(ui: &mut egui::Ui, role: Type, add: impl FnOnce(&mut egui::U
 }
 
 /// The document colour of an interface colour (the onion skin's theme colours, ADR 0047).
-pub fn to_rgba(c: Color32) -> anicraft_engine::doc::Rgba {
+pub fn to_rgba(c: Color32) -> add_ani_engine::doc::Rgba {
     let [r, g, b, a] = c.to_srgba_unmultiplied();
-    anicraft_engine::doc::Rgba::new(f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, f32::from(a) / 255.0)
+    add_ani_engine::doc::Rgba::new(f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, f32::from(a) / 255.0)
 }
 
 /// The heat map of a bone's weights (ADR 0090), the same in every palette because it is drawn
@@ -1305,7 +1305,7 @@ pub(crate) fn artwork_rgb(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 
-pub fn to_color32(c: anicraft_engine::doc::Rgba) -> Color32 {
+pub fn to_color32(c: add_ani_engine::doc::Rgba) -> Color32 {
     let c = c.sanitized();
     Color32::from_rgba_unmultiplied((c.r * 255.0).round() as u8, (c.g * 255.0).round() as u8, (c.b * 255.0).round() as u8, (c.a * 255.0).round() as u8)
 }
@@ -1321,6 +1321,6 @@ pub fn dock_drop() -> Color32 {
 pub const HIT_AREA_ALPHA: f32 = 0.35;
 
 /// The tint and opacity a button's hit area is drawn in (ADR 0057).
-pub fn hit_area() -> (anicraft_engine::doc::Rgba, f32) {
+pub fn hit_area() -> (add_ani_engine::doc::Rgba, f32) {
     (to_rgba(T.hit_area), HIT_AREA_ALPHA)
 }

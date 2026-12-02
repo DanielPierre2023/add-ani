@@ -2,9 +2,9 @@
 //! editing a follower in stage space, broken links, renders, plug-in policy and robustness.
 
 use super::*;
-use anicraft_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Paint, Rgba, Shape, Stage, Tween, sample};
-use anicraft_geom::{Affine, Decomposed, Path, Vec2};
-use anicraft_render::render_frame;
+use add_ani_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Paint, Rgba, Shape, Stage, Tween, sample};
+use add_ani_geom::{Affine, Decomposed, Path, Vec2};
+use add_ani_render::render_frame;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -58,7 +58,7 @@ fn limbs() -> Session {
 
 /// Where layer `layer`'s bar shows on stage at `frame`.
 fn shown(s: &Session, layer: u64, frame: u32) -> Affine {
-    anicraft_doc::evaluate(&s.doc, frame).items.iter().find(|i| i.layer == LayerId(layer)).map(|i| i.transform).unwrap()
+    add_ani_doc::evaluate(&s.doc, frame).items.iter().find(|i| i.layer == LayerId(layer)).map(|i| i.transform).unwrap()
 }
 
 fn close(a: Affine, b: Affine) -> bool {
@@ -320,7 +320,7 @@ fn renders_and_exports_draw_the_follower_where_it_shows() {
     back.sanitize();
     assert_eq!(back.scenes, s.doc.scenes);
     // The SVG export of the frame holds the hand where the stage shows it.
-    let svg = anicraft_render::svg::to_svg(&anicraft_doc::evaluate(&s.doc, 10), &s.doc.stage);
+    let svg = add_ani_render::svg::to_svg(&add_ani_doc::evaluate(&s.doc, 10), &s.doc.stage);
     assert!(svg.contains("<path"));
     run(&mut s, "layer.remove_parent", json!({"layers": [2, 3]}));
     let after = render_frame(&s.doc, 10, 1.0).unwrap();
@@ -401,7 +401,7 @@ fn panic_hunt_with_parented_layers() {
         }
         for f in [0, 5, 10, 24, 1000] {
             let _ = render_frame(&s.doc, f, 0.25);
-            for item in &anicraft_doc::evaluate(&s.doc, f).items {
+            for item in &add_ani_doc::evaluate(&s.doc, f).items {
                 assert!(item.transform.is_finite());
             }
         }

@@ -1,5 +1,5 @@
 //! Text fields (`DOMStaticText`, `DOMDynamicText`, `DOMInputText`) → text blocks laid out by
-//! `anicraft-text` (ADR 0014, ADR 0085).
+//! `add-ani-text` (ADR 0014, ADR 0085).
 //!
 //! A field holds text runs (`<textRuns><DOMTextRun><characters>…</characters><textAttrs>
 //! <DOMTextAttrs face="Arial-BoldMT" size="24" fillColor="#FF0000" alignment="center"
@@ -15,9 +15,9 @@
 
 use crate::import::Report;
 use crate::xml::Element as X;
-use anicraft_doc::{BaselineShift, CharStyle, LineType, ParagraphStyle, Rgba, TextAlign, TextBlock, TextField, TextKind, TextRun};
-use anicraft_geom::{Affine, Path, Vec2};
-use anicraft_text::{Align, FaceMatch, Fonts, TextError};
+use add_ani_doc::{BaselineShift, CharStyle, LineType, ParagraphStyle, Rgba, TextAlign, TextBlock, TextField, TextKind, TextRun};
+use add_ani_geom::{Affine, Path, Vec2};
+use add_ani_text::{Align, FaceMatch, Fonts, TextError};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -32,7 +32,7 @@ pub const GUTTER: f32 = 2.0;
 pub const LINE_SPACING: f32 = 2.0;
 
 /// Most runs read from one field.
-const MAX_RUNS: usize = anicraft_doc::MAX_TEXT_RUNS;
+const MAX_RUNS: usize = add_ani_doc::MAX_TEXT_RUNS;
 
 /// A laid-out block and where its box's top-left goes, in the field's coordinates.
 pub struct Placed {
@@ -40,7 +40,7 @@ pub struct Placed {
     pub offset: Vec2,
 }
 
-/// What a field used that AniCraft draws differently, reported once per field.
+/// What a field used that ADD Ani draws differently, reported once per field.
 #[derive(Default)]
 struct Flags {
     justified: bool,
@@ -77,7 +77,7 @@ fn run_style(attrs: Option<craft_xfl::text::TextStyle<'_, X>>, url: &str, flags:
         letter_spacing: clamp(a.letter_spacing(), -1000.0, 1000.0),
         shift,
         underline: false,
-        url: anicraft_doc::safe_url(url).unwrap_or_default(),
+        url: add_ani_doc::safe_url(url).unwrap_or_default(),
     };
     let p = ParagraphStyle {
         align,
@@ -122,7 +122,7 @@ fn read_runs(el: &X, native: &craft_xfl::text::TextField<'_, X>, fonts: &Fonts, 
         c.italic |= face.italic;
         // Animate ends lines with a carriage return; any line break starts a new line here.
         let piece = run.characters().replace("\r\n", "\n").replace(['\r', '\u{2028}', '\u{2029}'], "\n");
-        let room = anicraft_text::MAX_CHARS.saturating_sub(chars);
+        let room = add_ani_text::MAX_CHARS.saturating_sub(chars);
         let n = piece.chars().count();
         if n > room {
             cut = true;
@@ -133,7 +133,7 @@ fn read_runs(el: &X, native: &craft_xfl::text::TextField<'_, X>, fonts: &Fonts, 
         text.push_str(&piece);
         runs.push(TextRun { chars: n as u32, style: c });
         para_of_run.push(p);
-        if chars >= anicraft_text::MAX_CHARS {
+        if chars >= add_ani_text::MAX_CHARS {
             break;
         }
     }
@@ -160,14 +160,14 @@ fn read_runs(el: &X, native: &craft_xfl::text::TextField<'_, X>, fonts: &Fonts, 
 /// Lays a block out from its text, runs, paragraphs and width (the engine's text layout does
 /// the same for edits; the importer sits below it, so this is its own copy of the few lines
 /// that hand runs to the text engine).
-fn lay_out(fonts: &Fonts, block: &mut TextBlock, shown: &str, wrap: Option<f32>) -> Result<anicraft_text::Layout, TextError> {
+fn lay_out(fonts: &Fonts, block: &mut TextBlock, shown: &str, wrap: Option<f32>) -> Result<add_ani_text::Layout, TextError> {
     let mut paints: Vec<(Rgba, String)> = Vec::new();
     let align = |a: TextAlign| match a {
         TextAlign::Left => Align::Left,
         TextAlign::Center => Align::Center,
         TextAlign::Right => Align::Right,
     };
-    let runs: Vec<anicraft_text::Run> = block
+    let runs: Vec<add_ani_text::Run> = block
         .styled_runs()
         .into_iter()
         .map(|r| {
@@ -177,15 +177,15 @@ fn lay_out(fonts: &Fonts, block: &mut TextBlock, shown: &str, wrap: Option<f32>)
                 paints.len() - 1
             }) as u32;
             let shift = match r.style.shift {
-                BaselineShift::Normal => anicraft_text::Shift::Normal,
-                BaselineShift::Superscript => anicraft_text::Shift::Superscript,
-                BaselineShift::Subscript => anicraft_text::Shift::Subscript,
+                BaselineShift::Normal => add_ani_text::Shift::Normal,
+                BaselineShift::Superscript => add_ani_text::Shift::Superscript,
+                BaselineShift::Subscript => add_ani_text::Shift::Subscript,
             };
-            anicraft_text::Run { chars: r.chars as usize, style: anicraft_text::RunStyle { family: r.style.font, size: r.style.size, bold: r.style.bold, italic: r.style.italic, letter_spacing: r.style.letter_spacing, shift, underline: r.style.underline, paint } }
+            add_ani_text::Run { chars: r.chars as usize, style: add_ani_text::RunStyle { family: r.style.font, size: r.style.size, bold: r.style.bold, italic: r.style.italic, letter_spacing: r.style.letter_spacing, shift, underline: r.style.underline, paint } }
         })
         .collect();
-    let paras: Vec<anicraft_text::ParaStyle> = block.paragraph_styles().into_iter().map(|p| anicraft_text::ParaStyle { align: align(p.align), indent: p.indent, left_margin: p.left_margin, right_margin: p.right_margin, line_spacing: p.line_spacing }).collect();
-    let l = fonts.layout_rich(&anicraft_text::RichText { text: shown, runs: &runs, paragraphs: &paras, width: wrap }, false)?;
+    let paras: Vec<add_ani_text::ParaStyle> = block.paragraph_styles().into_iter().map(|p| add_ani_text::ParaStyle { align: align(p.align), indent: p.indent, left_margin: p.left_margin, right_margin: p.right_margin, line_spacing: p.line_spacing }).collect();
+    let l = fonts.layout_rich(&add_ani_text::RichText { text: shown, runs: &runs, paragraphs: &paras, width: wrap }, false)?;
     // The runs record the families actually used.
     let mut styled = block.styled_runs();
     for (r, used) in styled.iter_mut().zip(&l.families) {
@@ -263,14 +263,14 @@ fn text_field(native: craft_xfl::text::TextField<'_, X>, fonts: &Fonts, report: 
         _ => LineType::Single,
     };
     let border = native.border().unwrap_or(false);
-    let variable: String = native.variable_name().unwrap_or("").trim().chars().take(anicraft_doc::MAX_FIELD_NAME).collect();
+    let variable: String = native.variable_name().unwrap_or("").trim().chars().take(add_ani_doc::MAX_FIELD_NAME).collect();
     if !variable.is_empty() {
         report.keep("text field variables (ActionScript 1.0 and 2.0)");
     }
     if native.render_as_html().unwrap_or(false) {
         report.skip("text fields rendered as HTML (drawn as plain text)");
     }
-    let max_chars = native.max_characters().filter(|n| *n > 0.0).map_or(0, |n| n.min(anicraft_doc::MAX_FIELD_CHARS as f32) as u32);
+    let max_chars = native.max_characters().filter(|n| *n > 0.0).map_or(0, |n| n.min(add_ani_doc::MAX_FIELD_CHARS as f32) as u32);
     // Animate's "show border" draws a black line round a white box.
     let field = TextField { lines: line_type, selectable: native.is_selectable().unwrap_or(true), border, background: border, max_chars, variable, ..TextField::new(kind) };
     let auto = native.auto_expand().unwrap_or(false);

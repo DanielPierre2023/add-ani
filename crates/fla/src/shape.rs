@@ -54,9 +54,9 @@
 //! anchor draws a line, or a quadratic curve when it has a control point, and the pen moves
 //! to the anchor. The pen starts at the origin.
 
-use anicraft_doc::stroke_style::{DEFAULT_MITER_LIMIT, MAX_MITER_LIMIT, MIN_MITER_LIMIT};
-use anicraft_doc::{Cap, Dash, GradientStop, Join, Paint, Rgba, Shape, Stroke, StrokeStyle, MAX_FOCAL};
-use anicraft_geom::{Affine, FillRule, Path, Vec2};
+use add_ani_doc::stroke_style::{DEFAULT_MITER_LIMIT, MAX_MITER_LIMIT, MIN_MITER_LIMIT};
+use add_ani_doc::{Cap, Dash, GradientStop, Join, Paint, Rgba, Shape, Stroke, StrokeStyle, MAX_FOCAL};
+use add_ani_geom::{Affine, FillRule, Path, Vec2};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -103,10 +103,10 @@ pub struct ShapeRecord {
     pub fills: Vec<Option<Paint>>,
     pub strokes: Vec<Stroke>,
     /// Each stroke's kind as stored, in the same order (the drawn [`Stroke`] holds what
-    /// AniCraft draws of it).
+    /// ADD Ani draws of it).
     pub stroke_kinds: Vec<StrokeKind>,
     pub edges: Vec<Edge>,
-    /// What was drawn the nearest way AniCraft can, as report kinds.
+    /// What was drawn the nearest way ADD Ani can, as report kinds.
     pub approximations: Vec<&'static str>,
     /// Where the record's edge list ended (the byte after its `00` terminator).
     pub end: usize,
@@ -259,7 +259,7 @@ impl StrokeKind {
         }
     }
 
-    /// The pattern AniCraft draws (`None`: a solid line), and what the drawing leaves out.
+    /// The pattern ADD Ani draws (`None`: a solid line), and what the drawing leaves out.
     pub fn dash(self) -> (Option<Dash>, Option<&'static str>) {
         match self {
             StrokeKind::Solid => (None, None),
@@ -489,7 +489,7 @@ fn stroke_run<'a>(segs: impl Iterator<Item = &'a Seg>) -> Path {
 impl ShapeRecord {
     /// The region of fill style `style` as closed loops: the edges with the fill on their
     /// right as drawn, those with it on their left reversed, chained end to start — the
-    /// same rebuild as the XFL importer's (`anicraft-xfl`'s `edges::fill_path`).
+    /// same rebuild as the XFL importer's (`add-ani-xfl`'s `edges::fill_path`).
     pub fn fill_path(&self, style: u16) -> Path {
         let mut segs: Vec<Seg> = Vec::new();
         for e in &self.edges {
@@ -508,7 +508,7 @@ impl ShapeRecord {
         stroke_run(self.edges.iter().filter(|e| e.stroke == style).map(|e| &e.seg))
     }
 
-    /// The record as AniCraft shapes: one per fill style (bottom), then one per stroke
+    /// The record as ADD Ani shapes: one per fill style (bottom), then one per stroke
     /// style, as Animate draws them. The edges are sorted by style once, in edge order (so
     /// each style's segments are exactly those [`ShapeRecord::fill_path`] and
     /// [`ShapeRecord::stroke_path`] gather), not scanned again for every style.

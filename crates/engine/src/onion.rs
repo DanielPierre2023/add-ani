@@ -19,8 +19,8 @@
 //! program; nothing was copied.
 
 use crate::{CommandSpec, MAX_FRAME, Result, Session};
-use anicraft_doc::{ColorTransform, DisplayList, Document, ElementId, LayerId, LayerKind, Rgba, Timeline};
-use anicraft_geom::{Rect, Vec2};
+use add_ani_doc::{ColorTransform, DisplayList, Document, ElementId, LayerId, LayerKind, Rgba, Timeline};
+use add_ani_geom::{Rect, Vec2};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -312,7 +312,7 @@ fn interleave(tl: &Timeline, parts: Vec<DisplayList>) -> (DisplayList, Vec<usize
         for (i, m) in part.clip_modes.into_iter().enumerate() {
             dl.set_clip_mode(base + i as u32, m);
         }
-        dl.groups.extend(part.groups.into_iter().map(|g| anicraft_doc::Group { parent: gshift(g.parent), clip: shift(g.clip), ..g }));
+        dl.groups.extend(part.groups.into_iter().map(|g| add_ani_doc::Group { parent: gshift(g.parent), clip: shift(g.clip), ..g }));
         iters.push(
             part.items
                 .into_iter()
@@ -411,7 +411,7 @@ impl Session {
         let mut parts = Vec::new();
         let mut starts: Vec<Vec<(LayerId, u32)>> = Vec::new();
         for e in multi_frames(tl, self.frame, first, last) {
-            let mut dl = if self.editing.is_empty() { anicraft_doc::evaluate_scene(&self.doc, self.scene, e.frame) } else { anicraft_doc::evaluate_timeline(&self.doc, tl, e.frame) };
+            let mut dl = if self.editing.is_empty() { add_ani_doc::evaluate_scene(&self.doc, self.scene, e.frame) } else { add_ani_doc::evaluate_timeline(&self.doc, tl, e.frame) };
             keep_layers(&mut dl, &e.layers);
             parts.push(dl);
             starts.push(e.layers.iter().map(|l| (*l, e.frame)).collect());
@@ -438,7 +438,7 @@ impl Session {
             for (item, frame) in dl.items.iter().zip(frames) {
                 let Some(frame) = frame else { continue };
                 let key = FrameItem { layer: item.layer, frame, element: item.element };
-                let pad = item.stroke.as_ref().map_or(0.0, anicraft_doc::Stroke::reach);
+                let pad = item.stroke.as_ref().map_or(0.0, add_ani_doc::Stroke::reach);
                 let b = item.path.bounds().inflate(pad).transformed(&item.transform);
                 match index.get(&key).and_then(|&i| out.get_mut(i)) {
                     Some((_, r)) => *r = r.union(&b),

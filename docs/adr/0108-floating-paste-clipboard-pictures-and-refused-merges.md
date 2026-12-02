@@ -15,7 +15,7 @@ the undo history depend on it.
    they land on in the paste itself. A copy pasted over its original therefore joined it before
    anyone could drag it away. In Animate pasted artwork stays apart, selected, until it is
    deselected.
-2. **Paste only knew AniCraft's own clipboard** (#263). A picture copied in a paint program gave
+2. **Paste only knew ADD Ani's own clipboard** (#263). A picture copied in a paint program gave
    "the clipboard is empty", and Ctrl+V did nothing: egui-winit turns that key into a paste
    event only when the clipboard holds text, and sends nothing otherwise.
 3. **A merge could drop the drawing** (#308). After snapping, two pieces that leave a crossing
@@ -41,8 +41,8 @@ the undo history depend on it.
      moment of merging moves. *Considered:* merging in the shell on deselect. Then a paste over
      the control port or from a macro would behave differently from the person's own.
 2. **Paste takes the system clipboard's picture when it is the newest thing copied.**
-   AniCraft's Copy already leaves a text note on the system clipboard (so the next Ctrl+V comes
-   through, #197). While that note is there, AniCraft's artwork is the newest; otherwise a
+   ADD Ani's Copy already leaves a text note on the system clipboard (so the next Ctrl+V comes
+   through, #197). While that note is there, ADD Ani's artwork is the newest; otherwise a
    picture on the clipboard is pasted as a bitmap in the middle of the view (through
    `file.drop`, so it is in the Library and one undo step).
    * Reading the clipboard is platform code (`platform::clipboard_image`, ADR 0006) and uses

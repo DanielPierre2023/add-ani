@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-const SECRET: &str = "anicraft-secret-0124";
+const SECRET: &str = "add-ani-secret-0124";
 
 struct Scratch(PathBuf);
 impl Drop for Scratch {
@@ -19,7 +19,7 @@ impl Drop for Scratch {
 /// `<temp>/…/{work,out,secret}`; `work` is the read root, `out` the write root, and `secret`
 /// holds a file no agent may read or replace.
 fn scratch(tag: &str) -> (Scratch, Arc<Roots>) {
-    let dir = std::env::temp_dir().join(format!("anicraft-roots-{tag}-{}-{}", std::process::id(), crate::vfs::random_suffix()));
+    let dir = std::env::temp_dir().join(format!("add-ani-roots-{tag}-{}-{}", std::process::id(), crate::vfs::random_suffix()));
     for d in ["work", "out", "secret"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }

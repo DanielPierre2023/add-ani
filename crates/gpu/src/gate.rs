@@ -5,7 +5,7 @@
 //! work meanwhile ("Failed to wait for GPU to come idle before reconfiguring the Surface": its
 //! own comment says it "can only be non-empty if another thread is submitting at the same
 //! time"). The stage renderer draws on the window's device from the render service's threads,
-//! so that is what it did: the error behind AniCraft closing at start-up and on resizing
+//! so that is what it did: the error behind ADD Ani closing at start-up and on resizing
 //! (#264, #309) before ADR 0092 kept the window up, and a skipped frame and a false "graphics
 //! driver problem" since.
 //!

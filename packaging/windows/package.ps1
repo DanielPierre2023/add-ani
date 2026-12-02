@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-  Build, sign and package AniCraft for Windows.
+  Build, sign and package ADD Ani for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
-    anicraft-<version>-windows-<arch>.msi            installer (WiX v5, per-user by default, everyone optional)
-    anicraft-<version>-windows-<arch>-portable.zip   anicraft.exe + anicraft-cli.exe + notices + the
-                                                     anicraft-portable marker (ADR 0094)
-    anicraft-<version>-windows-<arch>-symbols.zip    anicraft.pdb + anicraft_cli.pdb (optional, for profilers)
+    add-ani-<version>-windows-<arch>.msi            installer (WiX v5, per-user by default, everyone optional)
+    add-ani-<version>-windows-<arch>-portable.zip   add-ani.exe + add-ani-cli.exe + notices + the
+                                                     add-ani-portable marker (ADR 0094)
+    add-ani-<version>-windows-<arch>-symbols.zip    add-ani.pdb + add_ani_cli.pdb (optional, for profilers)
 
-  The installer registers .anicraft (AniCraft is its default app) and offers AniCraft under
+  The installer registers .anicraft (ADD Ani is its default app) and offers ADD Ani under
   "Open with" for .fla and .xfl. The binaries link the C runtime statically (+crt-static), so
   neither the MSI nor the portable zip needs the Visual C++ redistributable. Signing is
   delegated to sign.ps1, which warns and leaves files unsigned when no signing secrets are set.
@@ -37,7 +37,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($BuildOnly -and -not $Nightly) { throw '-BuildOnly is only for secret-free nightly compilation' }
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$AppId = 'ai.storyteller.anicraft'
+$AppId = 'com.addindividualsolutions.add-ani'
 
 function Invoke-Native([string] $What, [scriptblock] $Block) {
   Write-Output "==> $What"
@@ -46,8 +46,8 @@ function Invoke-Native([string] $What, [scriptblock] $Block) {
 }
 
 # The version lives in one place: [workspace.package] version in the root Cargo.toml.
-# ANICRAFT_VERSION (set by the shared release workflow from packaging/env.sh) overrides it.
-$Version = $env:ANICRAFT_VERSION
+# ADD_ANI_VERSION (set by the shared release workflow from packaging/env.sh) overrides it.
+$Version = $env:ADD_ANI_VERSION
 if (-not $Version) {
   $inPkg = $false
   foreach ($line in Get-Content (Join-Path $Root 'Cargo.toml')) {
@@ -64,7 +64,7 @@ $Dist = if ($env:DIST) { $env:DIST } else { Join-Path $Root 'dist\release' }
 $TargetDir = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $Root 'target' }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
-Write-Output "AniCraft $Version for Windows $Arch ($Target)"
+Write-Output "ADD Ani $Version for Windows $Arch ($Target)"
 
 # The Nightly head is the app-owned GUI ZIP from nightly.ps1: no MSI, portable zip, symbols or
 # association, and no signing here (the trusted step signs it with sign.ps1 -Required).
@@ -74,14 +74,14 @@ if ($Nightly) {
 }
 
 if (-not $SkipBuild) {
-  $env:ANICRAFT_BUILD_CHANNEL = 'stable'
+  $env:ADD_ANI_BUILD_CHANNEL = 'stable'
   # Static CRT: no VC++ redistributable needed. Scoped to the target so host build scripts and
   # proc-macros are unaffected.
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if build.rs can't embed the icon and version resource.
-  $env:ANICRAFT_REQUIRE_WINRES = '1'
-  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p anicraft -p anicraft-cli --target $Target }
+  $env:ADD_ANI_REQUIRE_WINRES = '1'
+  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p add-ani -p add-ani-cli --target $Target }
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"
@@ -96,7 +96,7 @@ function Get-PeHeader([string] $Path) {
   return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
 }
 $Machine = switch ($Arch) { 'x64' { 0x8664 } 'x86' { 0x14C } 'arm64' { 0xAA64 } }
-foreach ($check in @(@('anicraft.exe', 2), @('anicraft-cli.exe', 3))) {
+foreach ($check in @(@('add-ani.exe', 2), @('add-ani-cli.exe', 3))) {
   $h = Get-PeHeader (Join-Path $Bin $check[0])
   if ($h.Machine -ne $Machine) { throw "$($check[0]) is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
   if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
@@ -104,15 +104,15 @@ foreach ($check in @(@('anicraft.exe', 2), @('anicraft-cli.exe', 3))) {
 }
 # A Nightly executable carries its own identity and version (build.rs): packaging it as stable
 # would ship a window id and a version the Launcher cannot match, so refuse before staging.
-if ((Get-Item -LiteralPath (Join-Path $Bin 'anicraft.exe')).VersionInfo.ProductName -eq 'AniCraft Nightly') {
+if ((Get-Item -LiteralPath (Join-Path $Bin 'add-ani.exe')).VersionInfo.ProductName -eq 'ADD Ani Nightly') {
   throw 'a nightly executable cannot be packaged as stable; use nightly.ps1 (package.ps1 -Nightly)'
 }
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item (Join-Path $Bin 'anicraft.exe'), (Join-Path $Bin 'anicraft-cli.exe') $Stage
+Copy-Item (Join-Path $Bin 'add-ani.exe'), (Join-Path $Bin 'add-ani-cli.exe') $Stage
 
-& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'anicraft.exe') (Join-Path $Stage 'anicraft-cli.exe')
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage 'add-ani.exe') (Join-Path $Stage 'add-ani-cli.exe')
 
 # ---- notices -----------------------------------------------------------------------------------
 # Installed next to the app: our licences, the dependencies' notices and the OFL licences of the
@@ -129,11 +129,11 @@ if ($env:CRAFT_FONTS_DIR) {
 }
 
 # ---- MSI ---------------------------------------------------------------------------------------
-# The setup wizard's art, drawn here from the app icon so the MSI shows AniCraft rather than
+# The setup wizard's art, drawn here from the app icon so the MSI shows ADD Ani rather than
 # WiX's stock bitmaps: a 493x58 banner across the top of the inner pages (the page title is drawn
 # over its left side, so that stays white) and a 493x312 backdrop for the Welcome and Finish pages
 # (their text sits on the right; the left 164 px are ours). Both must be 24-bit BMPs. The colours
-# are the icon's (assets/app-icon/README.md): Paper and the AniCraft yellow.
+# are the icon's (assets/app-icon/README.md): Paper and the ADD Ani yellow.
 function New-InstallerArt([string] $IconPng, [string] $BannerOut, [string] $DialogOut) {
   Add-Type -AssemblyName System.Drawing
   $paper = [System.Drawing.ColorTranslator]::FromHtml('#f2f1ee')
@@ -167,13 +167,13 @@ $Banner = Join-Path $Stage 'installer-banner.bmp'
 $Dialog = Join-Path $Stage 'installer-dialog.bmp'
 New-InstallerArt (Join-Path $Root "assets\app-icon\hicolor\256x256\apps\$AppId.png") $Banner $Dialog
 
-$Msi = Join-Path $Dist "anicraft-$Version-windows-$Arch.msi"
+$Msi = Join-Path $Dist "add-ani-$Version-windows-$Arch.msi"
 & (Join-Path $PSScriptRoot 'check-icons.ps1')
 Invoke-Native 'wix build' {
-  wix build (Join-Path $PSScriptRoot 'anicraft.wxs') -arch $Arch `
+  wix build (Join-Path $PSScriptRoot 'add-ani.wxs') -arch $Arch `
     -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext `
-    -culture en-US -loc (Join-Path $PSScriptRoot 'anicraft.en-us.wxl') `
-    -d "Version=$MsiVersion" -d "DisplayVersion=$Version" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\anicraft.ico')" `
+    -culture en-US -loc (Join-Path $PSScriptRoot 'add-ani.en-us.wxl') `
+    -d "Version=$MsiVersion" -d "DisplayVersion=$Version" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\add-ani.ico')" `
     -d "BannerBmp=$Banner" -d "DialogBmp=$Dialog" -d "DocsDir=$Docs" `
     -o $Msi
 }
@@ -189,38 +189,38 @@ Remove-Item -Force -ErrorAction SilentlyContinue ([IO.Path]::ChangeExtension($Ms
 
 # ---- portable zip ------------------------------------------------------------------------------
 # The exes and notices at the archive's root (`<folder>\*`, not the folder itself), so they come
-# out side by side wherever it is extracted. The anicraft-portable marker makes it a portable copy
+# out side by side wherever it is extracted. The add-ani-portable marker makes it a portable copy
 # (ADR 0094): preferences, autosave, logs, plug-ins and templates go to a data\ folder beside it.
-$Portable = Join-Path $TargetDir "windows-package\anicraft-$Version-windows-$Arch-portable"
+$Portable = Join-Path $TargetDir "windows-package\add-ani-$Version-windows-$Arch-portable"
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage '*.exe') $Portable
 Copy-Item (Join-Path $Docs '*') $Portable
-Set-Content -LiteralPath (Join-Path $Portable 'anicraft-portable') -Encoding ascii -Value 'This copy of AniCraft is portable: it keeps its settings in the data folder here (ADR 0094). Delete this file to use the settings folder in your user profile instead.'
-$Zip = Join-Path $Dist "anicraft-$Version-windows-$Arch-portable.zip"
+Set-Content -LiteralPath (Join-Path $Portable 'add-ani-portable') -Encoding ascii -Value 'This copy of ADD Ani is portable: it keeps its settings in the data folder here (ADR 0094). Delete this file to use the settings folder in your user profile instead.'
+$Zip = Join-Path $Dist "add-ani-$Version-windows-$Arch-portable.zip"
 Remove-Item -Force $Zip -ErrorAction SilentlyContinue
 Compress-Archive -Path (Join-Path $Portable '*') -DestinationPath $Zip
 $Check = Join-Path $TargetDir 'windows-package\portable-zip-check'
 Remove-Item -Recurse -Force $Check -ErrorAction SilentlyContinue
 Expand-Archive -Path $Zip -DestinationPath $Check -Force
-foreach ($f in 'anicraft.exe', 'anicraft-cli.exe', 'NOTICE', 'anicraft-portable') {
+foreach ($f in 'add-ani.exe', 'add-ani-cli.exe', 'NOTICE', 'add-ani-portable') {
   if (-not (Test-Path (Join-Path $Check $f))) { throw "the portable zip has no $f at its root: $Zip" }
 }
 Remove-Item -Recurse -Force $Check -ErrorAction SilentlyContinue
 
 # ---- debug symbols -----------------------------------------------------------------------------
-# The MSVC linker writes a PDB beside each exe (anicraft.pdb, anicraft_cli.pdb). They ship as a
-# separate, optional download so profilers show AniCraft's function names for the released
+# The MSVC linker writes a PDB beside each exe (add-ani.pdb, add_ani_cli.pdb). They ship as a
+# separate, optional download so profilers show ADD Ani's function names for the released
 # binaries. Signing doesn't change the PDB signature an exe records, so they match the signed exes.
 $Outputs = @($Msi, $Zip)
-$Pdbs = @('anicraft.pdb', 'anicraft_cli.pdb' | ForEach-Object { Join-Path $Bin $_ })
+$Pdbs = @('add-ani.pdb', 'add_ani_cli.pdb' | ForEach-Object { Join-Path $Bin $_ })
 if (@($Pdbs | Where-Object { -not (Test-Path $_) }).Count -eq 0) {
-  $Symbols = Join-Path $TargetDir "windows-package\anicraft-$Version-windows-$Arch-symbols"
+  $Symbols = Join-Path $TargetDir "windows-package\add-ani-$Version-windows-$Arch-symbols"
   Remove-Item -Recurse -Force $Symbols -ErrorAction SilentlyContinue
   New-Item -ItemType Directory -Force -Path $Symbols | Out-Null
   Copy-Item $Pdbs $Symbols
   Copy-Item (Join-Path $PSScriptRoot 'symbols.txt') $Symbols
-  $SymbolsZip = Join-Path $Dist "anicraft-$Version-windows-$Arch-symbols.zip"
+  $SymbolsZip = Join-Path $Dist "add-ani-$Version-windows-$Arch-symbols.zip"
   Remove-Item -Force $SymbolsZip -ErrorAction SilentlyContinue
   Compress-Archive -Path (Join-Path $Symbols '*') -DestinationPath $SymbolsZip
   $Outputs += $SymbolsZip
@@ -234,8 +234,8 @@ if (@($Pdbs | Where-Object { -not (Test-Path $_) }).Count -eq 0) {
 # here; .github/workflows/windows-arm64.yml installs and runs it on ARM64 instead.
 $HostArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 if ($Arch -ne 'arm64' -or $HostArch -eq 'arm64') {
-  Invoke-Native 'anicraft-cli --version' { & (Join-Path $Stage 'anicraft-cli.exe') --version }
+  Invoke-Native 'add-ani-cli --version' { & (Join-Path $Stage 'add-ani-cli.exe') --version }
 } else {
-  Write-Output "skipping anicraft-cli --version: an $Arch build doesn't run on this $HostArch machine"
+  Write-Output "skipping add-ani-cli --version: an $Arch build doesn't run on this $HostArch machine"
 }
 Get-Item $Outputs | Format-Table Name, Length

@@ -20,7 +20,7 @@ unmatched filter fades in or out; and that Knockout, Inner and the Type are take
 keyframe when they differ. Animate also offers filters on text as on movie clips and buttons.
 
 Behaviour was learnt from Adobe's public help pages and by observation. No Adobe code, preset
-or asset was used; the built-in presets' values are AniCraft's own.
+or asset was used; the built-in presets' values are ADD Ani's own.
 
 ## Decision
 

@@ -26,7 +26,7 @@ reach into individual widgets, after which no built-in change is safe.
 
 1. **A theme is a small data file that names colours for the palette's roles.** JSON, one file
    per theme, in `themes` in the settings folder (the portable `data` folder in a portable copy,
-   ADR 0094; `ANICRAFT_THEMES_DIR` points it elsewhere). JSON because the preferences, saved
+   ADR 0094; `ADD_ANI_THEMES_DIR` points it elsewhere). JSON because the preferences, saved
    commands and documents already are, the reader is already a dependency, and unknown keys can be
    refused exactly.
 
@@ -41,7 +41,7 @@ reach into individual widgets, after which no built-in change is safe.
    ```
 
    * `anicraft_theme` is the format's version. A file with a higher number than the build reads
-     is refused ("update AniCraft"), not half-read.
+     is refused ("update ADD Ani"), not half-read.
    * `base` is `dark`, `light` or `high-contrast` (default `dark`): the built-in palette the
      theme starts from. Roles the file doesn't name keep the base's colour, and what is not a
      colour comes from the base too: whether egui starts from its dark or light look, the title
@@ -123,8 +123,8 @@ reach into individual widgets, after which no built-in change is safe.
 
 9. **A theme is view state, so it has no engine command** (golden rule 2 leaves view state to
    the shell). What a script or an assistant needs is reachable without a window:
-   `anicraft --check-theme <file>` prints whether a theme would be used, or why not, and exits 0
-   or 1; `anicraft --theme <file>.json` uses a theme for one run (screenshots).
+   `add-ani --check-theme <file>` prints whether a theme would be used, or why not, and exits 0
+   or 1; `add-ani --theme <file>.json` uses a theme for one run (screenshots).
 
 10. **Limits.** 64 KB a file, 200 themes listed (the rest counted and said), names and authors
     up to 64 characters without control characters, no subfolders read, no file written except

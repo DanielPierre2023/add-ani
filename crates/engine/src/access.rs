@@ -1,6 +1,6 @@
 //! Automation roots (ADR 0124): the folders an agent's commands may read from and write to.
 //!
-//! `anicraft-cli mcp` and the live control port run every command inside [`confine`]. While it
+//! `add-ani-cli mcp` and the live control port run every command inside [`confine`]. While it
 //! is in force on a thread, each file a command touches is resolved ([`resolve`]: absolute,
 //! `..` removed, symbolic links and Windows junctions followed) and refused unless it lies in
 //! a read root (to read) or the write root (to write). The check sits in three places:
@@ -211,7 +211,7 @@ struct Active {
 
 thread_local! {
     static ACTIVE: RefCell<Option<Active>> = const { RefCell::new(None) };
-    /// Temporary files AniCraft made itself while confined (exact paths).
+    /// Temporary files ADD Ani made itself while confined (exact paths).
     static OWN: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -256,7 +256,7 @@ pub fn take_denial() -> Option<String> {
     ACTIVE.with(|a| a.borrow_mut().as_mut().and_then(|a| a.denied.take()))
 }
 
-/// A temporary file AniCraft makes for itself (a soundtrack for ffmpeg): allowed while this
+/// A temporary file ADD Ani makes for itself (a soundtrack for ffmpeg): allowed while this
 /// lives, whatever the roots.
 pub struct Own(PathBuf);
 
@@ -278,7 +278,7 @@ impl Drop for Own {
     }
 }
 
-/// Marks `path` as a temporary file of AniCraft's own. The caller chose the name; never pass
+/// Marks `path` as a temporary file of ADD Ani's own. The caller chose the name; never pass
 /// a path that came from params or a document.
 pub fn own(path: &Path) -> Own {
     OWN.with(|o| o.borrow_mut().push(path.to_path_buf()));
@@ -301,7 +301,7 @@ pub fn check(path: &Path, access: Access) -> io::Result<()> {
     })
 }
 
-/// Whether `path` is a temporary file of AniCraft's own ([`own`]).
+/// Whether `path` is a temporary file of ADD Ani's own ([`own`]).
 pub fn is_own(path: &Path) -> bool {
     OWN.with(|o| o.borrow().iter().any(|p| p == path))
 }
@@ -450,7 +450,7 @@ mod tests {
     }
     /// `<temp>/…/{in,out,secret}`, with a file in `in` and one in `secret`.
     fn scratch(tag: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("anicraft-access-{tag}-{}-{}", std::process::id(), crate::vfs::random_suffix()));
+        let dir = std::env::temp_dir().join(format!("add-ani-access-{tag}-{}-{}", std::process::id(), crate::vfs::random_suffix()));
         for d in ["in", "out", "secret"] {
             std::fs::create_dir_all(dir.join(d)).unwrap();
         }
@@ -556,7 +556,7 @@ mod tests {
         assert!(r.permit(&s.0.join("out").join("NUL"), Access::Write).is_err());
         // Another computer is refused by its spelling: asking it would offer it a sign-in.
         // (`.invalid` never resolves, so a regression here fails slowly rather than leaks.)
-        for there in [r"\\anicraft-test.invalid\share\a.png", r"\\?\UNC\anicraft-test.invalid\share\a.png", "//anicraft-test.invalid/share/a.png", r"\\.\PhysicalDrive0", r"\\?\GLOBALROOT\Device\x"] {
+        for there in [r"\\add-ani-test.invalid\share\a.png", r"\\?\UNC\add-ani-test.invalid\share\a.png", "//add-ani-test.invalid/share/a.png", r"\\.\PhysicalDrive0", r"\\?\GLOBALROOT\Device\x"] {
             let e = r.permit(Path::new(there), Access::Probe).unwrap_err();
             assert!(e.contains("outside the folders automation may use"), "{there}: {e}");
         }
@@ -584,8 +584,8 @@ mod tests {
             })
             .join()
             .unwrap();
-            // AniCraft's own temporary file, while it is held.
-            let tmp = std::env::temp_dir().join(format!("anicraft-access-own-{}", crate::vfs::random_suffix()));
+            // ADD Ani's own temporary file, while it is held.
+            let tmp = std::env::temp_dir().join(format!("add-ani-access-own-{}", crate::vfs::random_suffix()));
             assert!(check(&tmp, Access::Write).is_err());
             let held = own(&tmp);
             assert!(check(&tmp, Access::Write).is_ok());

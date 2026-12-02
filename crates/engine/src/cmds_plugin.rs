@@ -5,9 +5,9 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ElementId, ElementKind, Paint};
-use anicraft_geom::Rect;
-use anicraft_plugins::{Host, Manifest, ParamKind, Plugin, SelectionNeed};
+use add_ani_doc::{ElementId, ElementKind, Paint};
+use add_ani_geom::Rect;
+use add_ani_plugins::{Host, Manifest, ParamKind, Plugin, SelectionNeed};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -37,7 +37,7 @@ pub fn plugin_may_call(id: &str) -> std::result::Result<(), &'static str> {
         "edit.cut" | "edit.copy" | "edit.paste" | "edit.paste_in_place" | "timeline.cut_frames" | "timeline.copy_frames" | "timeline.paste_frames" | "frames.cut" | "frames.copy" | "frames.paste" | "ease.copy" | "ease.paste" => {
             Err("plug-ins don't use your clipboard")
         }
-        // A reference video is a file on this computer, read by a program AniCraft starts.
+        // A reference video is a file on this computer, read by a program ADD Ani starts.
         "layer.set_video" => Err("plug-ins can't read video files or start ffmpeg"),
         _ => match id.split('.').next().unwrap_or("") {
             "file" => Err("plug-ins can't open, save, import, export or publish files"),
@@ -110,7 +110,7 @@ fn document_view(s: &Session) -> Value {
         .map(|l| json!({"id": l.id.0, "name": l.name, "kind": format!("{:?}", l.kind).to_lowercase(), "visible": l.visible, "locked": l.locked, "outline": l.outline, "onion": l.onion, "height": u32::from(l.height()) * 100, "parent": l.parent.map(|p| p.0)}))
         .collect();
     json!({
-        "abi": anicraft_plugins::ABI_VERSION,
+        "abi": add_ani_plugins::ABI_VERSION,
         "stage": {"width": st.width, "height": st.height, "fps": st.fps, "background": st.background.to_hex()},
         "scene": s.scene,
         "scenes": s.doc.scenes.len(),
@@ -186,7 +186,7 @@ fn elements_view(s: &Session, req: &Value) -> std::result::Result<Value, String>
     Ok(json!({"layer": s.layer.0, "frame": s.frame, "elements": out}))
 }
 
-fn param_json(name: &str, p: &anicraft_plugins::ParamSpec) -> Value {
+fn param_json(name: &str, p: &add_ani_plugins::ParamSpec) -> Value {
     let mut v = match &p.kind {
         ParamKind::Number { min, max, default } => json!({"type": "number", "min": min, "max": max, "default": default}),
         ParamKind::Int { min, max, default } => json!({"type": "int", "min": min, "max": max, "default": default}),
@@ -221,9 +221,9 @@ pub fn describe(s: &Session, p: &Plugin) -> Value {
     })
 }
 
-fn plugin_err(e: anicraft_plugins::Error) -> EngineError {
+fn plugin_err(e: add_ani_plugins::Error) -> EngineError {
     match e {
-        anicraft_plugins::Error::Params(m) => EngineError::Param(m),
+        add_ani_plugins::Error::Params(m) => EngineError::Param(m),
         e => EngineError::State(e.to_string()),
     }
 }
@@ -245,7 +245,7 @@ fn install(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn list(s: &mut Session, _: &Value) -> Result<Value> {
     let plugins: Vec<Value> = s.plugins.list().map(|p| describe(s, p)).collect();
-    Ok(json!({"plugins": plugins, "folder": s.plugins.folder().map(|f| f.display().to_string()), "abi": anicraft_plugins::ABI_VERSION}))
+    Ok(json!({"plugins": plugins, "folder": s.plugins.folder().map(|f| f.display().to_string()), "abi": add_ani_plugins::ABI_VERSION}))
 }
 
 fn run(s: &mut Session, p: &Value) -> Result<Value> {
@@ -253,10 +253,10 @@ fn run(s: &mut Session, p: &Value) -> Result<Value> {
     let plugin = s.plugins.get(id).ok_or_else(|| EngineError::State(format!("no plug-in “{id}” is installed (see plugin.list)")))?;
     let m = plugin.manifest();
     match m.kind {
-        anicraft_plugins::Kind::Command => {}
-        anicraft_plugins::Kind::FrameScript => return Err(EngineError::State(format!("{} is a frame script: it runs while the movie plays, from a keyframe (Window › Actions)", m.name))),
-        anicraft_plugins::Kind::Exporter => return Err(EngineError::State(format!("{} is an export format: use File › Export, or file.export_plugin {{\"format\": \"{}\", \"path\": …}}", m.name, m.id))),
-        anicraft_plugins::Kind::Ease => return Err(EngineError::State(format!("{} adds eases: pick one in a tween's ease menu, or ease.set {{\"easing\": {{\"plugin\": \"{}\", \"ease\": …}}}}", m.name, m.id))),
+        add_ani_plugins::Kind::Command => {}
+        add_ani_plugins::Kind::FrameScript => return Err(EngineError::State(format!("{} is a frame script: it runs while the movie plays, from a keyframe (Window › Actions)", m.name))),
+        add_ani_plugins::Kind::Exporter => return Err(EngineError::State(format!("{} is an export format: use File › Export, or file.export_plugin {{\"format\": \"{}\", \"path\": …}}", m.name, m.id))),
+        add_ani_plugins::Kind::Ease => return Err(EngineError::State(format!("{} adds eases: pick one in a tween's ease menu, or ease.set {{\"easing\": {{\"plugin\": \"{}\", \"ease\": …}}}}", m.name, m.id))),
     }
     if m.selection == SelectionNeed::Required && s.selection.is_empty() {
         return Err(EngineError::State(format!("{} works on the selection: select some artwork first", m.name)));

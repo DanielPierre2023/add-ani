@@ -366,7 +366,7 @@ mod tests {
     fn tree(setup: impl FnOnce(&mut App, &egui::Context)) -> (TreeUpdate, App, egui::Context) {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         // Screenshot mode: default preferences, no autosave, no plug-in folder.
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         setup(&mut app, &ctx);
@@ -482,7 +482,7 @@ mod tests {
             let symbol = a.run("modify.convert_to_symbol", serde_json::json!({"name": "Clip"})).and_then(|v| v["symbol"].as_u64());
             assert!(symbol.is_some(), "the sample's top layer has artwork to convert");
             a.run("symbol.set_kind", serde_json::json!({"symbol": symbol, "kind": "movie_clip"}));
-            let filters: Vec<_> = anicraft_engine::doc::Filter::KINDS.iter().map(|(k, _)| serde_json::json!({"type": k})).collect();
+            let filters: Vec<_> = add_ani_engine::doc::Filter::KINDS.iter().map(|(k, _)| serde_json::json!({"type": k})).collect();
             assert!(a.run("element.set_filters", serde_json::json!({"filters": filters})).is_some());
         }));
         // Each colour effect style's controls (ADR 0056), and the Motion Editor's colour rows.
@@ -495,7 +495,7 @@ mod tests {
         }
         found.extend(check("motion editor colour rows", |a, _| {
             a.open_panel(Some("motionedit"));
-            a.me_styles = vec![anicraft_engine::doc::ColorStyle::Tint, anicraft_engine::doc::ColorStyle::Advanced, anicraft_engine::doc::ColorStyle::Brightness];
+            a.me_styles = vec![add_ani_engine::doc::ColorStyle::Tint, add_ani_engine::doc::ColorStyle::Advanced, add_ani_engine::doc::ColorStyle::Brightness];
         }));
         found.extend(check("light", |a, ctx| {
             let mut p = a.prefs.clone();
@@ -884,7 +884,7 @@ mod tests {
     #[test]
     fn your_own_themes_are_listed_chosen_reloaded_and_exported() {
         use crate::theme::{GRAPHITE, Palette, T, role_colour};
-        let dir = std::env::temp_dir().join(format!("anicraft-themes-shell-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-themes-shell-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a folder");
         let plum = |accent: &str| format!(r##"{{"anicraft_theme": 1, "name": "Plum", "author": "Sam", "colors": {{"accent": "{accent}", "icon_accent": "#9a3ce04d"}}}}"##);

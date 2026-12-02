@@ -4,7 +4,7 @@
 //! irreversible actions are refused unless the params carry `"confirm": true`.
 
 use crate::Session;
-use anicraft_doc::{Keyframe, Layer, LayerId};
+use add_ani_doc::{Keyframe, Layer, LayerId};
 use serde_json::Value;
 use std::path::Path;
 
@@ -159,7 +159,7 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
             })
         }
         "swatch.reset" => {
-            let custom = !anicraft_doc::swatch::is_default_set(&s.doc.swatches) && !s.doc.swatches.is_empty();
+            let custom = !add_ani_doc::swatch::is_default_set(&s.doc.swatches) && !s.doc.swatches.is_empty();
             custom.then(|| Confirmation {
                 title: "Load the default swatches?".into(),
                 message: "The document's swatches will be replaced with a new document's set. You can undo this.".into(),
@@ -255,7 +255,7 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
         }
         "sound.delete" => {
             // A sound in use comes off every keyframe that plays it.
-            let id = anicraft_doc::SoundId(p.get("sound").and_then(Value::as_u64)?);
+            let id = add_ani_doc::SoundId(p.get("sound").and_then(Value::as_u64)?);
             let snd = s.doc.sound(id)?;
             let used: usize = s.doc.timelines().map(|tl| crate::cmds_sound::uses_in(tl, id)).sum();
             (used > 0).then(|| Confirmation {
@@ -281,7 +281,7 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
             let list = crate::cmds_library::entries_of(s, p, "items").ok()?;
             let (items, folders) = crate::cmds_library::deletion(s, &list);
             let uses = s.doc.library_uses();
-            let used: Vec<&anicraft_doc::LibraryItem> = items.iter().filter(|i| uses.get(i).is_some_and(|n| *n > 0)).collect();
+            let used: Vec<&add_ani_doc::LibraryItem> = items.iter().filter(|i| uses.get(i).is_some_and(|n| *n > 0)).collect();
             let n_uses: usize = used.iter().filter_map(|i| uses.get(*i)).sum();
             let inside = items.len() + folders.len() - list.len();
             if used.is_empty() && inside == 0 {
@@ -336,7 +336,7 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
         "camera.remove" => camera_removal(s, s.timeline().camera_layer()?),
         "bone.remove" => {
             // The bone's moves in every pose go with it (ADR 0043); one pose loses nothing.
-            let id = anicraft_doc::BoneId(p.get("bone").and_then(Value::as_u64)?);
+            let id = add_ani_doc::BoneId(p.get("bone").and_then(Value::as_u64)?);
             let l = s.timeline().layers.iter().find(|l| l.armature.as_ref().is_some_and(|a| a.bone(id).is_some()))?;
             let arm = l.armature.as_deref()?;
             let n = crate::cmds_bone::poses(l);
@@ -364,7 +364,7 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
                 let mut rows = std::collections::BTreeSet::new();
                 for id in &ids {
                     let i = tl.layers.iter().position(|x| x.id == *id)?;
-                    let folder = tl.layers.get(i).is_some_and(|l| l.kind == anicraft_doc::LayerKind::Folder);
+                    let folder = tl.layers.get(i).is_some_and(|l| l.kind == add_ani_doc::LayerKind::Folder);
                     rows.extend(if folder { tl.group_range(i) } else { i..i + 1 });
                 }
                 let (keys, elements) = rows.iter().filter_map(|i| tl.layers.get(*i)).map(|x| layer_content(x)).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
@@ -376,10 +376,10 @@ pub fn confirmation(s: &Session, id: &str, p: &Value) -> Option<Confirmation> {
                 });
             }
             let l = ids.first().and_then(|id| s.timeline().layer(*id))?;
-            if l.kind == anicraft_doc::LayerKind::Camera {
+            if l.kind == add_ani_doc::LayerKind::Camera {
                 return camera_removal(s, l);
             }
-            if l.kind == anicraft_doc::LayerKind::Folder {
+            if l.kind == add_ani_doc::LayerKind::Folder {
                 // A folder goes with everything in it.
                 let tl = s.timeline();
                 let i = tl.layers.iter().position(|x| x.id == l.id)?;

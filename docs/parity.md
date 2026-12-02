@@ -1,10 +1,10 @@
 # Parity with the reference app
 
-AniCraft aims at full feature parity with the reference app, Adobe Animate. This page lists what
-that app does, area by area, and where AniCraft stands on each feature. The
+ADD Ani aims at full feature parity with the reference app, Adobe Animate. This page lists what
+that app does, area by area, and where ADD Ani stands on each feature. The
 [roadmap](roadmap.md) orders the gaps into a backlog; the `P-nnn` ids here point into it.
 
-AniCraft is an independent, open-source project, and is not affiliated with or endorsed by Adobe.
+ADD Ani is an independent, open-source project, and is not affiliated with or endorsed by Adobe.
 
 ## How this page was made, and how to keep it
 
@@ -19,7 +19,7 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 * **Status words.** **done**: works, with at most small differences named in the note.
   **partial**: usable, and the note says what is missing. **missing**: not there. **won't do**:
   not planned, with the reason (a proprietary format or service, or a target its maker has
-  retired). **ours**: something AniCraft has that the reference app doesn't, listed where it
+  retired). **ours**: something ADD Ani has that the reference app doesn't, listed where it
   replaces a feature.
 * **Keeping it.** A PR that changes a feature's status changes its row here, in the same PR. A
   row that turns **done** loses its backlog id.
@@ -58,7 +58,7 @@ The counts are of the rows below, so they weigh a small feature like a large one
 not this table, says what matters most.
 
 **Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 0 yes, 0 no (window 0, os 0, engine-gap 0), 0 partial, 348 unknown.**
-The **Headless** column at the end of each table says whether `anicraft-cli` and its MCP server (`anicraft-cli mcp`) can do the feature without the desktop window. An empty cell is `unknown`, the starting value. A row can be `yes` only when it cites a command id from the registry the CLI and the MCP server load (see the [command reference](guide/reference/commands.md)); no row is marked `yes` yet (a few rows already cite ids, such as `align.match_width`, and can be checked first), and `yes` is never written without one. A checked row that isn't reachable says `no (<reach>)` or `partial (<reach>)`, where the reach is `window` (needs the desktop window, a dialog or the pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could be a command, isn't one yet). A `partial` row's notes also say which part a headless client can do. Update the counts here when you mark rows.
+The **Headless** column at the end of each table says whether `add-ani-cli` and its MCP server (`add-ani-cli mcp`) can do the feature without the desktop window. An empty cell is `unknown`, the starting value. A row can be `yes` only when it cites a command id from the registry the CLI and the MCP server load (see the [command reference](guide/reference/commands.md)); no row is marked `yes` yet (a few rows already cite ids, such as `align.match_width`, and can be checked first), and `yes` is never written without one. A checked row that isn't reachable says `no (<reach>)` or `partial (<reach>)`, where the reach is `window` (needs the desktop window, a dialog or the pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could be a command, isn't one yet). A `partial` row's notes also say which part a headless client can do. Update the counts here when you mark rows.
 
 ## Workspace and panels
 
@@ -440,9 +440,9 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 
 | Feature | Status | Notes | Headless |
 |---|---|---|---|
-| `.fla` (zipped, CS5 and later) and XFL folders | **partial** | [ADR 0009](adr/0009-xfl-import.md), [ADR 0054](adr/0054-fla-packages-and-a-hardened-zip-reader.md); [opening Animate files](guide/opening-animate-files.md). Missing: motion tweens (P-023), armatures, camera, parenting, sound in and out points (P-043). A stroke of a kind AniCraft doesn't know is drawn solid; a fill of an unknown kind, and the rest of an outline run after a command it can't read, are left out (the runs after it are drawn); each is counted in the report ([ADR 0133](adr/0133-an-animate-shape-is-never-cut-down-quietly.md)). Open reports, cause not confirmed: [#498](https://github.com/storytold/anicraft/issues/498), [#347](https://github.com/storytold/anicraft/issues/347) (P-006). |
+| `.fla` (zipped, CS5 and later) and XFL folders | **partial** | [ADR 0009](adr/0009-xfl-import.md), [ADR 0054](adr/0054-fla-packages-and-a-hardened-zip-reader.md); [opening Animate files](guide/opening-animate-files.md). Missing: motion tweens (P-023), armatures, camera, parenting, sound in and out points (P-043). A stroke of a kind ADD Ani doesn't know is drawn solid; a fill of an unknown kind, and the rest of an outline run after a command it can't read, are left out (the runs after it are drawn); each is counted in the report ([ADR 0133](adr/0133-an-animate-shape-is-never-cut-down-quietly.md)). Open reports, cause not confirmed: [#498](https://github.com/storytold/anicraft/issues/498), [#347](https://github.com/storytold/anicraft/issues/347) (P-006). |
 | Binary `.fla` (Flash 8 to CS4) | **partial** | [ADR 0120](adr/0120-legacy-fla-compound-binary-import.md); [opening Animate files](guide/opening-animate-files.md). Scenes, layers and folders, keyframes, shapes with gradients and dashed and dotted strokes, groups, symbol instances, classic and shape tweens, text, bitmaps, sounds on frames, frame scripts (kept, not run) and library folders ([#163](https://github.com/storytold/anicraft/issues/163); outside PRs [#478](https://github.com/storytold/anicraft/issues/478) and [#481](https://github.com/storytold/anicraft/issues/481)). Missing: filters, movie clip component settings, bitmap fills, sound in and out points; Flash MX 2004 and earlier (P-039; [#289](https://github.com/storytold/anicraft/issues/289)). |
-| Saving `.fla` or XFL | **missing** | AniCraft saves `.anicraft`. Not planned before import is complete (P-043). |
+| Saving `.fla` or XFL | **missing** | ADD Ani saves `.anicraft`. Not planned before import is complete (P-043). |
 | SWF artwork | **missing** | Needs a clean-room and licence decision first (P-048; [#172](https://github.com/storytold/anicraft/issues/172)). |
 | SVG | **done** | [ADR 0021](adr/0021-svg-clips-masks-text.md). Missing: matching the stage to the SVG ([#155](https://github.com/storytold/anicraft/issues/155), P-038). |
 | PNG, JPEG | **done** | |
@@ -509,6 +509,6 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md); [saved commands](guide/saved-commands.md). |
 | Extensions and custom panels | **partial** | WebAssembly plug-ins add commands, eases and export formats ([ADR 0017](adr/0017-wasm-plugins.md)); they can't draw panels yet (P-051). |
 | Custom tools written by users | **missing** | P-051. |
-| Headless rendering and export | **ours** | `anicraft-cli`; [working headless](guide/working-headless.md). |
+| Headless rendering and export | **ours** | `add-ani-cli`; [working headless](guide/working-headless.md). |
 | Agents: an MCP server limited to the folders you give it | **ours** | [ADR 0124](adr/0124-automation-roots.md). |
 | Data-driven animation | **ours** | [ADR 0118](adr/0118-data-tables-that-drive-animation.md). |

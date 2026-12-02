@@ -78,7 +78,7 @@ pub const THUMB_H: u32 = 135;
 
 /// The document's first frame as a small PNG that fits [`THUMB_W`] × [`THUMB_H`] (the start
 /// screen's picture of a recent file), rendered by the CPU oracle.
-pub fn thumbnail_png(doc: &anicraft_doc::Document) -> Result<Vec<u8>> {
+pub fn thumbnail_png(doc: &add_ani_doc::Document) -> Result<Vec<u8>> {
     let (w, h) = (doc.stage.width.max(1) as f32, doc.stage.height.max(1) as f32);
     let scale = (THUMB_W as f32 / w).min(THUMB_H as f32 / h).min(1.0);
     crate::cmds_file::render_png(doc, 0, scale)
@@ -372,7 +372,7 @@ mod tests {
     #[test]
     fn thumbnails_fit_the_start_screen() {
         let t = std::time::Instant::now();
-        let png = thumbnail_png(&anicraft_doc::sample::demo()).unwrap();
+        let png = thumbnail_png(&add_ani_doc::sample::demo()).unwrap();
         eprintln!("thumbnail of the sample: {:.2} ms, {} bytes", t.elapsed().as_secs_f64() * 1000.0, png.len());
         let img = image_size(&png);
         assert!(img.0 <= THUMB_W && img.1 <= THUMB_H && img.0 > 0 && img.1 > 0, "{img:?}");

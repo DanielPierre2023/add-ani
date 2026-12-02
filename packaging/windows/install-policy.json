@@ -1,80 +1,80 @@
 {
-  "id": "anicraft",
-  "name": "AniCraft",
-  "upgradeCode": "95D4D208-47EF-42CD-9127-28D9A7BA88A2",
+  "id": "add-ani",
+  "name": "ADD Ani",
+  "upgradeCode": "EF82CC26-7B51-4A04-9A80-06D10786E8CA",
   "sources": [
-    "anicraft.wxs"
+    "add-ani.wxs"
   ],
-  "icon": "assets/app-icon/anicraft.ico",
+  "icon": "assets/app-icon/add-ani.ico",
   "localization": [
-    "anicraft.en-us.wxl"
+    "add-ani.en-us.wxl"
   ],
   "extensions": [
     "UI",
     "Util"
   ],
   "payloads": [
-    "anicraft-cli.exe",
-    "anicraft.exe"
+    "add-ani-cli.exe",
+    "add-ani.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Anicraft.Import\\shell\\open\\command",
+      "Software\\Classes\\AddAni.Import\\shell\\open\\command",
       "",
-      "\"[#AnicraftExe]\" \"%1\""
+      "\"[#AddAniExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.fla\\OpenWithProgids",
-      "Anicraft.Import",
+      "AddAni.Import",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.xfl\\OpenWithProgids",
-      "Anicraft.Import",
+      "AddAni.Import",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe",
+      "Software\\Classes\\Applications\\add-ani.exe",
       "FriendlyAppName",
-      "AniCraft"
+      "ADD Ani"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\add-ani.exe\\shell\\open\\command",
       "",
-      "\"[#AnicraftExe]\" \"%1\""
+      "\"[#AddAniExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\add-ani.exe\\SupportedTypes",
       ".anicraft",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\add-ani.exe\\SupportedTypes",
       ".fla",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\add-ani.exe\\SupportedTypes",
       ".xfl",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\anicraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\add-ani.exe",
       "",
-      "[#AnicraftExe]"
+      "[#AddAniExe]"
     ],
     [
       "-1",
-      "Software\\AniCraft",
+      "Software\\ADD Ani",
       "InstallDir",
       "[INSTALLFOLDER]"
     ]

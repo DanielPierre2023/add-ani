@@ -94,7 +94,7 @@ pub(crate) fn with_measured_directory(data: &[u8]) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::zip::pack::{Raw, write};
-    use anicraft_text::Fonts;
+    use add_ani_text::Fonts;
 
     const DOC: &str = r#"<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/" width="320" height="240" frameRate="24"><timelines><DOMTimeline name="Scene 1"><layers><DOMLayer name="Layer 1"><frames><DOMFrame index="0" duration="12"><elements/></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timelines></DOMDocument>"#;
 
@@ -112,7 +112,7 @@ mod tests {
         z
     }
 
-    fn open(z: &[u8]) -> Result<anicraft_doc::Document, String> {
+    fn open(z: &[u8]) -> Result<add_ani_doc::Document, String> {
         crate::import_fla_with_fonts(z, &Fonts::from_faces(Vec::new())).map(|(d, _)| d).map_err(|e| e.to_string())
     }
 
