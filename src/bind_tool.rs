@@ -22,10 +22,10 @@ use crate::app::{App, Drag, Tool};
 use crate::bone_tool;
 use crate::pathtools::Xf;
 use crate::theme::{T, to_color32};
-use anicraft_engine::doc::skin::points_shown;
-use anicraft_engine::doc::weights::Brush;
-use anicraft_engine::doc::{BoneId, ElementId, ElementKind, LayerId, LayerKind, evaluate_layer_elements};
-use anicraft_engine::geom::{PathCmd, Vec2};
+use add_ani_engine::doc::skin::points_shown;
+use add_ani_engine::doc::weights::Brush;
+use add_ani_engine::doc::{BoneId, ElementId, ElementKind, LayerId, LayerKind, evaluate_layer_elements};
+use add_ani_engine::geom::{PathCmd, Vec2};
 use egui::{Color32, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
@@ -372,8 +372,8 @@ pub fn draw(app: &App, painter: &egui::Painter, xf: Xf) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::Document;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::Document;
 
     /// An app with the `shapeweights` tail: its second bone picked, Paint Weights on.
     fn app() -> (App, BoneId) {

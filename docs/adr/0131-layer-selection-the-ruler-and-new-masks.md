@@ -78,7 +78,7 @@ credit and then changed, for two reasons:
 `layer.toggle_mask` locks the mask layer it makes, as the reference app does and as the SVG
 importer already did. The rule of [ADR 0010](0010-mask-layers.md) stays: an unlocked mask
 shows its edge in the layer colour, so it can be seen, picked and reshaped; a locked one shows
-only its result. The masked layer is not locked: in AniCraft the mask applies whether or not
+only its result. The masked layer is not locked: in ADD Ani the mask applies whether or not
 the layers are locked, so locking the artwork would only be in the way.
 
 Hiding the edge unless the mask layer is active was considered and rejected: an unlocked
@@ -105,4 +105,4 @@ the artist is setting by hand.
   `cmds_timeline::layer_targets`.
 * Scripts that ran `layer.toggle_mask` and then edited the mask layer must unlock it first
   (`layer.toggle_lock {on: false}`); the command's result says `locked: true`.
-* `anicraft-cli info` and the MCP state report `layer_selection`.
+* `add-ani-cli info` and the MCP state report `layer_selection`.

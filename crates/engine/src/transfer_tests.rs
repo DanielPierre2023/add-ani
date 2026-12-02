@@ -1,7 +1,7 @@
 //! Copy in one document, paste in another (ADR 0112): the Library items come along.
 
 use crate::Session;
-use anicraft_doc::{ElementKind, Paint, SymbolId};
+use add_ani_doc::{ElementKind, Paint, SymbolId};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -17,7 +17,7 @@ fn with_box(colour: &str) -> Session {
 }
 
 fn px(s: &Session, x: u32, y: u32) -> [f32; 4] {
-    anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().pixel(x, y).unwrap()
+    add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap().pixel(x, y).unwrap()
 }
 
 fn placed(s: &Session) -> Vec<SymbolId> {
@@ -67,7 +67,7 @@ fn pasting_the_same_symbol_twice_brings_it_once() {
     assert_eq!(ids.len(), 3);
     assert_eq!(ids[1], ids[2]);
     // Changed here since: the next paste brings the original again rather than the changed one.
-    b.doc.library[1] = std::sync::Arc::new(anicraft_doc::Symbol { name: "Mine".into(), ..(*b.doc.library[1]).clone() });
+    b.doc.library[1] = std::sync::Arc::new(add_ani_doc::Symbol { name: "Mine".into(), ..(*b.doc.library[1]).clone() });
     run(&mut b, "edit.paste", json!({"x": 300, "y": 300}));
     let names: Vec<&str> = b.doc.library.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(names, ["Box", "Mine", "Box 2"]);
@@ -100,7 +100,7 @@ fn symbols_inside_symbols_and_groups_follow() {
     let uses = b.doc.library_uses();
     let came: Vec<SymbolId> = b.doc.library.iter().filter(|s| s.name == "Outer" || s.name == "Box 2").map(|s| s.id).collect();
     assert_eq!(came.len(), 2);
-    assert!(came.iter().all(|id| uses.get(&anicraft_doc::LibraryItem::Symbol(*id)) == Some(&1)), "{uses:?}");
+    assert!(came.iter().all(|id| uses.get(&add_ani_doc::LibraryItem::Symbol(*id)) == Some(&1)), "{uses:?}");
 }
 
 #[test]
@@ -120,11 +120,11 @@ fn a_paste_into_the_same_document_uses_what_is_there() {
 
 #[test]
 fn a_bitmap_fill_comes_along_once() {
-    let dir = std::env::temp_dir().join(format!("anicraft-transfer-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-transfer-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("dot.png");
     let rgba: Vec<u8> = [255u8, 0, 0, 255].repeat(16);
-    std::fs::write(&file, anicraft_render::encode_png(4, 4, &rgba).unwrap()).unwrap();
+    std::fs::write(&file, add_ani_render::encode_png(4, 4, &rgba).unwrap()).unwrap();
     let mut a = Session::default();
     run(&mut a, "file.import", json!({"path": file.display().to_string()}));
     run(&mut a, "edit.select_all", json!({}));
@@ -133,7 +133,7 @@ fn a_bitmap_fill_comes_along_once() {
     // The other document already has a picture under that id.
     let mut b = Session::default();
     let other = dir.join("other.png");
-    std::fs::write(&other, anicraft_render::encode_png(4, 4, &[0u8, 0, 255, 255].repeat(16)).unwrap()).unwrap();
+    std::fs::write(&other, add_ani_render::encode_png(4, 4, &[0u8, 0, 255, 255].repeat(16)).unwrap()).unwrap();
     run(&mut b, "file.import", json!({"path": other.display().to_string()}));
     let _ = std::fs::remove_dir_all(&dir);
     b.take_shared(&mut a);
@@ -163,7 +163,7 @@ fn copied_frames_bring_their_symbols() {
     run(&mut b, "timeline.paste_frames", json!({"frame": 0}));
     assert_eq!(b.doc.library.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Box", "Box 2"]);
     let uses = b.doc.library_uses();
-    assert!(b.doc.library.iter().all(|s| uses.get(&anicraft_doc::LibraryItem::Symbol(s.id)) == Some(&1)), "{uses:?}");
+    assert!(b.doc.library.iter().all(|s| uses.get(&add_ani_doc::LibraryItem::Symbol(s.id)) == Some(&1)), "{uses:?}");
 }
 
 #[test]

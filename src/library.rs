@@ -8,10 +8,10 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::theme::{T, TARGET, Type, color, font, text, with_type};
-use anicraft_engine::StateId;
-use anicraft_engine::cmds_library::entry_json;
-use anicraft_engine::doc::library::MAX_FOLDER_DEPTH;
-use anicraft_engine::doc::{Document, FolderId, LibraryEntry, LibraryItem, SymbolKind};
+use add_ani_engine::StateId;
+use add_ani_engine::cmds_library::entry_json;
+use add_ani_engine::doc::library::MAX_FOLDER_DEPTH;
+use add_ani_engine::doc::{Document, FolderId, LibraryEntry, LibraryItem, SymbolKind};
 use egui::{Align2, Key, Modifiers, Pos2, Rect, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
@@ -111,7 +111,7 @@ struct Row {
 
 impl LibraryView {
     /// Use counts and unused items, worked out once per document state.
-    fn counts(&mut self, s: &anicraft_engine::Session) -> (HashMap<LibraryItem, usize>, HashSet<LibraryItem>) {
+    fn counts(&mut self, s: &add_ani_engine::Session) -> (HashMap<LibraryItem, usize>, HashSet<LibraryItem>) {
         match &self.uses {
             Some((st, u, n)) if *st == s.state => (u.clone(), n.clone()),
             _ => {
@@ -713,7 +713,7 @@ fn row_menu(app: &mut App, ui: &mut egui::Ui, e: LibraryEntry) {
             if let Some(v) = app.run("library.duplicate", json!({"symbol": id.0}))
                 && let Some(n) = v["symbol"].as_u64()
             {
-                let copy = LibraryEntry::Item(LibraryItem::Symbol(anicraft_engine::doc::SymbolId(n)));
+                let copy = LibraryEntry::Item(LibraryItem::Symbol(add_ani_engine::doc::SymbolId(n)));
                 app.library.select_only(copy);
                 start_rename(app, copy);
             }
@@ -907,7 +907,7 @@ fn picture(ctx: &egui::Context, doc: &Document, item: LibraryItem, area: Rect) -
     match item {
         LibraryItem::Symbol(id) => {
             let dl = symbol_frame(doc, id);
-            let b = dl.items.iter().filter(|i| !i.guide && i.masks.is_none()).fold(anicraft_engine::geom::Rect::EMPTY, |acc, i| {
+            let b = dl.items.iter().filter(|i| !i.guide && i.masks.is_none()).fold(add_ani_engine::geom::Rect::EMPTY, |acc, i| {
                 let reach = i.stroke.as_ref().map_or(0.0, |s| s.reach());
                 acc.union(&i.path.bounds().inflate(reach).transformed(&i.transform))
             });
@@ -916,9 +916,9 @@ fn picture(ctx: &egui::Context, doc: &Document, item: LibraryItem, area: Rect) -
             }
             let s = ((w as f32 - 4.0) / b.width().max(1e-3)).min((h as f32 - 4.0) / b.height().max(1e-3)).min(4.0 * ppp);
             let c = b.center();
-            let transform = anicraft_engine::geom::Affine::translate(w as f32 / 2.0, h as f32 / 2.0).mul(&anicraft_engine::geom::Affine::scale(s, s)).mul(&anicraft_engine::geom::Affine::translate(-c.x, -c.y));
-            let view = anicraft_engine::render::View { transform, width: w, height: h, background: None };
-            let (px, _) = anicraft_engine::render::render(&dl, &view).ok()?;
+            let transform = add_ani_engine::geom::Affine::translate(w as f32 / 2.0, h as f32 / 2.0).mul(&add_ani_engine::geom::Affine::scale(s, s)).mul(&add_ani_engine::geom::Affine::translate(-c.x, -c.y));
+            let view = add_ani_engine::render::View { transform, width: w, height: h, background: None };
+            let (px, _) = add_ani_engine::render::render(&dl, &view).ok()?;
             let image = egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], &px.to_premul_rgba8());
             Some(ctx.load_texture("library-preview", image, egui::TextureOptions::LINEAR))
         }
@@ -944,8 +944,8 @@ fn picture(ctx: &egui::Context, doc: &Document, item: LibraryItem, area: Rect) -
 }
 
 /// Symbol `id`'s first frame on its own, its registration point at the origin.
-fn symbol_frame(doc: &Document, id: anicraft_engine::doc::SymbolId) -> anicraft_engine::doc::DisplayList {
-    use anicraft_engine::doc::{Element, ElementId, ElementKind, Layer, LayerId, LoopMode, Scene};
+fn symbol_frame(doc: &Document, id: add_ani_engine::doc::SymbolId) -> add_ani_engine::doc::DisplayList {
+    use add_ani_engine::doc::{Element, ElementId, ElementKind, Layer, LayerId, LoopMode, Scene};
     use std::sync::Arc;
     let mut d = doc.clone();
     let mut layer = Layer::new(LayerId(u64::MAX - 1), "");
@@ -961,11 +961,11 @@ fn symbol_frame(doc: &Document, id: anicraft_engine::doc::SymbolId) -> anicraft_
     let mut scene = Scene::new("");
     scene.timeline.layers.push(Arc::new(layer));
     d.scenes = vec![Arc::new(scene)];
-    anicraft_engine::doc::evaluate_scene(&d, 0, 0)
+    add_ani_engine::doc::evaluate_scene(&d, 0, 0)
 }
 
 /// A sound's waveform across `r`: one line per point column, lowest to highest sample.
-fn waveform(app: &App, ui: &egui::Ui, r: Rect, id: anicraft_engine::doc::SoundId) {
+fn waveform(app: &App, ui: &egui::Ui, r: Rect, id: add_ani_engine::doc::SoundId) {
     let Some(dec) = app.s.doc.sound(id).and_then(|x| x.decoded_if_ready()) else {
         ui.painter().text(r.center(), Align2::CENTER_CENTER, tr!("Reading the sound…"), font(Type::Caption), color(Type::Caption));
         return;
@@ -991,8 +991,8 @@ fn waveform(app: &App, ui: &egui::Ui, r: Rect, id: anicraft_engine::doc::SoundId
 mod tests {
     use super::*;
 
-    fn session() -> (anicraft_engine::Session, u64, u64) {
-        let mut s = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    fn session() -> (add_ani_engine::Session, u64, u64) {
+        let mut s = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         let ball = s.doc.library.iter().find(|x| x.name == "Ball").map(|x| x.id.0).unwrap();
         let f = s.execute("library.new_folder", &json!({"name": "Characters"})).unwrap()["folder"].as_u64().unwrap();
         s.execute("library.duplicate", &json!({"symbol": ball})).unwrap();
@@ -1000,7 +1000,7 @@ mod tests {
         (s, ball, f)
     }
 
-    fn names(s: &anicraft_engine::Session, v: &mut LibraryView) -> Vec<(usize, String)> {
+    fn names(s: &add_ani_engine::Session, v: &mut LibraryView) -> Vec<(usize, String)> {
         let (uses, _) = v.counts(s);
         rows(&s.doc, v, &uses).into_iter().map(|r| (r.depth, r.name)).collect()
     }
@@ -1033,7 +1033,7 @@ mod tests {
 
     fn app() -> (egui::Context, App) {
         let ctx = egui::Context::default();
-        let app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        let app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         (ctx, app)
     }
 
@@ -1042,8 +1042,8 @@ mod tests {
         out.textures_delta.clear();
     }
 
-    fn instances(app: &App, symbol: u64) -> Vec<anicraft_engine::geom::Vec2> {
-        app.s.timeline().layers.iter().filter_map(|l| l.keyframe_at(app.s.frame)).flat_map(|k| &k.elements).filter(|e| matches!(e.kind, anicraft_engine::doc::ElementKind::Symbol { symbol: x, .. } if x.0 == symbol)).map(|e| e.transform.apply(anicraft_engine::geom::Vec2::ZERO)).collect()
+    fn instances(app: &App, symbol: u64) -> Vec<add_ani_engine::geom::Vec2> {
+        app.s.timeline().layers.iter().filter_map(|l| l.keyframe_at(app.s.frame)).flat_map(|k| &k.elements).filter(|e| matches!(e.kind, add_ani_engine::doc::ElementKind::Symbol { symbol: x, .. } if x.0 == symbol)).map(|e| e.transform.apply(add_ani_engine::geom::Vec2::ZERO)).collect()
     }
 
     #[test]

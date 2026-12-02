@@ -6,7 +6,7 @@
 //!
 //! The fix is a fallback, and it costs nothing until it is needed. Each frame the text that was
 //! painted is checked for characters no interface font can draw. For those, a background thread
-//! asks the computer's fonts (`anicraft_text::Fonts::face_covering`) for a face that has them,
+//! asks the computer's fonts (`add_ani_text::Fonts::face_covering`) for a face that has them,
 //! the system's own interface faces first. What it finds is added after every other font, in
 //! both families, so nothing that drew before changes. At most [`MAX_FACES`] faces of at most
 //! [`MAX_FACE_BYTES`] each are kept, and each character is looked up once.
@@ -110,13 +110,13 @@ fn painted(ctx: &egui::Context) -> Vec<String> {
 /// Faces for `chars`, in the order found: one covers many characters, so a face is looked for
 /// only for a character none of the faces found so far has. At most `room` faces.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn find(fonts: &anicraft_engine::text::Fonts, chars: &[char], prefer: &[&str], room: usize) -> Vec<UserFont> {
+pub fn find(fonts: &add_ani_engine::text::Fonts, chars: &[char], prefer: &[&str], room: usize) -> Vec<UserFont> {
     let mut out: Vec<UserFont> = Vec::new();
     for &c in chars {
         if out.len() >= room {
             break;
         }
-        if out.iter().any(|(_, data, index)| anicraft_engine::text::face_has(data, *index, c)) {
+        if out.iter().any(|(_, data, index)| add_ani_engine::text::face_has(data, *index, c)) {
             continue;
         }
         if let Some(f) = fonts.face_covering(c, prefer, MAX_FACE_BYTES) {
@@ -174,8 +174,8 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         let locale = crate::platform::system_locale();
         let (tx, rx) = std::sync::mpsc::channel();
         let wake = ctx.clone();
-        let spawned = std::thread::Builder::new().name("anicraft-font-fallback".into()).spawn(move || {
-            let found = find(anicraft_engine::text::Fonts::get(), &missing, &preferred(locale.as_deref()), room);
+        let spawned = std::thread::Builder::new().name("add-ani-font-fallback".into()).spawn(move || {
+            let found = find(add_ani_engine::text::Fonts::get(), &missing, &preferred(locale.as_deref()), room);
             let _ = tx.send(found);
             wake.request_repaint();
         });
@@ -241,7 +241,7 @@ mod tests {
     /// (Skipped where no installed font has Japanese.)
     #[test]
     fn a_painted_character_without_a_glyph_gets_a_face_that_has_it() {
-        let fonts = anicraft_engine::text::Fonts::get();
+        let fonts = add_ani_engine::text::Fonts::get();
         let found = find(fonts, &['あ', 'い', '中'], &preferred(None), MAX_FACES);
         if found.is_empty() {
             eprintln!("no installed font has Japanese: skipped");

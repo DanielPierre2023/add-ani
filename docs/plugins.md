@@ -1,9 +1,9 @@
 # Plug-ins: the WebAssembly plug-in API (ABI v1)
 
-AniCraft plug-ins are **WebAssembly modules** run in a sandbox, the same host model as the other
+ADD Ani plug-ins are **WebAssembly modules** run in a sandbox, the same host model as the other
 Craft apps (PhotoCraft's filter plug-ins). One `.wasm` file works on Windows, macOS, Linux and,
 later, the web build. A plug-in adds a command: it reads the open document and changes it
-through AniCraft's own command registry, so everything it does is checked like any other edit
+through ADD Ani's own command registry, so everything it does is checked like any other edit
 and can be undone in one step. The decision and the alternatives are in
 [ADR 0017](adr/0017-wasm-plugins.md).
 
@@ -29,18 +29,18 @@ the selection is greyed out until something is selected.
 | `plugin.reload` | `{"folder"?: "…"}` | Re-reads every `*.wasm` in the plug-ins folder (first making `folder` the plug-ins folder when given). A bad module is reported and skipped. |
 
 **Where plug-ins live.** The app uses a `plugins` folder in its settings folder:
-`%APPDATA%\AniCraft\plugins` on Windows, `~/Library/Application Support/AniCraft/plugins` on
-macOS, `$XDG_CONFIG_HOME/anicraft/plugins` (default `~/.config/anicraft/plugins`) on Linux. Every
-`*.wasm` in it loads at start. The `ANICRAFT_PLUGINS` environment variable points somewhere
+`%APPDATA%\ADD Ani\plugins` on Windows, `~/Library/Application Support/ADD Ani/plugins` on
+macOS, `$XDG_CONFIG_HOME/add-ani/plugins` (default `~/.config/add-ani/plugins`) on Linux. Every
+`*.wasm` in it loads at start. The `ADD_ANI_PLUGINS` environment variable points somewhere
 else instead (handy while writing a plug-in). Plug-ins belong to the session, not the
 document: they stay installed across New and Open, and documents never contain plug-ins.
 
-**Headless.** `anicraft-cli` loads plug-ins only when asked, so scripted runs are repeatable:
-`--plugins <folder>` (or `ANICRAFT_PLUGINS`) on any subcommand, or `plugin.reload` with a folder.
-Over MCP the same commands are available through `anicraft_run`.
+**Headless.** `add-ani-cli` loads plug-ins only when asked, so scripted runs are repeatable:
+`--plugins <folder>` (or `ADD_ANI_PLUGINS`) on any subcommand, or `plugin.reload` with a folder.
+Over MCP the same commands are available through `add_ani_run`.
 
 ```sh
-anicraft-cli exec --sample plugin.run '{"id":"org.anicraft.star-field","params":{"count":200}}' \
+add-ani-cli exec --sample plugin.run '{"id":"org.anicraft.star-field","params":{"count":200}}' \
     --plugins examples/plugins/dist --save stars.anicraft
 ```
 
@@ -55,7 +55,7 @@ either, so the two can never call each other.
 The host is [`wasmi`](https://github.com/wasmi-labs/wasmi), a pure-Rust WebAssembly interpreter
 (MIT OR Apache-2.0), built with full validation, its strict module limits and the portable
 dispatcher (the default tail-call dispatcher can overflow the host stack on a long-running
-module, which would abort the process). Limits (`anicraft_plugins::Limits`, defaults):
+module, which would abort the process). Limits (`add_ani_plugins::Limits`, defaults):
 
 | Limit | Default | On violation |
 |---|---|---|
@@ -119,7 +119,7 @@ first). A refused or failed request is an answer, not a trap: the plug-in decide
 
 | Request | Result |
 |---|---|
-| `{"op":"command","id":"draw.star","params":{…}}` | The command's result (see `anicraft-cli commands` for ids and params). |
+| `{"op":"command","id":"draw.star","params":{…}}` | The command's result (see `add-ani-cli commands` for ids and params). |
 | `{"op":"document"}` | `{abi, stage: {width, height, fps, background}, scene, scenes, frame, frames, layer, layers: [{id, name, kind, visible, locked, parent}], selection: [ids]}` (the selection on every layer, ADR 0044) |
 | `{"op":"elements","selected"?:bool,"paths"?:bool}` | The elements on the active layer at the playhead (tweens applied): `{layer, frame, elements: [{id, kind: shape\|symbol\|text\|camera\|group, name, selected, transform: [a,b,c,d,e,f], bounds: [x,y,w,h]\|null (stage), alpha, fill, stroke, path (SVG path data, local space, with "paths")}]}` (at most 10,000). |
 | `{"op":"log","message":"…"}` | `null`; the line goes into the run's report, and the last one explains a failure. |
@@ -199,7 +199,7 @@ fn run(p: &Value) -> Result<(), String> {
 An exporter adds an export format. File › Export lists it below the built-in formats; it opens
 an Export window with the plug-in's options, the frames and the file, then shows a progress bar
 and Cancel while the export runs (on a worker thread, with a snapshot of the document).
-Headless: `file.export_plugin` and `anicraft-cli export --format <id>`.
+Headless: `file.export_plugin` and `add-ani-cli export --format <id>`.
 
 ```json
 {"id": "org.example.text", "name": "Plain Text Frames", "kind": "exporter",
@@ -213,7 +213,7 @@ Headless: `file.export_plugin` and `anicraft-cli export --format <id>`.
 * Exports: `memory`, `ac_abi_version`, `ac_manifest`, `ac_alloc` and
   **`ac_export(options_ptr, options_len) -> i64`**: `(len << 32) | ptr` of the file's bytes in
   the module's memory, or a negative number when it fails (the last log line says why).
-  AniCraft writes the file; an exporter never touches files.
+  ADD Ani writes the file; an exporter never touches files.
 * An exporter **never sees the document**, only evaluated frames:
 
 | Request | Result |
@@ -254,7 +254,7 @@ Editor), under **Plug-in eases**.
 * `eases`: 1-32 of `{id ([A-Za-z0-9_-]{1,32}), name (1-48 printable characters)}`. No `params`.
 * Exports: `memory`, `ac_abi_version`, `ac_manifest` and
   **`ac_ease(index: i32, t: f64) -> f64`**: ease number `index`'s eased progress at time `t`.
-* AniCraft calls it **once, when the plug-in loads**, at 257 times (`t = i / 256`), with no host
+* ADD Ani calls it **once, when the plug-in loads**, at 257 times (`t = i / 256`), with no host
   calls allowed, and keeps the table. The values must be finite, within −10..10, 0 at t = 0
   and 1 at t = 1 (within 0.001); otherwise the plug-in doesn't load and the message names the
   ease, the time and the value.
@@ -341,7 +341,7 @@ Built for anything but WebAssembly, the SDK's host imports are stand-ins that an
 request with an error, so `cargo test` runs a plug-in's pure parts natively (the samples do).
 
 ```rust
-use anicraft_plugin_sdk::{self as ac, Rng};
+use add_ani_plugin_sdk::{self as ac, Rng};
 use serde_json::{Value, json};
 
 const MANIFEST: &str = r#"{"id":"org.example.dots","name":"Dots","kind":"command",
@@ -371,8 +371,8 @@ WAT).
 
 ## Performance
 
-Measured on the development machine (Windows, debug build of AniCraft with optimised
-dependencies, `anicraft-cli run --sample … --plugins examples/plugins/dist`):
+Measured on the development machine (Windows, debug build of ADD Ani with optimised
+dependencies, `add-ani-cli run --sample … --plugins examples/plugins/dist`):
 
 | | |
 |---|---|

@@ -3,7 +3,7 @@
 use crate::app::{App, Tool, ZoomDraft};
 use crate::icons::{self, Icon};
 use crate::theme::{Section, T, TARGET, TOOL_BUTTON, TOOL_ICON, Type, color, section, text, to_color32, with_type};
-use anicraft_engine::doc::{ColorEffect, ColorStyle, ElementKind, LibraryItem, LineType, MAX_PATH_OFFSET, Paint, Rgba, SymbolKind, TextKind, evaluate_layer_elements};
+use add_ani_engine::doc::{ColorEffect, ColorStyle, ElementKind, LibraryItem, LineType, MAX_PATH_OFFSET, Paint, Rgba, SymbolKind, TextKind, evaluate_layer_elements};
 use crate::a11y::{self, Named};
 use egui::{Color32, Rect, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::{Value, json};
@@ -385,7 +385,7 @@ pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
             .iter()
             .map(|l| match l.symbol() {
                 Some(id) => app.s.doc.symbol(id).map_or_else(String::new, |s| s.name.clone()),
-                None if l.open == anicraft_engine::editing::Opened::Drawing => tr!("Drawing Object").to_string(),
+                None if l.open == add_ani_engine::editing::Opened::Drawing => tr!("Drawing Object").to_string(),
                 None => tr!("Group").to_string(),
             })
             .collect();
@@ -483,11 +483,11 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(port) = crate::remote::port(app) {
                 ui.label(text(Type::Label, tr!("Remote control on (port {port})", port = port)).color(T.text_faint))
-                    .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close AniCraft to turn it off."));
+                    .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close ADD Ani to turn it off."));
                 ui.add_space(12.0);
             }
             if let Some(a) = crate::autosave::status(app, now) {
-                ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If AniCraft closes unexpectedly, the next start offers it back."));
+                ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If ADD Ani closes unexpectedly, the next start offers it back."));
                 ui.add_space(12.0);
             }
             if wide {
@@ -570,7 +570,7 @@ fn live_move(app: &mut App, label: &str, id: &str, p: Value) {
 /// A symbol's 9-slice guides (ADR 0055): Animate's "Enable guides for 9-slice scaling" and,
 /// when on, where the four guides are (in the symbol's space; also dragged on the stage while
 /// the symbol is open). `place` keeps two copies of the controls apart (Library, Properties).
-pub(crate) fn scale_grid_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::SymbolId, place: &str) {
+pub(crate) fn scale_grid_props(app: &mut App, ui: &mut egui::Ui, id: add_ani_engine::doc::SymbolId, place: &str) {
     let Some(grid) = app.s.doc.symbol(id).map(|s| s.scale_grid) else { return };
     let mut on = grid.is_some();
     ui.push_id(place, |ui| {
@@ -579,7 +579,7 @@ pub(crate) fn scale_grid_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_en
             app.run("symbol.set_scale_grid", json!({"symbol": id.0, "on": on}));
         }
         let Some(g) = grid else { return };
-        let limit = anicraft_engine::doc::MAX_GRID_COORD;
+        let limit = add_ani_engine::doc::MAX_GRID_COORD;
         let (mut l, mut r, mut t, mut b) = (g.left, g.right, g.top, g.bottom);
         let mut changed = None;
         row(ui, tr!("Guides x"), |ui| {
@@ -682,7 +682,7 @@ pub(crate) fn align_panel(app: &mut App, ui: &mut egui::Ui) {
             ui.painter().rect_filled(rect, T.rc(), T.hover);
         }
         icons::paint(ui.painter(), Rect::from_center_size(rect.center(), vec2(18.0, 18.0)), icon, if !has_sel { T.text_faint } else if resp.hovered() { T.icon_hot } else { T.icon });
-        let spec = anicraft_engine::find_command(id);
+        let spec = add_ani_engine::find_command(id);
         let tip = spec.map_or_else(String::new, |c| match app.keymap.primary(c.id) {
             Some(k) => format!("{} ({})", crate::i18n::t_cmd(c.id, c.label), crate::platform::shortcut_label(k)),
             None => crate::i18n::t_cmd(c.id, c.label).to_string(),
@@ -882,10 +882,10 @@ pub(crate) fn properties(app: &mut App, ui: &mut egui::Ui) {
 }
 
 /// The Blending row of a movie clip or button instance.
-fn blend_row(app: &mut App, ui: &mut egui::Ui, current: anicraft_engine::doc::BlendMode, differs: bool) {
+fn blend_row(app: &mut App, ui: &mut egui::Ui, current: add_ani_engine::doc::BlendMode, differs: bool) {
     row_prose(ui, tr!("Blending"), |ui| {
         egui::ComboBox::from_id_salt("prop_blend").selected_text(crate::i18n::t(current.label())).show_ui(ui, |ui| {
-            for mode in anicraft_engine::doc::BlendMode::ALL {
+            for mode in add_ani_engine::doc::BlendMode::ALL {
                 if ui.selectable_label(mode == current, crate::i18n::t(mode.label())).clicked() && (mode != current || differs) {
                     app.run("element.set_blend", json!({"mode": mode.key()}));
                 }
@@ -898,20 +898,20 @@ fn blend_row(app: &mut App, ui: &mut egui::Ui, current: anicraft_engine::doc::Bl
 }
 
 /// A transformation origin's name, as Properties and the status line show it.
-pub(crate) fn transform_origin_label(mode: anicraft_engine::TransformOrigin) -> &'static str {
+pub(crate) fn transform_origin_label(mode: add_ani_engine::TransformOrigin) -> &'static str {
     match mode {
-        anicraft_engine::TransformOrigin::Selection => tr!("The whole selection"),
-        anicraft_engine::TransformOrigin::Registration => tr!("Each object's own point"),
-        anicraft_engine::TransformOrigin::Center => tr!("Each object's centre"),
+        add_ani_engine::TransformOrigin::Selection => tr!("The whole selection"),
+        add_ani_engine::TransformOrigin::Registration => tr!("Each object's own point"),
+        add_ani_engine::TransformOrigin::Center => tr!("Each object's centre"),
     }
 }
 
 /// What each transformation origin does, for its tooltip.
-fn transform_origin_tip(mode: anicraft_engine::TransformOrigin) -> &'static str {
+fn transform_origin_tip(mode: add_ani_engine::TransformOrigin) -> &'static str {
     match mode {
-        anicraft_engine::TransformOrigin::Selection => tr!("The selected objects turn, scale and skew together, as one arrangement"),
-        anicraft_engine::TransformOrigin::Registration => tr!("Each selected object turns, scales and skews where it stands: a symbol or group about its registration point, anything else about its centre"),
-        anicraft_engine::TransformOrigin::Center => tr!("Each selected object turns, scales and skews about the centre of its own box"),
+        add_ani_engine::TransformOrigin::Selection => tr!("The selected objects turn, scale and skew together, as one arrangement"),
+        add_ani_engine::TransformOrigin::Registration => tr!("Each selected object turns, scales and skews where it stands: a symbol or group about its registration point, anything else about its centre"),
+        add_ani_engine::TransformOrigin::Center => tr!("Each selected object turns, scales and skews about the centre of its own box"),
     }
 }
 
@@ -928,7 +928,7 @@ fn transform_origin_row(app: &mut App, ui: &mut egui::Ui) {
         egui::ComboBox::from_id_salt("prop_transform_origin")
             .selected_text(transform_origin_label(current))
             .show_ui(ui, |ui| {
-                for mode in anicraft_engine::TransformOrigin::ALL {
+                for mode in add_ani_engine::TransformOrigin::ALL {
                     if ui.selectable_label(mode == current, transform_origin_label(mode)).on_hover_text(transform_origin_tip(mode)).clicked() && mode != current {
                         app.run("modify.transform_origin", json!({"mode": mode.key()}));
                     }
@@ -949,9 +949,9 @@ pub(crate) fn symbol_kind_label(kind: SymbolKind) -> &'static str {
     }
 }
 
-/// [`anicraft_engine::element_label`] in the interface language: the selection's title (the
+/// [`add_ani_engine::element_label`] in the interface language: the selection's title (the
 /// same English; `i18n::tests` compares them).
-pub(crate) fn element_title(doc: &anicraft_engine::doc::Document, e: &anicraft_engine::doc::Element) -> String {
+pub(crate) fn element_title(doc: &add_ani_engine::doc::Document, e: &add_ani_engine::doc::Element) -> String {
     let kind = match &e.kind {
         ElementKind::Shape(_) => tr!("Shape").to_string(),
         ElementKind::Symbol { symbol, .. } => match doc.symbol(*symbol) {
@@ -1100,7 +1100,7 @@ fn colour_effect_rows(app: &mut App, ui: &mut egui::Ui, fx: &ColorEffect, m: cra
 }
 
 /// The selection's properties: `e` is the first selected element, `all` the whole selection.
-fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::Element, all: &[std::sync::Arc<anicraft_engine::doc::Element>]) {
+fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &add_ani_engine::doc::Element, all: &[std::sync::Arc<add_ani_engine::doc::Element>]) {
     let many = all.len() > 1;
     // Which rows differ across the selection (ADR 0053): they say "mixed", and a change sets all.
     let m = crate::mixed::of(&app.s.doc, all);
@@ -1108,7 +1108,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
     // here, in place on every pose.
     let tl = app.s.timeline();
     let layers = app.s.selected_layers();
-    if !layers.is_empty() && layers.iter().all(|l| tl.layer(*l).is_some_and(|l| l.kind == anicraft_engine::doc::LayerKind::Armature)) {
+    if !layers.is_empty() && layers.iter().all(|l| tl.layer(*l).is_some_and(|l| l.kind == add_ani_engine::doc::LayerKind::Armature)) {
         colour_effect_rows(app, ui, &e.color, m.color, EffectOf::Selection);
         if let ElementKind::Symbol { symbol, filters, blend, .. } = &e.kind
             && app.s.doc.symbol(*symbol).is_some_and(|x| x.kind != SymbolKind::Graphic)
@@ -1256,7 +1256,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
         if let ElementKind::Symbol { symbol, loop_mode, first_frame, .. } = &e.kind
             && let Some(sym) = app.s.doc.symbol(*symbol).map(|s| (s.kind, s.timeline.frame_count()))
         {
-            use anicraft_engine::doc::LoopMode;
+            use add_ani_engine::doc::LoopMode;
             let (kind, frames) = sym;
             ui.add_space(4.0);
             // How the instance plays: the symbol's type, and a graphic's looping.
@@ -1280,7 +1280,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
             // Swap Symbol (ADR 0050): another symbol in this instance's place, keeping its
             // transform, colour effect, filters and name.
             let current = *symbol;
-            let mut choices: Vec<(anicraft_engine::doc::SymbolId, String)> = app.s.doc.library.iter().map(|x| (x.id, app.s.doc.entry_path(anicraft_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(x.id))))).collect();
+            let mut choices: Vec<(add_ani_engine::doc::SymbolId, String)> = app.s.doc.library.iter().map(|x| (x.id, app.s.doc.entry_path(add_ani_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(x.id))))).collect();
             choices.sort_by_key(|(_, p)| p.to_lowercase());
             let name = app.s.doc.symbol(current).map(|x| x.name.clone()).unwrap_or_default();
             row_prose(ui, tr!("Symbol"), |ui| {
@@ -1362,13 +1362,13 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
         if let ElementKind::Text(t) = &e.kind {
             ui.add_space(4.0);
             text_field_rows(app, ui, e, t);
-            let mut st = anicraft_engine::cmds_text::TextStyle { font: t.font.clone(), size: t.size, bold: t.bold, italic: t.italic, color: t.color, align: t.align, letter_spacing: t.letter_spacing, line_spacing: t.line_spacing };
+            let mut st = add_ani_engine::cmds_text::TextStyle { font: t.font.clone(), size: t.size, bold: t.bold, italic: t.italic, color: t.color, align: t.align, letter_spacing: t.letter_spacing, line_spacing: t.line_spacing };
             // A field's lines wrap by its line type, at its box (rows above); static text by width.
             let mut width = t.width;
             let wrap = if t.field.is_some() { None } else { Some(&mut width) };
             // The whole block's characters: what they share, and "mixed" where they differ.
             let n = t.char_count();
-            let sum = anicraft_engine::doc::rich_text::summarize(&t.styled_runs(), 0, n);
+            let sum = add_ani_engine::doc::rich_text::summarize(&t.styled_runs(), 0, n);
             let paras = t.paragraph_styles();
             let p0 = paras.first().copied().unwrap_or_default();
             let mx = TextMixed {
@@ -1390,7 +1390,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
             }
             row_prose(ui, tr!("Text"), |ui| {
                 if ui.button(tr!("Edit Text")).on_hover_text(tr!("Type on the stage (or double-click the text); select characters to style them on their own")).clicked() {
-                    let at = e.transform.apply(anicraft_engine::geom::Vec2::ZERO);
+                    let at = e.transform.apply(add_ani_engine::geom::Vec2::ZERO);
                     app.text_edit = Some(crate::app::TextEditing::new(pos2(at.x, at.y), Some(e.id), Some(t), &app.s.text_style));
                 }
             });
@@ -1476,7 +1476,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
 /// run the command, so a fill on its own stays as it is and no error is reported.
 fn lines_to_fills_button(app: &mut App, ui: &mut egui::Ui) {
     let has_line = app.s.selected_elements().iter().any(|(_, el)| matches!(&el.kind, ElementKind::Shape(sh) if sh.stroke.is_some()));
-    let label = anicraft_engine::find_command("modify.lines_to_fills").map(|c| crate::i18n::t_cmd(c.id, c.label)).unwrap_or_else(|| tr!("Convert Lines to Fills"));
+    let label = add_ani_engine::find_command("modify.lines_to_fills").map(|c| crate::i18n::t_cmd(c.id, c.label)).unwrap_or_else(|| tr!("Convert Lines to Fills"));
     let resp = ui.add_enabled(has_line, egui::Button::new(label));
     let resp = if has_line {
         resp.on_hover_text(tr!("Turns each selected line into a fill of its outline, in the line's colour, and keeps a fill the shape already has"))
@@ -1494,9 +1494,9 @@ fn lines_to_fills_button(app: &mut App, ui: &mut egui::Ui) {
 
 /// The bitmap a placed bitmap or bitmap fill shows, with Swap Bitmap (ADR 0053): another
 /// Library bitmap in its place, for every selected bitmap.
-fn bitmap_row(app: &mut App, ui: &mut egui::Ui, current: anicraft_engine::doc::BitmapId, differs: bool) {
+fn bitmap_row(app: &mut App, ui: &mut egui::Ui, current: add_ani_engine::doc::BitmapId, differs: bool) {
     let name = app.s.doc.bitmap(current).map_or_else(|| tr!("missing bitmap").to_string(), |b| format!("{} · {}×{}", b.name, b.width, b.height));
-    let mut choices: Vec<(anicraft_engine::doc::BitmapId, String)> = app.s.doc.bitmaps.iter().map(|b| (b.id, app.s.doc.entry_path(anicraft_engine::doc::LibraryEntry::Item(LibraryItem::Bitmap(b.id))))).collect();
+    let mut choices: Vec<(add_ani_engine::doc::BitmapId, String)> = app.s.doc.bitmaps.iter().map(|b| (b.id, app.s.doc.entry_path(add_ani_engine::doc::LibraryEntry::Item(LibraryItem::Bitmap(b.id))))).collect();
     choices.sort_by_key(|(_, p)| p.to_lowercase());
     row_prose(ui, tr!("Bitmap"), |ui| {
         ui.label(text(Type::Body, name));
@@ -1521,7 +1521,7 @@ fn bitmap_row(app: &mut App, ui: &mut egui::Ui, current: anicraft_engine::doc::B
 
 /// Text on a path (ADR 0070): Attach to Path (then a click on a shape) for static text; for text
 /// on a path, where it sits along it, its side, and Release.
-fn text_path_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::Element, t: &anicraft_engine::doc::TextBlock) {
+fn text_path_rows(app: &mut App, ui: &mut egui::Ui, e: &add_ani_engine::doc::Element, t: &add_ani_engine::doc::TextBlock) {
     if t.field.is_some() {
         return;
     }
@@ -1588,7 +1588,7 @@ pub(crate) fn line_type_label(lines: LineType) -> &'static str {
 /// Text type (Static, Dynamic, Input) and, for dynamic and input fields, the instance name
 /// scripts use, the line type, the box and the options (ADR 0066), where Animate's Properties
 /// has them: at the top of a text field's properties.
-fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::Element, t: &anicraft_engine::doc::TextBlock) {
+fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &add_ani_engine::doc::Element, t: &add_ani_engine::doc::TextBlock) {
     let kind = t.kind();
     row_prose(ui, tr!("Text type"), |ui| {
         egui::ComboBox::from_id_salt("prop_text_type").selected_text(text_kind_label(kind)).show_ui(ui, |ui| {
@@ -1650,7 +1650,7 @@ fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
     if kind == TextKind::Input {
         let mut max = f.max_chars;
         row(ui, tr!("Max characters"), |ui| {
-            if ui.add(egui::DragValue::new(&mut max).speed(0.2).range(0..=anicraft_engine::doc::MAX_FIELD_CHARS as u32)).named(tr!("Max characters")).on_hover_text(tr!("Most characters a viewer may type (0: no limit)")).changed() {
+            if ui.add(egui::DragValue::new(&mut max).speed(0.2).range(0..=add_ani_engine::doc::MAX_FIELD_CHARS as u32)).named(tr!("Max characters")).on_hover_text(tr!("Most characters a viewer may type (0: no limit)")).changed() {
                 live(app, tr_noop!("Max characters"), "text.field", json!({"max_chars": max}));
             }
             if max == 0 {
@@ -1704,7 +1704,7 @@ fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
 
 /// A movie clip or button instance's name (what actions address it by) and its events, as at
 /// the top of Animate's Properties.
-fn instance_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::Element, events: &[anicraft_engine::doc::EventHandler]) {
+fn instance_rows(app: &mut App, ui: &mut egui::Ui, e: &add_ani_engine::doc::Element, events: &[add_ani_engine::doc::EventHandler]) {
     let mut name = e.name.clone();
     row_prose(ui, tr!("Instance"), |ui| {
         let r = ui.add(egui::TextEdit::singleline(&mut name).desired_width(crate::theme::fit(ui, 150.0)).hint_text(tr!("instance name"))).named(tr!("Instance name"));
@@ -1790,17 +1790,17 @@ fn filter_grip(ui: &mut egui::Ui, fname: &str, i: usize, n: usize, act: &mut Opt
 /// its grip (drag, or Alt+arrows, to reorder), its on/off switch, its name and Remove, and its
 /// values. A filter switched off keeps its values. Value changes replace the list
 /// (`element.set_filters`, one undo step per gesture); the rest are `filter.*` commands.
-fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[anicraft_engine::doc::FilterEntry], differs: bool) {
-    use anicraft_engine::doc::{Filter, FilterEntry};
+fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[add_ani_engine::doc::FilterEntry], differs: bool) {
+    use add_ani_engine::doc::{Filter, FilterEntry};
     // As the renderer sees them (a file may hold values or ramps a command would refuse).
     let mut list: Vec<FilterEntry> = current.iter().map(FilterEntry::sanitized).collect();
     let n = list.len();
     let mut changed: Option<&'static str> = None;
     let mut act: Option<FilterAct> = None;
-    let what = |p: &anicraft_engine::filter_library::FilterPreset| p.filters.iter().map(|f| crate::i18n::t(f.filter.label())).collect::<Vec<_>>().join(", ");
+    let what = |p: &add_ani_engine::filter_library::FilterPreset| p.filters.iter().map(|f| crate::i18n::t(f.filter.label())).collect::<Vec<_>>().join(", ");
     let presets: Vec<(String, String)> = app.s.filter_presets.presets().iter().map(|p| (p.name.clone(), what(p))).collect();
     // The built-in presets (ADR 0099): name, what is in it, and whether the menu lists it.
-    let builtin: Vec<(&'static str, String, bool)> = anicraft_engine::filter_library::BUILTIN_NAMES.into_iter().zip(anicraft_engine::filter_library::builtins().iter()).map(|(name, p)| (name, what(p), !app.s.filter_presets.is_hidden(name))).collect();
+    let builtin: Vec<(&'static str, String, bool)> = add_ani_engine::filter_library::BUILTIN_NAMES.into_iter().zip(add_ani_engine::filter_library::builtins().iter()).map(|(name, p)| (name, what(p), !app.s.filter_presets.is_hidden(name))).collect();
     let copied = app.s.filter_clipboard.as_ref().map_or(0, Vec::len);
     let mut naming = app.filter_naming.name.clone();
     row_prose(ui, tr!("Filters"), |ui| {
@@ -1817,7 +1817,7 @@ fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[anicraft_engine::doc
         .response
         .set_name(tr!("Add filter"));
         let pr = crate::timeline::icon_button(ui, tr!("Filter presets: apply, save, rename, delete, import, export"), None, Icon::Folder);
-        egui::Popup::menu(&pr).id(egui::Id::unique("anicraft.filters.presets")).show(|ui| {
+        egui::Popup::menu(&pr).id(egui::Id::unique("add-ani.filters.presets")).show(|ui| {
             // The built-in presets the menu lists, then your own.
             let shown: Vec<&(&'static str, String, bool)> = builtin.iter().filter(|b| b.2).collect();
             if !shown.is_empty() {
@@ -1879,7 +1879,7 @@ fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[anicraft_engine::doc
             }
         });
         let more = crate::timeline::icon_button(ui, tr!("Filter options: copy, paste, enable, disable, remove"), None, Icon::Ellipsis);
-        egui::Popup::menu(&more).id(egui::Id::unique("anicraft.filters.menu")).show(|ui| {
+        egui::Popup::menu(&more).id(egui::Id::unique("add-ani.filters.menu")).show(|ui| {
             if ui.add_enabled(n > 0, egui::Button::new(tr!("Copy All Filters"))).clicked() {
                 act = Some(FilterAct::Copy(None));
             }
@@ -1940,7 +1940,7 @@ fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[anicraft_engine::doc
     let quality_names = [tr!("Low"), tr!("Medium"), tr!("High")];
     // Dragging a filter by its grip: which one, and where each header row starts (last frame's,
     // for the drop: rows don't move while one is dragged).
-    let drag_id = egui::Id::unique("anicraft.filters.drag");
+    let drag_id = egui::Id::unique("add-ani.filters.drag");
     let mut dragging: Option<usize> = ui.data(|d| d.get_temp(drag_id));
     let last_tops: Vec<f32> = ui.data(|d| d.get_temp(drag_id.with("tops"))).unwrap_or_default();
     let drop_at = |y: f32| last_tops.iter().take(n).rposition(|t| y >= *t).unwrap_or(0);
@@ -1953,7 +1953,7 @@ fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[anicraft_engine::doc
         ui.push_id(("filter", i), |ui| {
             tops.push(ui.cursor().top());
             // Each filter is a card (#533) that folds to its header (#534); folding is view state.
-            let open_id = egui::Id::unique("anicraft.filters.open").with(i);
+            let open_id = egui::Id::unique("add-ani.filters.open").with(i);
             let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);
             egui::Frame::new().stroke(Stroke::new(1.0, T.border)).corner_radius(T.rc()).inner_margin(egui::Margin::symmetric(4, 2)).show(ui, |ui| {
                 ui.set_min_width(ui.available_width());
@@ -2028,7 +2028,7 @@ fn filter_rows(app: &mut App, ui: &mut egui::Ui, current: &[anicraft_engine::doc
                         }
                     });
                 };
-                let pin = anicraft_engine::doc::pinned_stop(f);
+                let pin = add_ani_engine::doc::pinned_stop(f);
                 match f {
                     Filter::Blur { blur_x, blur_y, quality } => blur_rows(ui, blur_x, blur_y, quality, &mut changed),
                     Filter::DropShadow { blur_x, blur_y, strength, quality, angle, distance, color, inner, knockout, hide_object } => {
@@ -2195,8 +2195,8 @@ fn offset_row(ui: &mut egui::Ui, fname: &str, angle: &mut f32, distance: &mut f3
 }
 
 /// The Type (inner, outer, full) and Knockout rows of a bevel or gradient filter.
-fn side_rows(ui: &mut egui::Ui, fname: &str, side: &mut anicraft_engine::doc::FilterSide, knockout: &mut bool, changed: &mut Option<&'static str>) {
-    use anicraft_engine::doc::FilterSide;
+fn side_rows(ui: &mut egui::Ui, fname: &str, side: &mut add_ani_engine::doc::FilterSide, knockout: &mut bool, changed: &mut Option<&'static str>) {
+    use add_ani_engine::doc::FilterSide;
     row_prose(ui, tr!("Type"), |ui| {
         for (v, tip) in [(FilterSide::Inner, tr!("Inside the artwork's edge")), (FilterSide::Outer, tr!("Outside the artwork's edge")), (FilterSide::Full, tr!("Inside and outside the edge"))] {
             let label = crate::i18n::t(v.label());
@@ -2230,8 +2230,8 @@ pub(crate) fn alpha_swatch(ui: &mut egui::Ui, c: &mut Rgba, name: &str) -> bool 
 /// below), drag it to move it (between its neighbours), click the strip to add a stop there.
 /// The pinned stop (Gradient Glow's start, Gradient Bevel's middle) can't move or go, and
 /// stays transparent.
-fn ramp_editor(ui: &mut egui::Ui, fname: &str, stops: &mut Vec<anicraft_engine::doc::GradientStop>, pin: Option<f32>, changed: &mut Option<&'static str>) {
-    use anicraft_engine::doc::{GradientStop, MAX_RAMP_STOPS, REST_SNAP, ramp_at};
+fn ramp_editor(ui: &mut egui::Ui, fname: &str, stops: &mut Vec<add_ani_engine::doc::GradientStop>, pin: Option<f32>, changed: &mut Option<&'static str>) {
+    use add_ani_engine::doc::{GradientStop, MAX_RAMP_STOPS, REST_SNAP, ramp_at};
     let sel_id = ui.scope_id().with("ramp_stop");
     let mut sel: usize = ui.data(|d| d.get_temp(sel_id)).unwrap_or(0);
     let is_pinned = |s: &GradientStop| pin.is_some_and(|p| (s.offset - p).abs() < 1e-4);
@@ -2385,7 +2385,7 @@ fn mixed_chars(ui: &mut egui::Ui, differs: bool) {
 /// link, indent and margins. `None` values are mixed.
 #[derive(Clone, Debug, Default)]
 pub struct TextExtra {
-    pub shift: Option<anicraft_engine::doc::BaselineShift>,
+    pub shift: Option<add_ani_engine::doc::BaselineShift>,
     pub underline: Option<bool>,
     pub url: Option<String>,
     pub indent: f32,
@@ -2398,7 +2398,7 @@ pub struct TextExtra {
 /// Baseline shift, underline, link, indent and margin rows. Returns the edit made, as params
 /// (one key per change), with an undo label.
 pub fn text_more_rows(ui: &mut egui::Ui, x: &mut TextExtra) -> Option<(&'static str, Value)> {
-    use anicraft_engine::doc::BaselineShift;
+    use add_ani_engine::doc::BaselineShift;
     let mut out: Option<(&'static str, Value)> = None;
     row_prose(ui, tr!("Position"), |ui| {
         let label = |s: BaselineShift| match s {
@@ -2452,13 +2452,13 @@ pub fn text_more_rows(ui: &mut egui::Ui, x: &mut TextExtra) -> Option<(&'static 
 
 /// Font, size, style, colour, alignment and spacing rows for text. Returns the edit made, as
 /// `text.edit` params (one key per change), with an undo label.
-pub fn text_style_rows(app: &mut App, ui: &mut egui::Ui, st: &mut anicraft_engine::cmds_text::TextStyle, width: Option<&mut Option<f32>>, mx: Option<&TextMixed>) -> Option<(&'static str, Value)> {
-    use anicraft_engine::doc::TextAlign;
+pub fn text_style_rows(app: &mut App, ui: &mut egui::Ui, st: &mut add_ani_engine::cmds_text::TextStyle, width: Option<&mut Option<f32>>, mx: Option<&TextMixed>) -> Option<(&'static str, Value)> {
+    use add_ani_engine::doc::TextAlign;
     let mx = mx.copied().unwrap_or_default();
-    let families = app.font_families.get_or_insert_with(|| anicraft_engine::text::Fonts::get().families().to_vec()).clone();
+    let families = app.font_families.get_or_insert_with(|| add_ani_engine::text::Fonts::get().families().to_vec()).clone();
     let mut out: Option<(&'static str, Value)> = None;
     row_prose(ui, tr!("Font"), |ui| {
-        let shown = if st.font.is_empty() { anicraft_engine::text::Fonts::get().resolve("").unwrap_or_default() } else { st.font.clone() };
+        let shown = if st.font.is_empty() { add_ani_engine::text::Fonts::get().resolve("").unwrap_or_default() } else { st.font.clone() };
         egui::ComboBox::from_id_salt("text_font").selected_text(shown.clone()).width(ui.available_width().min(220.0)).height(320.0).show_ui(ui, |ui| {
             if families.is_empty() {
                 ui.label(text(Type::Caption, tr!("No fonts found on this computer")));
@@ -2545,7 +2545,7 @@ fn camera_props(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     let mut zoom = cam.zoom * 100.0;
-    let (lo, hi) = (anicraft_engine::doc::camera::MIN_ZOOM * 100.0, anicraft_engine::doc::camera::MAX_ZOOM * 100.0);
+    let (lo, hi) = (add_ani_engine::doc::camera::MIN_ZOOM * 100.0, add_ani_engine::doc::camera::MAX_ZOOM * 100.0);
     row(ui, tr!("Zoom"), |ui| {
         ui.spacing_mut().slider_width = 96.0;
         if a11y::slider(ui, &mut zoom, lo..=hi, tr!("Camera zoom"), a11y::SliderLook { suffix: " %", max_decimals: Some(0), logarithmic: true, ..Default::default() }).changed() {
@@ -2577,11 +2577,11 @@ fn camera_props(app: &mut App, ui: &mut egui::Ui) {
 /// limits, the pin, and removal.
 /// A warped shape or bitmap (ADR 0079): its mesh's resolution, its pins, and taking the warp
 /// off. Without one, how to start.
-fn warp_props(app: &mut App, ui: &mut egui::Ui, target: Option<anicraft_engine::doc::ElementId>) {
+fn warp_props(app: &mut App, ui: &mut egui::Ui, target: Option<add_ani_engine::doc::ElementId>) {
     let frame = app.s.frame;
     let warp = target.and_then(|id| {
         app.s.timeline().layers.iter().find_map(|l| {
-            let (_, els) = anicraft_engine::doc::evaluate_layer_elements(l, frame)?;
+            let (_, els) = add_ani_engine::doc::evaluate_layer_elements(l, frame)?;
             els.iter().find(|e| e.id == id).and_then(|e| match &e.kind {
                 ElementKind::Shape(sh) => sh.live_warp().cloned(),
                 _ => None,
@@ -2596,7 +2596,7 @@ fn warp_props(app: &mut App, ui: &mut egui::Ui, target: Option<anicraft_engine::
     let (cols, rows) = warp.grid().map_or((0, 0), |g| (g.nx, g.ny));
     row(ui, tr!("Mesh"), |ui| {
         let r = ui
-            .add(egui::DragValue::new(&mut res).range(anicraft_engine::doc::warp::MIN_RESOLUTION..=anicraft_engine::doc::warp::MAX_RESOLUTION).speed(0.1))
+            .add(egui::DragValue::new(&mut res).range(add_ani_engine::doc::warp::MIN_RESOLUTION..=add_ani_engine::doc::warp::MAX_RESOLUTION).speed(0.1))
             .named(tr!("Mesh resolution"))
             .on_hover_text(tr!("Cells along the artwork's longer side: more bends more smoothly, fewer is faster"));
         if r.changed() {
@@ -2623,10 +2623,10 @@ fn warp_props(app: &mut App, ui: &mut egui::Ui, target: Option<anicraft_engine::
     ui.label(text(Type::Caption, tr!("Drag pins with the Asset Warp tool to bend the artwork; a pin moved at another frame keys it, and pins tween.")));
 }
 
-fn bone_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId) {
+fn bone_props(app: &mut App, ui: &mut egui::Ui, id: add_ani_engine::doc::BoneId) {
     let tl = app.s.timeline();
     let Some((layer, bone)) = tl.layers.iter().find_map(|l| l.armature.as_ref().and_then(|a| a.bone(id)).map(|b| (l.clone(), b.clone()))) else { return };
-    let pose = anicraft_engine::doc::armature::pose_at(&layer, app.s.frame).unwrap_or_default();
+    let pose = add_ani_engine::doc::armature::pose_at(&layer, app.s.frame).unwrap_or_default();
     let mut angle = bone.allow(pose.angle(id)).to_degrees();
     row(ui, tr!("Angle"), |ui| {
         if ui.add(egui::DragValue::new(&mut angle).suffix("°").speed(0.5).max_decimals(1)).named(tr!("Bone angle")).on_hover_text(tr!("The joint's turn from where the bone was drawn, measured from the bone it hangs from")).changed() {
@@ -2662,7 +2662,7 @@ fn bone_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
             (tr!("Y translation"), tr!("Joint Y translation"), tr!("Lets the joint slide along the y axis of what the bone starts on, so the bone can stretch away from it. Posing slides it only where turning can't reach"))
         };
         let mut on = limits.is_some();
-        let free = anicraft_engine::doc::Limits { min: -anicraft_engine::doc::armature::MAX_SLIDE, max: anicraft_engine::doc::armature::MAX_SLIDE };
+        let free = add_ani_engine::doc::Limits { min: -add_ani_engine::doc::armature::MAX_SLIDE, max: add_ani_engine::doc::armature::MAX_SLIDE };
         let mut constrain = limits.is_some_and(|l| l != free);
         row_prose(ui, label, |ui| {
             if crate::theme::checkbox(ui, &mut on, tr!("Enable")).named(name).on_hover_text(tip).changed() {
@@ -2683,8 +2683,8 @@ fn bone_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
             if l != free {
                 row(ui, if axis == "x" { tr!("Limits X") } else { tr!("Limits Y") }, |ui| {
                     let (mut min, mut max) = (l.min, l.max);
-                    let a = ui.add(egui::DragValue::new(&mut min).prefix("min ").suffix(" px").speed(0.5).range(-anicraft_engine::doc::armature::MAX_SLIDE..=max).max_decimals(0)).named(if axis == "x" { tr!("Joint X translation minimum") } else { tr!("Joint Y translation minimum") });
-                    let b = ui.add(egui::DragValue::new(&mut max).prefix("max ").suffix(" px").speed(0.5).range(min..=anicraft_engine::doc::armature::MAX_SLIDE).max_decimals(0)).named(if axis == "x" { tr!("Joint X translation maximum") } else { tr!("Joint Y translation maximum") });
+                    let a = ui.add(egui::DragValue::new(&mut min).prefix("min ").suffix(" px").speed(0.5).range(-add_ani_engine::doc::armature::MAX_SLIDE..=max).max_decimals(0)).named(if axis == "x" { tr!("Joint X translation minimum") } else { tr!("Joint Y translation minimum") });
+                    let b = ui.add(egui::DragValue::new(&mut max).prefix("max ").suffix(" px").speed(0.5).range(min..=add_ani_engine::doc::armature::MAX_SLIDE).max_decimals(0)).named(if axis == "x" { tr!("Joint X translation maximum") } else { tr!("Joint Y translation maximum") });
                     if a.changed() || b.changed() {
                         live(app, tr_noop!("Joint Translation"), "bone.set_translation", json!({"bone": id.0, "axis": axis, "min": min, "max": max}));
                     }
@@ -2693,7 +2693,7 @@ fn bone_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
         }
     }
     // Spring (ADR 0084): secondary motion as the bones it hangs from move.
-    let sp = bone.spring.unwrap_or(anicraft_engine::doc::armature::Spring { strength: 0.0, damping: 0.0 });
+    let sp = bone.spring.unwrap_or(add_ani_engine::doc::armature::Spring { strength: 0.0, damping: 0.0 });
     let (mut strength, mut damping) = (sp.strength * 100.0, sp.damping * 100.0);
     row(ui, tr!("Spring"), |ui| {
         let r = ui.add(egui::DragValue::new(&mut strength).speed(0.5).range(0.0..=100.0).max_decimals(0)).named(tr!("Spring strength"));
@@ -2741,9 +2741,9 @@ fn bone_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
 /// A shape bone's weights (ADR 0090): with the Bind tool, Paint Weights and its brush; always, the
 /// focused point's share of the bone as a number (keyboard users edit weights here) and the bones
 /// the point follows.
-fn bind_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId, layer: &anicraft_engine::doc::Layer, total: usize) {
+fn bind_props(app: &mut App, ui: &mut egui::Ui, id: add_ani_engine::doc::BoneId, layer: &add_ani_engine::doc::Layer, total: usize) {
     use crate::bind_tool::{RADIUS_MAX, RADIUS_MIN, brush_label};
-    use anicraft_engine::doc::weights::Brush;
+    use add_ani_engine::doc::weights::Brush;
     if app.tool == Tool::Bind {
         let keys = [app.keymap.primary("view.brush_smaller"), app.keymap.primary("view.brush_larger")].into_iter().flatten().map(crate::platform::shortcut_label).collect::<Vec<_>>().join(" / ");
         let o = &mut app.bind;
@@ -2789,7 +2789,7 @@ fn bind_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
             live(app, tr_noop!("Set Point Weight"), "bone.set_weight", json!({"bone": id.0, "points": [point], "weight": w}));
         }
     });
-    let name = |b: anicraft_engine::doc::BoneId| arm.and_then(|a| a.bone(b)).map(|x| x.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| format!("#{}", b.0));
+    let name = |b: add_ani_engine::doc::BoneId| arm.and_then(|a| a.bone(b)).map(|x| x.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| format!("#{}", b.0));
     // Names and numbers are data; the note for an unbound point is prose.
     let follows = if binding.bones.is_empty() { text(Type::Body, tr!("No bone: the point stays where it was drawn")) } else { text(Type::Data, binding.bones.iter().map(|i| format!("{} {:.0} %", name(i.0), i.1 * 100.0)).collect::<Vec<_>>().join(" · ")) };
     row(ui, tr!("Follows"), |ui| {
@@ -2832,8 +2832,8 @@ fn document_props(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::Layer, frame: u32) {
-    if layer.kind == anicraft_engine::doc::LayerKind::Folder {
+fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &add_ani_engine::doc::Layer, frame: u32) {
+    if layer.kind == add_ani_engine::doc::LayerKind::Folder {
         let tl = app.s.timeline();
         let n = tl.layers.iter().position(|l| l.id == layer.id).map_or(0, |i| tl.group_range(i).len().saturating_sub(1));
         ui.label(text(Type::Label, trn!("Folder · {n} layer", "Folder · {n} layers", n)));
@@ -2853,7 +2853,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                 let frames = trn!("{n} frame", "{n} frames", k.duration);
                 let elements = trn!("{n} element", "{n} elements", n);
                 ui.label(text(Type::Label, tr!("Keyframe at {frame} · {frames} · {elements}", frame = k.start + 1, frames = frames, elements = elements)));
-                if layer.kind == anicraft_engine::doc::LayerKind::Mask {
+                if layer.kind == add_ani_engine::doc::LayerKind::Mask {
                     ui.label(text(Type::Caption, tr!("Mask layer: its fills reveal the masked layers below. Lock it to hide its outline.")));
                 }
                 let mut label = k.label.clone();
@@ -2902,8 +2902,8 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                         }
                     });
                     // Where the path starts; changing it moves the whole path (ADR 0038).
-                    let base = m.target_index(&k.elements).and_then(|i| k.elements.get(i)).map(|e| anicraft_engine::doc::Props::of(e));
-                    let start = m.path.clone().or_else(|| base.and_then(|b| m.path_from_tracks(&b))).and_then(|p| anicraft_engine::doc::motion::path_ends(&p)).map(|(a, _)| a);
+                    let base = m.target_index(&k.elements).and_then(|i| k.elements.get(i)).map(|e| add_ani_engine::doc::Props::of(e));
+                    let start = m.path.clone().or_else(|| base.and_then(|b| m.path_from_tracks(&b))).and_then(|p| add_ani_engine::doc::motion::path_ends(&p)).map(|(a, _)| a);
                     if let Some(a) = start {
                         let (mut x, mut y) = (a.x, a.y);
                         row(ui, tr!("Path start"), |ui| {
@@ -2976,7 +2976,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                             }
                         });
                         // Classic Ease: its strength, as Animate's Ease field.
-                        if let anicraft_engine::doc::Easing::Classic(s) = t.easing {
+                        if let add_ani_engine::doc::Easing::Classic(s) = t.easing {
                             let mut v = s;
                             row(ui, tr!("Strength"), |ui| {
                                 if ui.add(egui::Slider::new(&mut v, -100.0..=100.0).step_by(1.0)).named(tr!("Classic ease strength")).changed() {
@@ -2989,7 +2989,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                             let groups: Vec<String> = t.groups.iter().map(|(g, e)| format!("{} {}", crate::i18n::t(g.label()), crate::ease_editor::label(&app.s.doc, e))).collect();
                             ui.label(text(Type::Caption, tr!("Eased separately: {groups}", groups = groups.join(", "))));
                         }
-                        let shape = t.kind == anicraft_engine::doc::TweenKind::Shape;
+                        let shape = t.kind == add_ani_engine::doc::TweenKind::Shape;
                         row_prose(ui, tr!("Kind"), |ui| {
                             egui::ComboBox::from_id_salt("prop_kind").width(crate::theme::fit(ui, 150.0)).selected_text(if shape { tr!("Shape") } else { tr!("Classic") }).show_ui(ui, |ui| {
                                 if ui.selectable_label(!shape, tr!("Classic")).clicked() && shape {
@@ -3003,7 +3003,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                             .set_name(tr!("Tween kind"));
                         });
                         // On a layer a motion guide steers: turn with the path.
-                        let guided = layer.parent.is_some_and(|p| app.s.timeline().layer(p).is_some_and(|g| g.kind == anicraft_engine::doc::LayerKind::Guide));
+                        let guided = layer.parent.is_some_and(|p| app.s.timeline().layer(p).is_some_and(|g| g.kind == add_ani_engine::doc::LayerKind::Guide));
                         if guided {
                             let mut orient = t.orient;
                             if crate::theme::checkbox(ui, &mut orient, tr!("Orient to path")).on_hover_text(tr!("Turn with the motion guide as it bends")).changed() {
@@ -3040,7 +3040,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
 }
 
 /// A layer with sounds: their volume, and Mute (ADR 0039).
-fn volume_row(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::Layer) {
+fn volume_row(app: &mut App, ui: &mut egui::Ui, layer: &add_ani_engine::doc::Layer) {
     let (mut pct, mut muted) = (f64::from(layer.volume) * 100.0, layer.muted);
     let id = layer.id.0;
     row_prose(ui, tr!("Volume"), |ui| {
@@ -3056,8 +3056,8 @@ fn volume_row(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::La
 
 /// The keyframe's sound, as Animate's Sound section: which sound (or none), its sync, whether
 /// it repeats a number of times or loops, and its effect.
-fn sound_rows(app: &mut App, ui: &mut egui::Ui, current: Option<anicraft_engine::doc::FrameSound>) {
-    use anicraft_engine::doc::{SoundEffect, SoundSync};
+fn sound_rows(app: &mut App, ui: &mut egui::Ui, current: Option<add_ani_engine::doc::FrameSound>) {
+    use add_ani_engine::doc::{SoundEffect, SoundSync};
     let sounds: Vec<(u64, String)> = app.s.doc.sounds.iter().map(|x| (x.id.0, x.name.clone())).collect();
     if sounds.is_empty() && current.is_none() {
         return;
@@ -3105,7 +3105,7 @@ fn sound_rows(app: &mut App, ui: &mut egui::Ui, current: Option<anicraft_engine:
         .set_name(tr!("Repeat or loop"));
         if !f.looping {
             let mut n = f.repeat;
-            let r = with_type(ui, Type::Data, |ui| ui.add(egui::DragValue::new(&mut n).range(1..=anicraft_engine::doc::sound::MAX_REPEAT).suffix(" ×")));
+            let r = with_type(ui, Type::Data, |ui| ui.add(egui::DragValue::new(&mut n).range(1..=add_ani_engine::doc::sound::MAX_REPEAT).suffix(" ×")));
             if r.named(tr!("Times it plays")).on_hover_text(tr!("Times it plays in a row")).changed() {
                 live(app, tr_noop!("Sound repeat"), "sound.set", json!({"repeat": n}));
             }
@@ -3228,7 +3228,7 @@ fn tool_props(app: &mut App, ui: &mut egui::Ui) {
         }
         // And their style, caps and joins (with the params the commands take).
         if let Some(edit) = line_style_rows(ui, ProfileRow::Tool, &st.line, false)
-            && let Ok(Some(line)) = anicraft_engine::params::opt_stroke_style(&edit.params, &st.line, st.stroke_width)
+            && let Ok(Some(line)) = add_ani_engine::params::opt_stroke_style(&edit.params, &st.line, st.stroke_width)
         {
             st.line = line;
         }
@@ -3242,7 +3242,7 @@ fn tool_props(app: &mut App, ui: &mut egui::Ui) {
     }
     // Merge drawing (ADR 0031) or drawing objects, for the tools that draw shapes.
     if matches!(app.tool, Tool::Rect | Tool::Oval | Tool::Star | Tool::Line | Tool::Pen | Tool::Pencil | Tool::Brush | Tool::PaintBrush) {
-        let key = anicraft_engine::find_command("draw.object_drawing").and_then(|c| c.shortcut).map(crate::platform::shortcut_label).unwrap_or_default();
+        let key = add_ani_engine::find_command("draw.object_drawing").and_then(|c| c.shortcut).map(crate::platform::shortcut_label).unwrap_or_default();
         row_prose(ui, tr!("Drawing"), |ui| {
             crate::theme::checkbox(ui, &mut st.object_drawing, tr!("Object drawing"))
                 .on_hover_text(tr!("On: each shape is an object of its own. Off: shapes cut and merge with the shapes they touch ({key})", key = key));
@@ -3298,8 +3298,8 @@ fn polystar_props(app: &mut App, ui: &mut egui::Ui) {
 /// The Eraser's options (ADR 0034): the Faucet, size, shape and erase mode, as in Animate.
 fn eraser_props(app: &mut App, ui: &mut egui::Ui) {
     use crate::brushtool::{SIZE_MAX, SIZE_MIN};
-    use anicraft_engine::cmds_erase::EraseMode;
-    use anicraft_engine::geom::brush::TipShape;
+    use add_ani_engine::cmds_erase::EraseMode;
+    use add_ani_engine::geom::brush::TipShape;
     let keys = [app.keymap.primary("view.brush_smaller"), app.keymap.primary("view.brush_larger")].into_iter().flatten().map(crate::platform::shortcut_label).collect::<Vec<_>>().join(" / ");
     let o = &mut app.eraser;
     row_prose(ui, tr!("Faucet"), |ui| {
@@ -3341,8 +3341,8 @@ fn brush_props(app: &mut App, ui: &mut egui::Ui) {
     crate::brush_panel::props(app, ui, |ui, l, f| row(ui, l, |ui| f(ui)), |ui, l, f| row_prose(ui, l, |ui| f(ui)));
     let paint_brush = app.tool == Tool::PaintBrush;
     use crate::brushtool::{SIZE_MAX, SIZE_MIN};
-    use anicraft_engine::cmds_brush::PaintMode;
-    use anicraft_engine::geom::brush::TipShape;
+    use add_ani_engine::cmds_brush::PaintMode;
+    use add_ani_engine::geom::brush::TipShape;
     let keys = [app.keymap.primary("view.brush_smaller"), app.keymap.primary("view.brush_larger")].into_iter().flatten().map(crate::platform::shortcut_label).collect::<Vec<_>>().join(" / ");
     let b = crate::brushtool::options_mut(app);
     row(ui, tr!("Size"), |ui| {
@@ -3385,7 +3385,7 @@ fn brush_props(app: &mut App, ui: &mut egui::Ui) {
 /// A small picture of a width profile: the stroke's outline, left side up.
 /// `name`: a clickable preview (in the profile menu) named for assistive technology; `None`:
 /// a decoration beside the menu, not a control.
-fn profile_preview(ui: &mut egui::Ui, profile: Option<&anicraft_engine::doc::WidthProfile>, size: egui::Vec2, color: Color32, name: Option<&str>) -> egui::Response {
+fn profile_preview(ui: &mut egui::Ui, profile: Option<&add_ani_engine::doc::WidthProfile>, size: egui::Vec2, color: Color32, name: Option<&str>) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(size, if name.is_some() { Sense::click() } else { Sense::hover() });
     if let Some(name) = name {
         crate::a11y::control(ui, &resp, egui::Role::Button, name, None);
@@ -3415,8 +3415,8 @@ enum ProfileRow {
 }
 
 /// The Width row: a profile menu with a picture of each built-in. Returns the one picked.
-fn profile_picker(ui: &mut egui::Ui, which: ProfileRow, current: Option<&anicraft_engine::doc::WidthProfile>, differs: bool) -> Option<anicraft_engine::doc::ProfilePreset> {
-    use anicraft_engine::doc::ProfilePreset;
+fn profile_picker(ui: &mut egui::Ui, which: ProfileRow, current: Option<&add_ani_engine::doc::WidthProfile>, differs: bool) -> Option<add_ani_engine::doc::ProfilePreset> {
+    use add_ani_engine::doc::ProfilePreset;
     let preset = match current {
         None => Some(ProfilePreset::Uniform),
         Some(p) => p.preset(),
@@ -3449,8 +3449,8 @@ fn profile_picker(ui: &mut egui::Ui, which: ProfileRow, current: Option<&anicraf
 }
 
 /// A picture of a line style: solid, dashed or dotted, as the Style menu shows them.
-fn line_preview(ui: &mut egui::Ui, kind: anicraft_engine::doc::DashKind, size: egui::Vec2, color: Color32) {
-    use anicraft_engine::doc::DashKind;
+fn line_preview(ui: &mut egui::Ui, kind: add_ani_engine::doc::DashKind, size: egui::Vec2, color: Color32) {
+    use add_ani_engine::doc::DashKind;
     let (r, _) = ui.allocate_exact_size(size, Sense::hover());
     let p = ui.painter();
     let y = r.center().y;
@@ -3483,8 +3483,8 @@ struct LineEdit {
 /// The rows under Stroke that shape the line, as in Animate's Properties: Style (solid, dashed,
 /// dotted) with its lengths, Cap, Join and, for miter joins, the miter limit. `which` keeps each
 /// place's menus apart. Returns the change, if any.
-fn line_style_rows(ui: &mut egui::Ui, which: ProfileRow, st: &anicraft_engine::doc::StrokeStyle, differs: bool) -> Option<LineEdit> {
-    use anicraft_engine::doc::{Cap, Dash, DashKind, Join};
+fn line_style_rows(ui: &mut egui::Ui, which: ProfileRow, st: &add_ani_engine::doc::StrokeStyle, differs: bool) -> Option<LineEdit> {
+    use add_ani_engine::doc::{Cap, Dash, DashKind, Join};
     let mut edit = None;
     let kind = st.dash_kind();
     row_prose(ui, tr!("Style"), |ui| {
@@ -3592,7 +3592,7 @@ mod tests {
         for flow in [ToolFlow::Column, ToolFlow::Row, ToolFlow::Grid] {
             for zoom in [0.1, 8.0] {
                 let ctx = egui::Context::default();
-                let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+                let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
                 app.view.fit = false;
                 app.view.fitted = None;
                 app.view.zoom = zoom;
@@ -3645,7 +3645,7 @@ mod tests {
     /// Properties show no Fill row; the Pen and the shape tools still fill.
     #[test]
     fn stroke_only_tools_never_fill() {
-        let mut s = anicraft_engine::Session::default();
+        let mut s = add_ani_engine::Session::default();
         s.style.use_fill = true;
         let pts: Vec<[f32; 2]> = (0..20).map(|i| [i as f32 * 5.0, (i % 4) as f32 * 6.0]).collect();
         // A loop back to where it began, too.
@@ -3663,8 +3663,8 @@ mod tests {
     #[test]
     fn scene_breadcrumb_padding_click_exits_symbol() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(
-            anicraft_engine::doc::sample::demo()
+        let session = add_ani_engine::Session::new(
+            add_ani_engine::doc::sample::demo()
         );
         let mut app = App::with_context(
             &ctx,
@@ -3733,8 +3733,8 @@ mod tests {
     #[test]
     fn scene_breadcrumb_arrow_opens_menu_without_exiting_symbol() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(
-            anicraft_engine::doc::sample::demo()
+        let session = add_ani_engine::Session::new(
+            add_ani_engine::doc::sample::demo()
         );
         let mut app = App::with_context(
             &ctx,
@@ -3838,7 +3838,7 @@ mod tests {
     fn scale_lock_toggle_links_the_axes_in_one_undo_step() {
         use egui::{Event, Modifiers, PointerButton, Pos2};
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 100, "h": 50, "fill": "#ff0000", "stroke": null}));
         app.run("edit.select_all", json!({}));
         assert!(!app.s.selection.is_empty());
@@ -3898,9 +3898,9 @@ mod tests {
     #[test]
     fn a_raw_shape_moved_by_the_position_fields_merges_when_deselected() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         let fills = |app: &App, c: &str| {
-            let want = anicraft_engine::doc::Rgba::hex(u32::from_str_radix(c, 16).unwrap_or(0));
+            let want = add_ani_engine::doc::Rgba::hex(u32::from_str_radix(c, 16).unwrap_or(0));
             app.s.visible_elements().iter().filter(|e| matches!(&e.kind, ElementKind::Shape(sh) if sh.merge && sh.fill.as_ref().is_some_and(|f| f.primary_color() == want))).count()
         };
         app.run("draw.rect", json!({"x": 0, "y": 0, "w": 100, "h": 100, "fill": "#0000ff", "stroke": "#000000", "object": false}));
@@ -3921,7 +3921,7 @@ mod tests {
         use egui::{Event, Modifiers, PointerButton, Pos2};
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Properties);
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 100, "h": 50, "fill": "#ff0000", "stroke": null}));
         app.run("edit.select_all", json!({}));
@@ -3956,8 +3956,8 @@ mod tests {
     }
 
     use crate::app::App;
-    use anicraft_engine::Session;
-    use anicraft_engine::geom::Affine;
+    use add_ani_engine::Session;
+    use add_ani_engine::geom::Affine;
     use serde_json::json;
 
     /// A few headless frames of the whole window, Properties panel included.

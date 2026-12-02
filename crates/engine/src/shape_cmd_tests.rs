@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::cmds_group::even_odd_area;
-use anicraft_doc::Rgba;
-use anicraft_render::View;
+use add_ani_doc::Rgba;
+use add_ani_render::View;
 use std::f64::consts::PI;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -13,7 +13,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 
 /// A white 400 × 300 stage; shapes are drawing objects when `object`, else raw.
 fn blank(object: bool) -> Session {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "doc.set_stage", json!({"width": 400, "height": 300, "background": "#ffffff"}));
     run(&mut s, "draw.object_drawing", json!({"on": object}));
     s
@@ -38,7 +38,7 @@ fn solid(sh: &Shape) -> Option<Rgba> {
 
 /// The stage as the CPU renderer draws it, as coverage of ink (0 white .. 1 black) per pixel.
 fn ink(s: &Session) -> Vec<f32> {
-    let (pm, _) = anicraft_render::render(&s.display_list(), &View::stage(&s.doc, 1.0)).unwrap();
+    let (pm, _) = add_ani_render::render(&s.display_list(), &View::stage(&s.doc, 1.0)).unwrap();
     pm.to_rgba8().as_chunks::<4>().0.iter().map(|px| 1.0 - f32::from(px[0]) / 255.0).collect()
 }
 
@@ -107,7 +107,7 @@ impl Mask {
 }
 
 /// What the lines on the stage cover: the outline the renderer fills for each stroke
-/// (`anicraft_render::stroke`, loops that don't overlap, ADR 0110), worked out as it does at
+/// (`add_ani_render::stroke`, loops that don't overlap, ADR 0110), worked out as it does at
 /// 2400 % zoom, where its arcs and flattening (0.1 px there) are exact for the purpose: a round
 /// cap of a 9 px line is 0.04 px short of a half disc.
 fn stroke_coverage(s: &Session) -> Mask {
@@ -116,7 +116,7 @@ fn stroke_coverage(s: &Session) -> Mask {
         let Some(st) = &sh.stroke else { continue };
         let zoom = Affine::scale(24.0, 24.0).mul(&m);
         let lines = sh.path.flatten(&zoom, 0.1);
-        let (polys, alpha) = anicraft_render::stroke::stroke_geometry(&lines, st, &zoom, false).expect("the stroke draws");
+        let (polys, alpha) = add_ani_render::stroke::stroke_geometry(&lines, st, &zoom, false).expect("the stroke draws");
         assert_eq!(alpha, 1.0);
         let loops: Vec<Vec<Vec2>> = polys.into_iter().map(|poly| poly.into_iter().map(|p| p * (1.0 / 24.0)).collect()).collect();
         mask.add(&loops);
@@ -296,7 +296,7 @@ fn a_straight_line_becomes_four_points_and_keeps_its_colour() {
     let (_, sh, m) = shapes(&s).remove(0);
     assert_eq!(sh.path.cmds.len(), 6, "a rectangle: {}", sh.path.to_svg());
     assert!((even_odd_area(&sh.path, &m) - 2000.0).abs() < 0.01);
-    assert_eq!(sh.path.bounds().transformed(&m), anicraft_geom::Rect::new(50.0, 95.0, 250.0, 105.0));
+    assert_eq!(sh.path.bounds().transformed(&m), add_ani_geom::Rect::new(50.0, 95.0, 250.0, 105.0));
     assert_eq!(solid(&sh), Rgba::parse_hex("#cc336680"), "colour and alpha carried over");
     assert!(!sh.merge && sh.stroke.is_none());
     assert!(s.selection.has_id(ElementId(id)));
@@ -562,8 +562,8 @@ fn the_sample_is_the_colour_drawn_there() {
 fn the_sample_reads_bitmaps_and_inside_symbols() {
     let mut s = blank(true);
     // A 2 × 1 image, red then blue, shown 100 × 50.
-    let png = anicraft_render::encode_png(2, 1, &[255, 0, 0, 255, 0, 0, 255, 255]).unwrap();
-    let dir = std::env::temp_dir().join(format!("anicraft-sample-{}", std::process::id()));
+    let png = add_ani_render::encode_png(2, 1, &[255, 0, 0, 255, 0, 0, 255, 255]).unwrap();
+    let dir = std::env::temp_dir().join(format!("add-ani-sample-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("two.png");
     std::fs::write(&file, png).unwrap();

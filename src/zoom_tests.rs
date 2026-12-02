@@ -71,7 +71,7 @@ fn zoom_rects(ctx: &egui::Context) -> (Rect, Rect) {
 #[test]
 fn zoom_field_types_a_value_and_rejects_garbage() {
     let ctx = egui::Context::default();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
     app.view.fit = false;
     app.view.zoom = 1.0;
@@ -110,7 +110,7 @@ fn zoom_field_types_a_value_and_rejects_garbage() {
 #[test]
 fn stage_zoom_measures_device_pixels_at_non_unit_display_scale() {
     let ctx = egui::Context::default();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
     settle(&ctx, &mut app);
     app.view.fit = false;
@@ -147,10 +147,10 @@ fn stage_zoom_measures_device_pixels_at_non_unit_display_scale() {
 #[test]
 fn fit_in_window_shows_the_whole_large_stage_below_the_manual_zoom_limit() {
     let ctx = egui::Context::default();
-    let mut doc = anicraft_engine::doc::Document::default();
+    let mut doc = add_ani_engine::doc::Document::default();
     doc.stage.width = 16000;
     doc.stage.height = 100;
-    let session = anicraft_engine::Session::new(doc);
+    let session = add_ani_engine::Session::new(doc);
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
     ctx.set_pixels_per_point(0.8);
     let size = vec2(800.0, 800.0);
@@ -199,7 +199,7 @@ fn fit_in_window_shows_the_whole_large_stage_below_the_manual_zoom_limit() {
 #[test]
 fn view_centre_inverts_the_actual_zoom_below_a_thousandth() {
     let ctx = egui::Context::default();
-    let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+    let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
     app.view.zoom = 0.000625;
     app.view.pan = vec2(10.0, -8.0);
     let stage_center = vec2(app.s.doc.stage.width as f32, app.s.doc.stage.height as f32) * 0.5;

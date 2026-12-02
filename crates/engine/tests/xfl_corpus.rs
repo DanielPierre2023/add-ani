@@ -16,9 +16,9 @@ mod golden;
 #[path = "../../xfl/tests/support/fla.rs"]
 mod pack;
 
-use anicraft_engine::Session;
-use anicraft_engine::doc::Document;
-use anicraft_engine::text::Fonts;
+use add_ani_engine::Session;
+use add_ani_engine::doc::Document;
+use add_ani_engine::text::Fonts;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -169,18 +169,18 @@ const PROBES: &[(&str, u32, f32, f32, u32)] = &[
 
 fn import(case: &str) -> Document {
     let dir = corpus().join(case);
-    let read = |p: &str| -> Result<Option<Vec<u8>>, anicraft_xfl::XflError> {
+    let read = |p: &str| -> Result<Option<Vec<u8>>, add_ani_xfl::XflError> {
         match std::fs::read(dir.join(p)) {
             Ok(b) => Ok(Some(b)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
     };
-    anicraft_xfl::import_with_fonts(&read, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}")).0
+    add_ani_xfl::import_with_fonts(&read, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}")).0
 }
 
 fn render(doc: &Document, frame: u32) -> (u32, u32, Vec<u8>) {
-    let pm = anicraft_render::render_frame(doc, frame, SCALE).unwrap();
+    let pm = add_ani_render::render_frame(doc, frame, SCALE).unwrap();
     (pm.width, pm.height, pm.to_rgba8())
 }
 
@@ -260,7 +260,7 @@ fn raw_shapes_open_raw_merged_and_unchanged_to_the_eye() {
     for (case, frames) in FRAMES.iter().filter(|(c, _)| !matches!(*c, "text" | "textfields")) {
         let mut s = Session::default();
         let info = s.execute("file.open", &json!({"path": corpus().join(case).display().to_string()})).unwrap_or_else(|e| panic!("{case}: {e}"));
-        let raw = s.doc.scenes.iter().flat_map(|sc| sc.timeline.layers.iter()).chain(s.doc.library.iter().flat_map(|sym| sym.timeline.layers.iter())).flat_map(|l| l.keyframes.iter()).flat_map(|k| k.elements.iter()).filter(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge)).count();
+        let raw = s.doc.scenes.iter().flat_map(|sc| sc.timeline.layers.iter()).chain(s.doc.library.iter().flat_map(|sym| sym.timeline.layers.iter())).flat_map(|l| l.keyframes.iter()).flat_map(|k| k.elements.iter()).filter(|e| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.merge)).count();
         raw_total += raw;
         // (Keyframes a tween joins keep their shapes as they came.)
         merged_total += info["merged_keyframes"].as_u64().unwrap_or(0);
@@ -306,7 +306,7 @@ fn every_package_opens_from_a_fla_with_the_same_golden_frames() {
         // The goldens (imported without fonts, as they were made), rendered from the .fla in
         // its most unusual layout.
         let fla = pack::pack(&files, &pack::VARIANTS[pack::VARIANTS.len() - 1]);
-        let (doc, _) = anicraft_xfl::import_fla_with_fonts(&fla, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let (doc, _) = add_ani_xfl::import_fla_with_fonts(&fla, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}"));
         for &f in *frames {
             let (w, h, rgba) = render(&doc, f);
             let golden = corpus().join(case).join("golden").join(format!("frame-{f:03}.png"));
@@ -327,7 +327,7 @@ fn every_package_opens_from_a_fla_with_the_same_golden_frames() {
 /// `file.open`), an upper-case extension, and a file a web browser hands over (`vfs`).
 #[test]
 fn every_entry_point_opens_the_corpus_as_a_fla() {
-    use anicraft_engine::cmds_drop::{DropAction, DropKind, DropTarget, kind_of, route};
+    use add_ani_engine::cmds_drop::{DropAction, DropKind, DropTarget, kind_of, route};
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("xfl-corpus-entry-points");
     std::fs::create_dir_all(&dir).unwrap();
     for (case, _) in FRAMES {
@@ -363,8 +363,8 @@ fn every_entry_point_opens_the_corpus_as_a_fla() {
         // In a browser the file arrives in memory, on the thread that opens it (ADR 0036).
         let (name, data, want) = (format!("{case}.fla"), bytes.clone(), s.doc.clone());
         std::thread::spawn(move || {
-            anicraft_engine::vfs::use_memory();
-            anicraft_engine::vfs::put(Path::new(&name), data).unwrap();
+            add_ani_engine::vfs::use_memory();
+            add_ani_engine::vfs::put(Path::new(&name), data).unwrap();
             let mut w = Session::default();
             w.execute("file.open", &json!({"path": name})).unwrap_or_else(|e| panic!("{name} in a browser: {e}"));
             assert!(w.doc == want, "{name}: opens differently in a browser");
@@ -381,11 +381,11 @@ fn file_open_names_the_sounds_and_videos_that_did_not_come_across() {
     let mut s = Session::default();
     let got = s.execute("file.open", &json!({"path": corpus().join("sounds").display().to_string()})).unwrap();
     assert_eq!(got["named"]["missing sound files"], json!(["lost.wav"]));
-    assert!(got["report"].as_str().unwrap().contains("2 sounds in formats AniCraft can't decode (theme.aif: AIFF; Sounds/loop: Animate's own sound data)"), "{}", got["report"]);
+    assert!(got["report"].as_str().unwrap().contains("2 sounds in formats ADD Ani can't decode (theme.aif: AIFF; Sounds/loop: Animate's own sound data)"), "{}", got["report"]);
     assert_eq!(s.doc.sounds.len(), 3);
     assert!(s.doc.sounds.iter().all(|x| x.decoded().is_some_and(|d| d.pcm.frames() > 0)), "waveforms ready to draw");
     let got = s.execute("file.open", &json!({"path": corpus().join("video").display().to_string(), "confirm": true})).unwrap();
-    assert_eq!(got["named"]["videos AniCraft can't play"], json!(["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]));
+    assert_eq!(got["named"]["videos ADD Ani can't play"], json!(["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]));
 }
 
 /// ADR 0009: an import is called by the Animate file it came from, while Save still asks for a
@@ -407,8 +407,8 @@ fn an_import_keeps_its_animate_name_and_save_suggests_one_beside_it() {
         assert!(s.execute("file.save", &json!({})).is_err(), "Save asks for a name");
         assert_eq!(info["imported"], json!(opened.display().to_string()));
         assert_eq!(info["save_as"], json!(suggested.display().to_string()), "{}", opened.display());
-        assert_eq!(anicraft_engine::Import::of(&opened).save_as, suggested);
-        assert_eq!(anicraft_engine::import_package(&opened), if opened == fla { fla.clone() } else { folder.clone() }, "the folder and its .xfl are one document");
+        assert_eq!(add_ani_engine::Import::of(&opened).save_as, suggested);
+        assert_eq!(add_ani_engine::import_package(&opened), if opened == fla { fla.clone() } else { folder.clone() }, "the folder and its .xfl are one document");
         // A new document is no longer the import.
         let mut t = Session::default();
         t.execute("file.open", &json!({"path": opened.display().to_string()})).unwrap();
@@ -452,7 +452,7 @@ fn an_imports_package_is_the_folder_itself() {
     let primitives = corpus().join("primitives");
     let up = primitives.join("golden").join("..");
     let real = std::fs::canonicalize(&primitives).unwrap();
-    let import = anicraft_engine::Import::of(&up);
+    let import = add_ani_engine::Import::of(&up);
     assert_eq!((import.source.as_path(), import.save_as), (up.as_path(), real.with_file_name("primitives.anicraft")), "beside the folder, not inside it");
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("xfl-corpus-nested-package");
     let inner = root.join("outer").join("inner.xfl");
@@ -460,7 +460,7 @@ fn an_imports_package_is_the_folder_itself() {
     for dir in [root.join("outer"), inner.clone()] {
         std::fs::copy(primitives.join("DOMDocument.xml"), dir.join("DOMDocument.xml")).unwrap();
     }
-    assert_eq!(anicraft_engine::import_package(&inner), inner, "a folder is never the .xfl file of the one around it");
-    assert_eq!(anicraft_engine::Import::of(&inner).save_as, root.join("outer").join("inner.xfl.anicraft"));
+    assert_eq!(add_ani_engine::import_package(&inner), inner, "a folder is never the .xfl file of the one around it");
+    assert_eq!(add_ani_engine::Import::of(&inner).save_as, root.join("outer").join("inner.xfl.anicraft"));
     std::fs::remove_dir_all(&root).ok();
 }

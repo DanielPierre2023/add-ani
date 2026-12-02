@@ -2,7 +2,7 @@
 //! buttons above the layer names that show, lock or outline every layer (#422).
 
 use crate::Session;
-use anicraft_doc::{LayerId, LayerKind, MAX_LAYER_DEPTH};
+use add_ani_doc::{LayerId, LayerKind, MAX_LAYER_DEPTH};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -186,7 +186,7 @@ fn folders_never_nest_past_the_limit_and_the_camera_stays_on_top() {
 #[test]
 fn the_buttons_above_the_layers_show_lock_and_outline_every_layer() {
     let (mut s, [a, b, _, _, e]) = five();
-    let state = |s: &Session, f: fn(&anicraft_doc::Layer) -> bool| s.timeline().layers.iter().map(|l| f(l)).collect::<Vec<_>>();
+    let state = |s: &Session, f: fn(&add_ani_doc::Layer) -> bool| s.timeline().layers.iter().map(|l| f(l)).collect::<Vec<_>>();
     let visible = |s: &Session| state(s, |l| l.visible);
     let locked = |s: &Session| state(s, |l| l.locked);
     let outline = |s: &Session| state(s, |l| l.outline);

@@ -5,7 +5,7 @@
 
 /// Where the area below the menu bar is kept for this frame.
 fn key() -> egui::Id {
-    egui::Id::unique("anicraft_work_area")
+    egui::Id::unique("add_ani_work_area")
 }
 
 /// Records the work area: the window's content below the menu bar (`bar_bottom`).

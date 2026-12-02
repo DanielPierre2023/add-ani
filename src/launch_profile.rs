@@ -13,7 +13,7 @@ pub const VERSION: &str = "nightly-v1";
 /// as the one door for a packager whose launcher can only set an environment, is read only by a
 /// nightly build, is validated exactly like the Launcher's root, and may not be combined with the
 /// Launcher's two arguments.
-pub const ROOT_ENV: &str = "ANICRAFT_PROFILE_ROOT";
+pub const ROOT_ENV: &str = "ADD_ANI_PROFILE_ROOT";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Profile {
@@ -159,7 +159,7 @@ mod tests {
         values.iter().map(OsString::from).collect()
     }
     fn absolute() -> &'static str {
-        if cfg!(windows) { r"C:\NightlyData\profiles\anicraft" } else { "/nightly-data/profiles/anicraft" }
+        if cfg!(windows) { r"C:\NightlyData\profiles\add-ani" } else { "/nightly-data/profiles/add-ani" }
     }
     fn nightly() -> Vec<OsString> {
         args(&["--launch-profile", VERSION, "--profile-root", absolute(), "--"])

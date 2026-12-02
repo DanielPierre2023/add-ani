@@ -7,9 +7,9 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::width::{nearest_on_stroke, stroke_walks};
-use anicraft_doc::{Element, ElementId, ElementKind, MAX_WIDTH_FACTOR, Shape, WidthPoint, WidthProfile};
-use anicraft_geom::Vec2;
+use add_ani_doc::width::{nearest_on_stroke, stroke_walks};
+use add_ani_doc::{Element, ElementId, ElementKind, MAX_WIDTH_FACTOR, Shape, WidthPoint, WidthProfile};
+use add_ani_geom::Vec2;
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -138,8 +138,8 @@ fn set_width_point(s: &mut Session, p: &Value) -> Result<Value> {
             let w = WidthPoint::new(t, both.or(left).unwrap_or(l), both.or(right).unwrap_or(r));
             match &current {
                 Some(pr) => {
-                    if pr.points().len() >= anicraft_doc::MAX_WIDTH_POINTS && pr.index_at(t).is_none() {
-                        return Err(EngineError::State(format!("a stroke keeps at most {} width points", anicraft_doc::MAX_WIDTH_POINTS)));
+                    if pr.points().len() >= add_ani_doc::MAX_WIDTH_POINTS && pr.index_at(t).is_none() {
+                        return Err(EngineError::State(format!("a stroke keeps at most {} width points", add_ani_doc::MAX_WIDTH_POINTS)));
                     }
                     pr.with_point(w)
                 }
@@ -212,7 +212,7 @@ fn width_at(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::ProfilePreset;
+    use add_ani_doc::ProfilePreset;
 
     fn line(s: &mut Session) -> u64 {
         let v = s.execute("draw.line", &json!({"x0": 100, "y0": 100, "x1": 300, "y1": 100, "stroke_width": 10})).unwrap();

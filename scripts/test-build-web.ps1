@@ -25,8 +25,8 @@ function wasm-bindgen {
     if ($args[0] -eq '--version') { 'wasm-bindgen 0.2.100'; return }
     $out = $args[[array]::IndexOf($args, '--out-dir') + 1]
     Assert ($args[-1] -eq $expectedWasm) 'wrong wasm input'
-    Set-Content -LiteralPath (Join-Path $out 'anicraft_bg.wasm') -Value 'wasm'
-    Set-Content -LiteralPath (Join-Path $out 'anicraft.js') -Value 'glue'
+    Set-Content -LiteralPath (Join-Path $out 'add_ani_bg.wasm') -Value 'wasm'
+    Set-Content -LiteralPath (Join-Path $out 'add-ani.js') -Value 'glue'
 }
 try {
     foreach ($dev in @($false, $true)) {
@@ -40,18 +40,18 @@ try {
         Set-Content -LiteralPath (Join-Path $checkout 'web/stale.txt') -Value 'stale'
         Set-Content -LiteralPath (Join-Path $checkout 'Cargo.lock') -Value "name = `"wasm-bindgen`"`nversion = `"0.2.100`""
         Set-Content -LiteralPath (Join-Path $checkout 'packaging/web/index.html') -Value 'editor'
-        Set-Content -LiteralPath (Join-Path $checkout 'assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png') -Value 'icon'
+        Set-Content -LiteralPath (Join-Path $checkout 'assets/app-icon/hicolor/128x128/apps/com.addindividualsolutions.add-ani.png') -Value 'icon'
         $scriptPath = Join-Path $checkout 'scripts/build-web.ps1'
         [IO.File]::WriteAllText($scriptPath, $source)
         $env:CARGO_TARGET_DIR = if ($dev) { Join-Path $scratch 'target[2]' } else { $null }
         $target = if ($dev) { $env:CARGO_TARGET_DIR } else { Join-Path $checkout 'target' }
         $profileDir = if ($dev) { 'debug' } else { 'web' }
-        $script:expectedWasm = Join-Path $target "wasm32-unknown-unknown/$profileDir/anicraft.wasm"
+        $script:expectedWasm = Join-Path $target "wasm32-unknown-unknown/$profileDir/add-ani.wasm"
         $calls = [Collections.Generic.List[object]]::new()
         & $scriptPath -Dev:$dev
         Assert ($calls.Count -eq 2 -and $calls[0][0] -eq 'build' -and $calls[1][0] -eq 'run') 'missing build or guide call'
         Assert ($calls[0][-1] -eq $(if ($dev) { 'dev' } else { 'web' })) 'wrong cargo profile'
-        foreach ($file in @('index.html', 'anicraft.png', 'anicraft.js', 'anicraft_bg.wasm', 'guide/index.html')) {
+        foreach ($file in @('index.html', 'add-ani.png', 'add-ani.js', 'add_ani_bg.wasm', 'guide/index.html')) {
             Assert (Test-Path -LiteralPath (Join-Path $checkout "web/$file")) "missing output $file"
         }
         Assert (-not (Test-Path -LiteralPath (Join-Path $checkout 'web/stale.txt'))) 'stale output remains'

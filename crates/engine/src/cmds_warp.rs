@@ -14,9 +14,9 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, KeyEdit, MAX_FRAME, Result, Session};
-use anicraft_doc::warp::{self, MAX_EXTENT, MAX_PINS, MAX_RESOLUTION, MAX_WARP_POINTS, MIN_RESOLUTION, PIN_SPACING, Pin, PinId, Warp};
-use anicraft_doc::{Element, ElementId, ElementKind, LayerId, Paint, Shape, evaluate_layer_elements};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_doc::warp::{self, MAX_EXTENT, MAX_PINS, MAX_RESOLUTION, MAX_WARP_POINTS, MIN_RESOLUTION, PIN_SPACING, Pin, PinId, Warp};
+use add_ani_doc::{Element, ElementId, ElementKind, LayerId, Paint, Shape, evaluate_layer_elements};
+use add_ani_geom::{Affine, Path, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -136,7 +136,7 @@ fn each_other(s: &mut Session, layer: LayerId, skip: Option<u32>, id: ElementId,
         if Some(k.start) == skip {
             continue;
         }
-        let same = |e: &Arc<Element>| e.id == id && matches!(&e.kind, ElementKind::Shape(sh) if sh.live_warp().is_some_and(|w| anicraft_doc::arc_eq(&w.rest, rest) && w.resolution == resolution));
+        let same = |e: &Arc<Element>| e.id == id && matches!(&e.kind, ElementKind::Shape(sh) if sh.live_warp().is_some_and(|w| add_ani_doc::arc_eq(&w.rest, rest) && w.resolution == resolution));
         if !k.elements.iter().any(same) {
             continue;
         }

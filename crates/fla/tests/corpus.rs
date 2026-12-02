@@ -1,6 +1,6 @@
 //! Corpus tests, run only when the ground-truth corpus `corpus.tsv` pins (never committed) is
 //! available: `scripts/fetch-fla-corpus.sh <folder>`, then
-//! `ANICRAFT_FLA_CORPUS=<folder> cargo test -p anicraft-fla --test corpus`.
+//! `ADD_ANI_FLA_CORPUS=<folder> cargo test -p add-ani-fla --test corpus`.
 //!
 //! The corpus files are EDAP Tools sample rigs (CC BY-NC-SA, "test/educational only, no
 //! commercial"), so they stay out of the MIT-licensed repo; these tests observe behaviour,
@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 
 fn corpus() -> Option<PathBuf> {
-    std::env::var_os("ANICRAFT_FLA_CORPUS").map(PathBuf::from)
+    std::env::var_os("ADD_ANI_FLA_CORPUS").map(PathBuf::from)
 }
 
 #[test]
@@ -22,10 +22,10 @@ fn every_legacy_fla_in_the_corpus_opens_and_lists_streams() {
             continue;
         }
         let data = std::fs::read(&path).expect("file reads");
-        if !anicraft_fla::is_legacy(&data) {
+        if !add_ani_fla::is_legacy(&data) {
             continue; // the zip-wrapped twins of the corpus are not this crate's input
         }
-        let streams = anicraft_fla::dump(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let streams = add_ani_fla::dump(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert!(!streams.is_empty(), "{}: no streams", path.display());
         let names: Vec<&str> = streams.iter().map(|s| s.path.as_str()).collect();
         assert!(names.contains(&"Contents"), "{}: no Contents stream ({names:?})", path.display());
@@ -45,12 +45,12 @@ fn the_corpus_contents_stream_starts_with_the_document_prologue() {
             continue;
         }
         let data = std::fs::read(&path).expect("file reads");
-        if !anicraft_fla::is_legacy(&data) {
+        if !add_ani_fla::is_legacy(&data) {
             continue;
         }
-        let file = anicraft_fla::cfb::Compound::new(&data).expect("opens");
+        let file = add_ani_fla::cfb::Compound::new(&data).expect("opens");
         let contents = file.stream("Contents").expect("Contents reads");
-        assert_eq!(&contents[..5], &anicraft_fla::records::CONTENTS_PROLOGUE, "{}", path.display());
+        assert_eq!(&contents[..5], &add_ani_fla::records::CONTENTS_PROLOGUE, "{}", path.display());
     }
 }
 
@@ -81,10 +81,10 @@ fn the_corpus_opens_with_the_twins_scenes_and_layers() {
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else { continue };
         let Some(want_layers) = expected_layers(name) else { continue };
         let data = std::fs::read(&path).expect("file reads");
-        if !anicraft_fla::is_legacy(&data) {
+        if !add_ani_fla::is_legacy(&data) {
             continue;
         }
-        let (doc, report) = anicraft_fla::import(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let (doc, report) = add_ani_fla::import(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert_eq!(doc.scenes.len(), 1, "{}: one scene", path.display());
         assert_eq!(doc.scenes[0].name, "Scene 1", "{}", path.display());
         let got: Vec<&str> = doc.scenes[0].timeline.layers.iter().map(|l| l.name.as_str()).collect();
@@ -113,16 +113,16 @@ fn the_corpus_decodes_library_shapes_with_their_curves() {
         let Some(name) = path.file_name().and_then(|n| n.to_str()) else { continue };
         if !name.ends_with("-legacy.fla") { continue; }
         let data = std::fs::read(&path).expect("file reads");
-        if !anicraft_fla::is_legacy(&data) { continue; }
-        let (doc, report) = anicraft_fla::import(&data).expect("import");
-        let shapes = |s: &anicraft_doc::Symbol| s.timeline.layers.iter().flat_map(|l| l.keyframes.iter()).flat_map(|k| k.elements.iter()).filter_map(|e| match &e.kind {
-            anicraft_doc::ElementKind::Shape(shape) => Some(shape.path.clone()),
+        if !add_ani_fla::is_legacy(&data) { continue; }
+        let (doc, report) = add_ani_fla::import(&data).expect("import");
+        let shapes = |s: &add_ani_doc::Symbol| s.timeline.layers.iter().flat_map(|l| l.keyframes.iter()).flat_map(|k| k.elements.iter()).filter_map(|e| match &e.kind {
+            add_ani_doc::ElementKind::Shape(shape) => Some(shape.path.clone()),
             _ => None,
         }).collect::<Vec<_>>();
         let with_art: Vec<_> = doc.library.iter().map(|s| shapes(s)).filter(|p| !p.is_empty()).collect();
         if !with_art.is_empty() { files += 1; }
         symbols += with_art.len();
-        curved += with_art.iter().filter(|paths| paths.iter().any(|p| p.cmds.iter().any(|c| matches!(c, anicraft_geom::PathCmd::QuadTo(..))))).count();
+        curved += with_art.iter().filter(|paths| paths.iter().any(|p| p.cmds.iter().any(|c| matches!(c, add_ani_geom::PathCmd::QuadTo(..))))).count();
         // Every first shape record of the corpus decodes: none is left out.
         let left_out: Vec<_> = report.skipped.keys().filter(|k| k.starts_with("shapes with") || k.starts_with("shapes (edge header") || k.starts_with("shapes whose")).collect();
         assert!(left_out.is_empty(), "{name}: {left_out:?}");
@@ -221,14 +221,14 @@ fn twin_shapes(xml: &str) -> Vec<Vec<TwinSeg>> {
 }
 
 /// Within half a pixel (the requirement; the decodes agree far closer).
-fn near(a: (f32, f32), b: anicraft_geom::Vec2) -> bool {
+fn near(a: (f32, f32), b: add_ani_geom::Vec2) -> bool {
     (a.0 - b.x).abs() <= 0.5 && (a.1 - b.y).abs() <= 0.5
 }
 
 /// Whether a decoded record and a twin shape hold the same edges: every segment's end
 /// points and control point within 0.5 px, its styles equal (a segment the twin stores
 /// reversed has its left and right fills swapped), one to one.
-fn same_edges(record: &anicraft_fla::shape::ShapeRecord, twin: &[TwinSeg]) -> bool {
+fn same_edges(record: &add_ani_fla::shape::ShapeRecord, twin: &[TwinSeg]) -> bool {
     if record.edges.len() != twin.len() {
         return false;
     }
@@ -243,7 +243,7 @@ fn same_edges(record: &anicraft_fla::shape::ShapeRecord, twin: &[TwinSeg]) -> bo
         let styles = (e.stroke as u32, e.fill_left as u32, e.fill_right as u32);
         // The nearest unused candidate, as drawn or reversed (tiny segments sit within
         // half a pixel of several others, so the first that fits isn't always the one).
-        let d = |a: (f32, f32), b: anicraft_geom::Vec2| (a.0 - b.x).abs() + (a.1 - b.y).abs();
+        let d = |a: (f32, f32), b: add_ani_geom::Vec2| (a.0 - b.x).abs() + (a.1 - b.y).abs();
         let ctrl = |t: &TwinSeg| match (t.ctrl, s.ctrl) {
             (Some(a), Some(b)) => near(a, b).then(|| d(a, b)),
             (None, None) => Some(0.0),
@@ -286,14 +286,14 @@ fn the_corpus_decodes_curved_shapes_edge_for_edge_like_the_twins() {
             continue;
         }
         let data = std::fs::read(&legacy_path).expect("legacy reads");
-        let file = anicraft_fla::cfb::Compound::new(&data).expect("opens");
+        let file = add_ani_fla::cfb::Compound::new(&data).expect("opens");
         let contents = file.stream("Contents").expect("Contents reads");
-        let library = anicraft_fla::doc::library(&contents, &mut anicraft_fla::Report::default());
+        let library = add_ani_fla::doc::library(&contents, &mut add_ani_fla::Report::default());
         let twins = twin_library(&twin_path);
         for (stream, label) in &library {
             let (Ok(bytes), Some(xmls)) = (file.stream(stream), twins.get(label)) else { continue };
             let candidates: Vec<Vec<TwinSeg>> = xmls.iter().flat_map(|x| twin_shapes(x)).collect();
-            for record in anicraft_fla::shape::find_all(&bytes).iter().filter(|r| !r.edges.is_empty()) {
+            for record in add_ani_fla::shape::find_all(&bytes).iter().filter(|r| !r.edges.is_empty()) {
                 if candidates.iter().any(|t| same_edges(record, t)) {
                     matched += 1;
                     let curves = record.edges.iter().filter(|e| e.seg.ctrl.is_some()).count();
@@ -363,7 +363,7 @@ struct KeyCmp {
     tween: Option<&'static str>,
     instances: Vec<(String, [f32; 6])>,
     /// Each instance's loop mode and first frame.
-    playback: Vec<(anicraft_doc::LoopMode, u32)>,
+    playback: Vec<(add_ani_doc::LoopMode, u32)>,
 }
 
 #[derive(Debug, Clone)]
@@ -406,9 +406,9 @@ fn twin_timeline(tl: &craft_xml::El) -> Vec<LayerCmp> {
                             let g = |k: &str, d: f32| m.and_then(|m| m.attr(k)).and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
                             instances.push((name, [g("a", 1.0), g("b", 0.0), g("c", 0.0), g("d", 1.0), g("tx", 0.0), g("ty", 0.0)]));
                             let lm = match e.attr("loop") {
-                                Some("play once" | "play once reverse") => anicraft_doc::LoopMode::PlayOnce,
-                                Some("single frame") => anicraft_doc::LoopMode::SingleFrame,
-                                _ => anicraft_doc::LoopMode::Loop,
+                                Some("play once" | "play once reverse") => add_ani_doc::LoopMode::PlayOnce,
+                                Some("single frame") => add_ani_doc::LoopMode::SingleFrame,
+                                _ => add_ani_doc::LoopMode::Loop,
                             };
                             playback.push((lm, e.attr("firstFrame").and_then(|v| v.parse().ok()).unwrap_or(0)));
                         }
@@ -423,19 +423,19 @@ fn twin_timeline(tl: &craft_xml::El) -> Vec<LayerCmp> {
 }
 
 /// An imported timeline as compared.
-fn legacy_timeline(doc: &anicraft_doc::Document, tl: &anicraft_doc::Timeline) -> Vec<LayerCmp> {
+fn legacy_timeline(doc: &add_ani_doc::Document, tl: &add_ani_doc::Timeline) -> Vec<LayerCmp> {
     tl.layers.iter().map(|l| LayerCmp {
         name: l.name.clone(),
         keys: l.keyframes.iter().map(|k| KeyCmp {
             start: k.start,
             duration: k.duration,
-            tween: k.tween.as_ref().map(|t| if t.kind == anicraft_doc::TweenKind::Shape { "shape" } else { "motion" }),
+            tween: k.tween.as_ref().map(|t| if t.kind == add_ani_doc::TweenKind::Shape { "shape" } else { "motion" }),
             instances: k.elements.iter().filter_map(|e| match &e.kind {
-                anicraft_doc::ElementKind::Symbol { symbol, .. } => Some((doc.symbol(*symbol).map_or(String::new(), |s| s.name.clone()), e.transform.m)),
+                add_ani_doc::ElementKind::Symbol { symbol, .. } => Some((doc.symbol(*symbol).map_or(String::new(), |s| s.name.clone()), e.transform.m)),
                 _ => None,
             }).collect(),
             playback: k.elements.iter().filter_map(|e| match &e.kind {
-                anicraft_doc::ElementKind::Symbol { loop_mode, first_frame, .. } => Some((*loop_mode, *first_frame)),
+                add_ani_doc::ElementKind::Symbol { loop_mode, first_frame, .. } => Some((*loop_mode, *first_frame)),
                 _ => None,
             }).collect(),
         }).collect(),
@@ -516,7 +516,7 @@ fn the_corpus_timelines_match_the_twins_keyframe_for_keyframe() {
             continue;
         }
         let data = std::fs::read(&legacy_path).expect("legacy reads");
-        let (doc, _report) = anicraft_fla::import(&data).unwrap_or_else(|e| panic!("{legacy}: {e}"));
+        let (doc, _report) = add_ani_fla::import(&data).unwrap_or_else(|e| panic!("{legacy}: {e}"));
         let mut t = Tally::default();
         // The scenes, in order.
         let dom = twin_member(&twin_path, "DOMDocument.xml").expect("DOMDocument.xml");
@@ -581,7 +581,7 @@ fn the_corpus_stage_matches_the_twins() {
         if !legacy_path.exists() || !twin_path.exists() {
             continue;
         }
-        let (doc, _) = anicraft_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
+        let (doc, _) = add_ani_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
         let dom = twin_member(&twin_path, "DOMDocument.xml").expect("DOMDocument.xml");
         let dom = craft_xfl::document::Document::parse(&dom).expect("parses");
         let r = dom.root();
@@ -604,7 +604,7 @@ fn the_corpus_stage_matches_the_twins() {
 /// Calls `f` for every keyframe the legacy import and its twin hold alike (same timeline,
 /// layer and span: the timeline differential above checks that they all do), with a tag for
 /// messages, the document, the legacy keyframe and the twin's `DOMFrame`.
-fn for_each_keyframe(dir: &std::path::Path, mut f: impl FnMut(&str, &anicraft_doc::Document, &anicraft_doc::Keyframe, &craft_xml::El)) -> usize {
+fn for_each_keyframe(dir: &std::path::Path, mut f: impl FnMut(&str, &add_ani_doc::Document, &add_ani_doc::Keyframe, &craft_xml::El)) -> usize {
     let mut files = 0;
     for (legacy, twin) in TWINS {
         let (legacy_path, twin_path) = (dir.join(legacy), dir.join(twin));
@@ -613,8 +613,8 @@ fn for_each_keyframe(dir: &std::path::Path, mut f: impl FnMut(&str, &anicraft_do
         }
         files += 1;
         let data = std::fs::read(&legacy_path).expect("legacy reads");
-        let (doc, _) = anicraft_fla::import(&data).unwrap_or_else(|e| panic!("{legacy}: {e}"));
-        let mut pairs: Vec<(String, &anicraft_doc::Timeline, Vec<u8>)> = Vec::new();
+        let (doc, _) = add_ani_fla::import(&data).unwrap_or_else(|e| panic!("{legacy}: {e}"));
+        let mut pairs: Vec<(String, &add_ani_doc::Timeline, Vec<u8>)> = Vec::new();
         let dom = twin_member(&twin_path, "DOMDocument.xml").expect("DOMDocument.xml");
         for (i, scene) in doc.scenes.iter().enumerate() {
             pairs.push((format!("{legacy}:{}#{i}", scene.name), &scene.timeline, dom.clone()));
@@ -665,10 +665,10 @@ fn for_each_keyframe(dir: &std::path::Path, mut f: impl FnMut(&str, &anicraft_do
 }
 
 /// The legacy elements of a keyframe, groups opened, each with its transform on the frame.
-fn flat_elements(els: &[std::sync::Arc<anicraft_doc::Element>], parent: anicraft_geom::Affine, out: &mut Vec<(anicraft_geom::Affine, std::sync::Arc<anicraft_doc::Element>)>) {
+fn flat_elements(els: &[std::sync::Arc<add_ani_doc::Element>], parent: add_ani_geom::Affine, out: &mut Vec<(add_ani_geom::Affine, std::sync::Arc<add_ani_doc::Element>)>) {
     for e in els {
         let m = parent.mul(&e.transform);
-        if let anicraft_doc::ElementKind::Group { members } = &e.kind {
+        if let add_ani_doc::ElementKind::Group { members } = &e.kind {
             for l in &members.layers {
                 for k in &l.keyframes {
                     flat_elements(&k.elements, m, out);
@@ -703,13 +703,13 @@ fn twin_frame_elements(fr: &craft_xml::El) -> Vec<&craft_xml::El> {
     out
 }
 
-fn twin_matrix(e: &craft_xml::El) -> anicraft_geom::Affine {
+fn twin_matrix(e: &craft_xml::El) -> add_ani_geom::Affine {
     let m = kids(e, "matrix").flat_map(|m| kids(m, "Matrix")).next();
     let g = |k: &str, d: f32| m.and_then(|m| m.attr(k)).and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
-    anicraft_geom::Affine { m: [g("a", 1.0), g("b", 0.0), g("c", 0.0), g("d", 1.0), g("tx", 0.0), g("ty", 0.0)] }
+    add_ani_geom::Affine { m: [g("a", 1.0), g("b", 0.0), g("c", 0.0), g("d", 1.0), g("tx", 0.0), g("ty", 0.0)] }
 }
 
-fn same_affine(a: &anicraft_geom::Affine, b: &anicraft_geom::Affine) -> bool {
+fn same_affine(a: &add_ani_geom::Affine, b: &add_ani_geom::Affine) -> bool {
     (0..4).all(|i| (a.m[i] - b.m[i]).abs() <= 0.01) && (4..6).all(|i| (a.m[i] - b.m[i]).abs() <= 0.05)
 }
 
@@ -725,11 +725,11 @@ fn the_corpus_texts_sit_on_the_twins_keyframes() {
     let mut mismatches = Vec::new();
     for_each_keyframe(&dir, |tag, _doc, k, fr| {
         let mut flat = Vec::new();
-        flat_elements(&k.elements, anicraft_geom::Affine::IDENTITY, &mut flat);
+        flat_elements(&k.elements, add_ani_geom::Affine::IDENTITY, &mut flat);
         // Each text as (dynamic, its text, where its box's top-left (inside the gutter, for
         // static text) lands on the frame).
-        let mut legacy: Vec<(bool, String, anicraft_geom::Vec2)> = flat.iter().filter_map(|(m, e)| match &e.kind {
-            anicraft_doc::ElementKind::Text(b) => Some((b.field.is_some(), norm_text(&b.text), m.apply(anicraft_geom::Vec2::new(0.0, 0.0)))),
+        let mut legacy: Vec<(bool, String, add_ani_geom::Vec2)> = flat.iter().filter_map(|(m, e)| match &e.kind {
+            add_ani_doc::ElementKind::Text(b) => Some((b.field.is_some(), norm_text(&b.text), m.apply(add_ani_geom::Vec2::new(0.0, 0.0)))),
             _ => None,
         }).collect();
         legacy_total += legacy.len();
@@ -741,14 +741,14 @@ fn the_corpus_texts_sit_on_the_twins_keyframes() {
             };
             let text: String = kids(e, "textRuns").flat_map(|r| kids(r, "DOMTextRun")).filter_map(|r| r.child_text("characters").map(|c| c.into_owned())).collect();
             let text = norm_text(&text);
-            // An empty static text draws nothing: AniCraft leaves it out, as the XFL importer.
+            // An empty static text draws nothing: ADD Ani leaves it out, as the XFL importer.
             if !dynamic && text.is_empty() {
                 continue;
             }
             twin_total += 1;
             let num = |k: &str| e.attr(k).and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
-            let gutter = if dynamic { 0.0 } else { anicraft_fla::text::GUTTER };
-            let at = twin_matrix(e).apply(anicraft_geom::Vec2::new(num("left") + gutter, num("top") + gutter));
+            let gutter = if dynamic { 0.0 } else { add_ani_fla::text::GUTTER };
+            let at = twin_matrix(e).apply(add_ani_geom::Vec2::new(num("left") + gutter, num("top") + gutter));
             let found = legacy.iter().position(|(d, t, p)| *d == dynamic && *t == text && (p.x - at.x).abs() <= 0.06 && (p.y - at.y).abs() <= 0.06);
             match found {
                 Some(i) => {
@@ -779,10 +779,10 @@ fn the_corpus_bitmaps_and_their_instances_match_the_twins() {
     // Every placed bitmap: the twin's library name (leaf) and matrix.
     for_each_keyframe(&dir, |tag, doc, k, fr| {
         let mut flat = Vec::new();
-        flat_elements(&k.elements, anicraft_geom::Affine::IDENTITY, &mut flat);
-        let mut legacy: Vec<(String, anicraft_geom::Affine)> = flat.iter().filter_map(|(m, e)| match &e.kind {
-            anicraft_doc::ElementKind::Shape(s) => match s.fill {
-                Some(anicraft_doc::Paint::Bitmap { bitmap, .. }) => Some((doc.bitmap(bitmap).map_or(String::new(), |b| b.name.clone()), *m)),
+        flat_elements(&k.elements, add_ani_geom::Affine::IDENTITY, &mut flat);
+        let mut legacy: Vec<(String, add_ani_geom::Affine)> = flat.iter().filter_map(|(m, e)| match &e.kind {
+            add_ani_doc::ElementKind::Shape(s) => match s.fill {
+                Some(add_ani_doc::Paint::Bitmap { bitmap, .. }) => Some((doc.bitmap(bitmap).map_or(String::new(), |b| b.name.clone()), *m)),
                 _ => None,
             },
             _ => None,
@@ -811,14 +811,14 @@ fn the_corpus_bitmaps_and_their_instances_match_the_twins() {
         if !legacy_path.exists() || !twin_path.exists() {
             continue;
         }
-        let (doc, _) = anicraft_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
+        let (doc, _) = add_ani_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
         let dom = twin_member(&twin_path, "DOMDocument.xml").expect("DOMDocument.xml");
         let dom = craft_xfl::document::Document::parse(&dom).expect("parses");
         for item in dom.root().descendants().filter(|e| local(&e.name) == "DOMBitmapItem") {
             items += 1;
             let path = item.attr("name").unwrap_or("");
             let size = |k: &str| item.attr(k).and_then(|v| v.parse::<f32>().ok()).map_or(0, |t| (t / 20.0).round() as u32);
-            let found = doc.bitmaps.iter().find(|b| doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Bitmap(b.id))) == path);
+            let found = doc.bitmaps.iter().find(|b| doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Bitmap(b.id))) == path);
             match found {
                 Some(b) if (b.width, b.height) == (size("frameRight"), size("frameBottom")) => {}
                 other => mismatches.push(format!("{legacy}: twin bitmap item {path} ({}×{}) vs {:?}", size("frameRight"), size("frameBottom"), other.map(|b| (b.name.clone(), b.width, b.height)))),
@@ -854,10 +854,10 @@ fn the_corpus_frame_sounds_match_the_twins() {
         };
         let leaf = name.rsplit('/').next().unwrap_or(name);
         let sync = match fr.attr("soundSync").unwrap_or("event") {
-            "start" => anicraft_doc::SoundSync::Start,
-            "stop" => anicraft_doc::SoundSync::Stop,
-            "stream" => anicraft_doc::SoundSync::Stream,
-            _ => anicraft_doc::SoundSync::Event,
+            "start" => add_ani_doc::SoundSync::Start,
+            "stop" => add_ani_doc::SoundSync::Stop,
+            "stream" => add_ani_doc::SoundSync::Stream,
+            _ => add_ani_doc::SoundSync::Event,
         };
         let repeat: u32 = fr.attr("soundLoop").and_then(|v| v.parse().ok()).unwrap_or(1);
         // The envelope as the XFL importer reads it: its points, seconds and levels 0..=1.
@@ -866,7 +866,7 @@ fn the_corpus_frame_sounds_match_the_twins() {
             (n("mark44") / 44_100.0, (n("level0") / 32_768.0) as f32, (n("level1") / 32_768.0) as f32)
         }).collect();
         let got_points: Vec<(f64, f32, f32)> = match &s.effect {
-            anicraft_doc::SoundEffect::Custom(p) => p.iter().map(|p| (p.at, p.left, p.right)).collect(),
+            add_ani_doc::SoundEffect::Custom(p) => p.iter().map(|p| (p.at, p.left, p.right)).collect(),
             _ => Vec::new(),
         };
         let same_points = points.len() == got_points.len() && points.iter().zip(&got_points).all(|(a, b)| (a.0 - b.0).abs() < 1e-6 && (a.1 - b.1).abs() < 1e-6 && (a.2 - b.2).abs() < 1e-6);
@@ -884,13 +884,13 @@ fn the_corpus_frame_sounds_match_the_twins() {
         if !legacy_path.exists() || !twin_path.exists() {
             continue;
         }
-        let (doc, _) = anicraft_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
+        let (doc, _) = add_ani_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
         let dom = twin_member(&twin_path, "DOMDocument.xml").expect("DOMDocument.xml");
         let dom = craft_xfl::document::Document::parse(&dom).expect("parses");
         for item in dom.root().descendants().filter(|e| local(&e.name) == "DOMSoundItem") {
             items += 1;
             let path = item.attr("name").unwrap_or("");
-            let found = doc.sounds.iter().find(|s| doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Sound(s.id))) == path);
+            let found = doc.sounds.iter().find(|s| doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Sound(s.id))) == path);
             let Some(s) = found else {
                 mismatches.push(format!("{legacy}: twin sound item {path} missing"));
                 continue;
@@ -919,7 +919,7 @@ fn the_corpus_instance_names_and_buttons_match_the_twins() {
     let mut mismatches = Vec::new();
     for_each_keyframe(&dir, |tag, doc, k, fr| {
         let legacy: Vec<(String, String)> = k.elements.iter().filter_map(|e| match &e.kind {
-            anicraft_doc::ElementKind::Symbol { symbol, .. } => Some((doc.symbol(*symbol).map_or(String::new(), |s| s.name.clone()), e.name.clone())),
+            add_ani_doc::ElementKind::Symbol { symbol, .. } => Some((doc.symbol(*symbol).map_or(String::new(), |s| s.name.clone()), e.name.clone())),
             _ => None,
         }).collect();
         let twin: Vec<(String, String, bool)> = kids(fr, "elements").flat_map(|els| kids(els, "DOMSymbolInstance")).map(|e| {
@@ -948,16 +948,16 @@ fn the_corpus_instance_names_and_buttons_match_the_twins() {
         if !legacy_path.exists() || !twin_path.exists() {
             continue;
         }
-        let (doc, _) = anicraft_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
+        let (doc, _) = add_ani_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
         for m in twin_members(&twin_path).into_iter().filter(|m| m.starts_with("LIBRARY/") && m.ends_with(".xml")) {
             let path = m.trim_start_matches("LIBRARY/").trim_end_matches(".xml").to_string();
-            let Some(sym) = doc.library.iter().find(|s| doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Symbol(s.id))) == path) else { continue };
+            let Some(sym) = doc.library.iter().find(|s| doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Symbol(s.id))) == path) else { continue };
             let Some(xml) = twin_member(&twin_path, &m) else { continue };
             let Ok(x) = craft_xfl::document::Document::parse(&xml) else { continue };
             let want = match x.root().attr("symbolType") {
-                Some("graphic") => anicraft_doc::SymbolKind::Graphic,
-                Some("button") => anicraft_doc::SymbolKind::Button,
-                _ => anicraft_doc::SymbolKind::MovieClip,
+                Some("graphic") => add_ani_doc::SymbolKind::Graphic,
+                Some("button") => add_ani_doc::SymbolKind::Button,
+                _ => add_ani_doc::SymbolKind::MovieClip,
             };
             kinds += 1;
             if sym.kind != want {
@@ -984,7 +984,7 @@ fn the_corpus_library_folders_match_the_twins() {
         if !legacy_path.exists() || !twin_path.exists() {
             continue;
         }
-        let (doc, _) = anicraft_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
+        let (doc, _) = add_ani_fla::import(&std::fs::read(&legacy_path).expect("reads")).expect("imports");
         let dom = twin_member(&twin_path, "DOMDocument.xml").expect("DOMDocument.xml");
         let dom = craft_xfl::document::Document::parse(&dom).expect("parses");
         let mut want: Vec<String> = dom.root().descendants().filter(|e| local(&e.name) == "DOMFolderItem").filter_map(|e| e.attr("name").map(str::to_string)).collect();
@@ -1005,7 +1005,7 @@ fn the_corpus_library_folders_match_the_twins() {
             let [m] = hits.as_slice() else { continue };
             items += 1;
             let want = m.trim_start_matches("LIBRARY/").trim_end_matches(".xml");
-            let got = doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Symbol(sym.id)));
+            let got = doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Symbol(sym.id)));
             if got != want {
                 mismatches.push(format!("{legacy}: symbol at {got:?}, twin {want:?}"));
             }
@@ -1020,7 +1020,7 @@ fn the_corpus_library_folders_match_the_twins() {
 }
 
 /// One patterned stroke as compared: its kind ("dashed", "dotted", or the twin's element
-/// name for kinds AniCraft draws solid), colour, width and pattern (in tenths of a pixel).
+/// name for kinds ADD Ani draws solid), colour, width and pattern (in tenths of a pixel).
 type PatternCmp = (String, String, i64, Vec<i64>);
 
 fn tenths(v: f32) -> i64 {
@@ -1060,12 +1060,12 @@ fn twin_patterned_strokes(twin: &std::path::Path) -> Vec<PatternCmp> {
 
 /// Every non-solid stroke style in the legacy file's shape records, as compared.
 fn legacy_patterned_strokes(data: &[u8]) -> Vec<PatternCmp> {
-    use anicraft_fla::shape::StrokeKind;
-    let file = anicraft_fla::cfb::Compound::new(data).expect("opens");
+    use add_ani_fla::shape::StrokeKind;
+    let file = add_ani_fla::cfb::Compound::new(data).expect("opens");
     let mut out = Vec::new();
-    for s in anicraft_fla::dump(data).expect("lists streams") {
+    for s in add_ani_fla::dump(data).expect("lists streams") {
         let Ok(bytes) = file.stream(&s.path) else { continue };
-        for record in anicraft_fla::shape::find_all(&bytes) {
+        for record in add_ani_fla::shape::find_all(&bytes) {
             for (stroke, kind) in record.strokes.iter().zip(&record.stroke_kinds) {
                 let c = stroke.color;
                 let byte = |v: f32| (v * 255.0).round() as u8;

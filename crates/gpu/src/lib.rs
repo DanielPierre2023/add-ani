@@ -1,7 +1,7 @@
-//! AniCraft GPU stage renderer (layer L3, beside the engine; ADR 0019, ADR 0029, ADR 0032).
+//! ADD Ani GPU stage renderer (layer L3, beside the engine; ADR 0019, ADR 0029, ADR 0032).
 //!
-//! Draws the same scene as the CPU oracle (`anicraft-render`) with wgpu compute: the oracle
-//! prepares it ([`anicraft_render::prepare_scene`]: flattening, strokes, paints and their
+//! Draws the same scene as the CPU oracle (`add-ani-render`) with wgpu compute: the oracle
+//! prepares it ([`add_ani_render::prepare_scene`]: flattening, strokes, paints and their
 //! gradient tables, clips and groups), the edges are sorted into 16 × 16 tiles, on the GPU
 //! ([`gpu_binning`], ADR 0048) or on the CPU ([`binning`], the reference, and the way for fills
 //! in masks and groups), and one compute pass computes every pixel's exact area coverage
@@ -30,8 +30,8 @@ mod layers;
 
 pub use gate::{CLOSE_WAIT, SUBMIT_WAIT, SubmitGate};
 
-use anicraft_doc::DisplayList;
-use anicraft_render::{MAX_PIXELS, NeedsFull, Pixmap, RenderStats, View, paint::premultiply, prepare_scene};
+use add_ani_doc::DisplayList;
+use add_ani_render::{MAX_PIXELS, NeedsFull, Pixmap, RenderStats, View, paint::premultiply, prepare_scene};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::prelude::*;
 use std::collections::VecDeque;
@@ -113,9 +113,9 @@ impl Binning {
         }
     }
 
-    /// `ANICRAFT_GPU_BINNING=cpu|gpu|auto` (for comparing them in the app); auto otherwise.
+    /// `ADD_ANI_GPU_BINNING=cpu|gpu|auto` (for comparing them in the app); auto otherwise.
     fn from_env() -> Binning {
-        match std::env::var("ANICRAFT_GPU_BINNING").map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        match std::env::var("ADD_ANI_GPU_BINNING").map(|v| v.trim().to_ascii_lowercase()).as_deref() {
             Ok("cpu") => Binning::Cpu,
             Ok("gpu") => Binning::Gpu,
             _ => Binning::Auto,
@@ -330,7 +330,7 @@ struct LayerJob {
     at: u32,
     job: Box<Job>,
     view: View,
-    ops: Vec<anicraft_render::filters::FilterOp>,
+    ops: Vec<add_ani_render::filters::FilterOp>,
 }
 
 /// What a job tree costs, for the limits.
@@ -443,7 +443,7 @@ impl GpuRenderer {
             ..wgpu::Limits::downlevel_defaults()
         };
         check(&adapter, &have, &name)?;
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("anicraft-gpu"), required_limits: want.clone(), ..Default::default() }))
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor { label: Some("add-ani-gpu"), required_limits: want.clone(), ..Default::default() }))
             .map_err(|e| GpuError::Unavailable(format!("{name}: {e}")))?;
         // Our own device: its uncaptured errors and its loss are ours to catch.
         let broken: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
@@ -465,7 +465,7 @@ impl GpuRenderer {
     fn build(device: wgpu::Device, queue: wgpu::Queue, limits: wgpu::Limits, info: wgpu::AdapterInfo, home: Home, broken: Arc<Mutex<Option<String>>>) -> Result<GpuRenderer, GpuError> {
         let name = format!("{} ({:?})", info.name, info.backend);
         let scopes = Scopes::push(&device);
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("anicraft-fine"), source: wgpu::ShaderSource::Wgsl(include_str!("fine.wgsl").into()) });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("add-ani-fine"), source: wgpu::ShaderSource::Wgsl(include_str!("fine.wgsl").into()) });
         let entry = |binding: u32, ty: wgpu::BindingType| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::COMPUTE, ty, count: None };
         let buffer = |ty| wgpu::BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None };
         let read = || buffer(wgpu::BufferBindingType::Storage { read_only: true });
@@ -487,14 +487,14 @@ impl GpuRenderer {
             });
             (pipeline, layout)
         };
-        let (pipeline, layout) = make("anicraft-fine", entry(4, buffer(wgpu::BufferBindingType::Storage { read_only: false })), "main");
+        let (pipeline, layout) = make("add-ani-fine", entry(4, buffer(wgpu::BufferBindingType::Storage { read_only: false })), "main");
         let storage_texture = wgpu::BindingType::StorageTexture { access: wgpu::StorageTextureAccess::WriteOnly, format: wgpu::TextureFormat::Rgba8Unorm, view_dimension: wgpu::TextureViewDimension::D2 };
-        let (texture_pipeline, texture_layout) = make("anicraft-fine-texture", entry(5, storage_texture), "main_texture");
+        let (texture_pipeline, texture_layout) = make("add-ani-fine-texture", entry(5, storage_texture), "main_texture");
         let filters = layers::FilterPipelines::new(&device);
         let bins = gpu_binning::Pipelines::new(&device);
         let blank = device
             .create_texture(&wgpu::TextureDescriptor {
-                label: Some("anicraft-blank"),
+                label: Some("add-ani-blank"),
                 size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
                 mip_level_count: 1,
                 sample_count: 1,
@@ -505,7 +505,7 @@ impl GpuRenderer {
             })
             .create_view(&wgpu::TextureViewDescriptor::default());
         let blank_buffer = |label| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: 16, usage: wgpu::BufferUsages::STORAGE, mapped_at_creation: false });
-        let (blank_coverage, blank_ramp) = (blank_buffer("anicraft-blank-coverage"), blank_buffer("anicraft-blank-ramp"));
+        let (blank_coverage, blank_ramp) = (blank_buffer("add-ani-blank-coverage"), blank_buffer("add-ani-blank-ramp"));
         if let Some(e) = scopes.pop() {
             return Err(GpuError::Unavailable(format!("{name}: the stage shaders did not build: {}", describe(&e))));
         }
@@ -544,8 +544,8 @@ impl GpuRenderer {
     /// symbol within the parity target. Catches drivers that build the pipelines but compute
     /// garbage.
     fn self_test(&self) -> Result<(), GpuError> {
-        use anicraft_doc::{ColorTransform, DisplayItem, ElementId, Filter, Group, LayerId, Paint, Pixels, Rgba};
-        use anicraft_geom::{Affine, FillRule, Path};
+        use add_ani_doc::{ColorTransform, DisplayItem, ElementId, Filter, Group, LayerId, Paint, Pixels, Rgba};
+        use add_ani_geom::{Affine, FillRule, Path};
         let item = |path: Path, fill: Paint| DisplayItem {
             path: Arc::new(path),
             transform: Affine::IDENTITY,
@@ -565,15 +565,15 @@ impl GpuRenderer {
             warp: None,
         };
         let solid = |x: f32, c: Rgba| item(Path::rect(x, 2.0, 8.0, 16.0), Paint::Solid(c));
-        let mut bitmap = item(Path::rect(2.0, 18.0, 20.0, 2.0), Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: true, matrix: Affine::scale(3.0, 1.0) });
+        let mut bitmap = item(Path::rect(2.0, 18.0, 20.0, 2.0), Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: true, matrix: Affine::scale(3.0, 1.0) });
         bitmap.image = Some(Arc::new(Pixels { width: 2, height: 1, rgba: vec![255, 0, 0, 255, 0, 0, 255, 128] }));
         let mut blurred = item(Path::rect(10.0, 0.0, 4.0, 4.0), Paint::Solid(Rgba::new(0.0, 0.6, 0.0, 1.0)));
         blurred.group = Some(0);
         let filters = Arc::from(vec![Filter::Blur { blur_x: 3.0, blur_y: 2.0, quality: 2 }, Filter::AdjustColor { brightness: 10.0, contrast: 0.0, saturation: -50.0, hue: 30.0 }]);
-        let groups = vec![Group { parent: None, alpha: 1.0, blend: anicraft_doc::BlendMode::Normal, filters, clip: None }];
+        let groups = vec![Group { parent: None, alpha: 1.0, blend: add_ani_doc::BlendMode::Normal, filters, clip: None }];
         let dl = DisplayList { clip_modes: Vec::new(), items: vec![solid(2.0, Rgba::new(1.0, 0.0, 0.0, 1.0)), solid(14.0, Rgba::new(0.0, 0.0, 1.0, 0.5)), bitmap, blurred], groups, ..Default::default() };
         let view = View { transform: Affine::IDENTITY, width: 24, height: 20, background: Some(Rgba::WHITE) };
-        let (oracle, _) = anicraft_render::render(&dl, &view).map_err(|e| GpuError::Unavailable(e.to_string()))?;
+        let (oracle, _) = add_ani_render::render(&dl, &view).map_err(|e| GpuError::Unavailable(e.to_string()))?;
         let oracle = oracle.to_premul_rgba8();
         // `Err` says where it went wrong (for Preferences and bug reports).
         let check = |how: &str, bytes: &[u8]| -> Result<(), GpuError> {
@@ -593,7 +593,7 @@ impl GpuRenderer {
         // Binned on the GPU (the plain fills; the bitmap and the symbol bin on the CPU): if that
         // comes back wrong, only the binning stays on the CPU here.
         let plain = DisplayList { clip_modes: Vec::new(), items: dl.items.iter().take(3).cloned().collect(), ..Default::default() };
-        let (want, _) = anicraft_render::render(&plain, &view).map_err(|e| GpuError::Unavailable(e.to_string()))?;
+        let (want, _) = add_ani_render::render(&plain, &view).map_err(|e| GpuError::Unavailable(e.to_string()))?;
         let why = match self.render_with(&plain, &view, Output::Premul8, Binning::Gpu) {
             Ok(got) => match compare_premul8(&got.premul8, &want.to_premul_rgba8()) {
                 Some(d) if got.gpu_binned && d.max <= 2 && d.mean <= 0.1 => None,
@@ -678,7 +678,7 @@ impl GpuRenderer {
             let reservation = self.reserve_filtered(cost.filtered_scratch(), scratch_allocation(4 * u64::from(w) * u64::from(h)))?;
             let scopes = Scopes::push(&self.device);
             let texture = self.device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("anicraft-stage"),
+                label: Some("add-ani-stage"),
                 size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
                 mip_level_count: 1,
                 sample_count: 1,
@@ -688,7 +688,7 @@ impl GpuRenderer {
                 view_formats: &[],
             });
             let tex_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-            let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("anicraft-stage") });
+            let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("add-ani-stage") });
             let recorded = self.record(&mut enc, &job, view, Output::Premul8, Target::Texture(&tex_view));
             // Pop the scopes whatever happened while recording (they are this thread's).
             if let Err(e) = recorded {
@@ -709,7 +709,7 @@ impl GpuRenderer {
             let row = (t.width * 4).div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
             let scopes = Scopes::push(&self.device);
             let read = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readback"), size: u64::from(row) * u64::from(t.height), usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-            let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("anicraft-readback") });
+            let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("add-ani-readback") });
             enc.copy_texture_to_buffer(
                 wgpu::TexelCopyTextureInfo { texture: &t.texture, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
                 wgpu::TexelCopyBufferInfo { buffer: &read, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(t.height) } },
@@ -832,9 +832,9 @@ impl GpuRenderer {
         };
         let binned = binning::bin_with(&scene, view.width, view.height, lim.as_ref()).map_err(GpuError::NeedsFull)?;
         *bin_ms += ms(t);
-        let shown: Vec<(u32, anicraft_render::FilterLayer)> = std::mem::take(&mut scene.layers).into_iter().zip(&binned.layer_at).filter_map(|(l, at)| Some(((*at)?, l))).collect();
+        let shown: Vec<(u32, add_ani_render::FilterLayer)> = std::mem::take(&mut scene.layers).into_iter().zip(&binned.layer_at).filter_map(|(l, at)| Some(((*at)?, l))).collect();
         // Free the prepared polygons on the pool, off this frame's path (as the oracle does).
-        anicraft_render::drop_in_background(scene);
+        add_ani_render::drop_in_background(scene);
         if !shown.is_empty() && depth >= MAX_FILTER_DEPTH {
             return Err(GpuError::NeedsFull(NeedsFull::Filters));
         }
@@ -969,8 +969,8 @@ impl GpuRenderer {
                 (&self.texture_pipeline, &self.texture_layout)
             }
         };
-        let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("anicraft-fine"), layout, entries: &entries });
-        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("anicraft-fine"), timestamp_writes: None });
+        let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("add-ani-fine"), layout, entries: &entries });
+        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("add-ani-fine"), timestamp_writes: None });
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &bind, &[]);
         pass.dispatch_workgroups(b.tiles_x, b.tiles_y, 1);
@@ -987,7 +987,7 @@ impl GpuRenderer {
         let scopes = Scopes::push(&self.device);
         let obuf = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("out"), size: out_bytes, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
         let read = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readback"), size: out_bytes, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("anicraft-fine") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("add-ani-fine") });
         if let Err(e) = self.record(&mut enc, job, view, output, Target::Buffer(&obuf, out_bytes)) {
             drop((enc, obuf, read));
             return Err(self.abort_recording(scopes, reservation, e));
@@ -1018,7 +1018,7 @@ impl GpuRenderer {
         let mut b = binning::bin_with(&scene, view.width, view.height, Some(&lim)).map_err(GpuError::NeedsFull)?;
         let Some(plan) = b.gpu.take() else { return Ok(None) };
         let scopes = Scopes::push(&self.device);
-        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("anicraft-bin-test") });
+        let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("add-ani-bin-test") });
         let (ibuf, gbuf) = gpu_binning::record(&self.device, &self.queue, &self.bins, &mut enc, &plan, b.tiles_x, b.tiles_y, b.entries_at, b.ops_at, &b.op_heads).map_err(GpuError::Device)?;
         let (isize, gsize) = (ibuf.size(), gbuf.size());
         let read = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readback"), size: isize + gsize, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });

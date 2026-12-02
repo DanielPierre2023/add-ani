@@ -7,7 +7,7 @@
 use crate::cmds_width::{id_param, shape_mut, visible_shape};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Dash, ElementId, StrokeStyle};
+use add_ani_doc::{Dash, ElementId, StrokeStyle};
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -65,7 +65,7 @@ fn set_style(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::{Cap, ElementKind, Join, Stroke};
+    use add_ani_doc::{Cap, ElementKind, Join, Stroke};
 
     fn line(s: &mut Session) -> u64 {
         let v = s.execute("draw.line", &json!({"x0": 100, "y0": 100, "x1": 300, "y1": 100, "stroke_width": 4})).unwrap();
@@ -97,7 +97,7 @@ mod tests {
         let v = s.execute("stroke.set_style", &json!({"dot_spacing": 3, "id": id})).unwrap();
         assert_eq!((v["style"].as_str(), v["dot_spacing"].as_f64()), (Some("dotted"), Some(3.0)));
         s.undo().unwrap();
-        assert_eq!(stroke(&s, id).unwrap().style.dash_kind(), anicraft_doc::DashKind::Dashed);
+        assert_eq!(stroke(&s, id).unwrap().style.dash_kind(), add_ani_doc::DashKind::Dashed);
         // The .anicraft file keeps it.
         let text = crate::format::to_json(&s.doc).unwrap();
         assert!(text.contains("\"butt\"") && text.contains("\"lengths\""), "styled strokes are written");
@@ -147,7 +147,7 @@ mod tests {
         let v = s.execute("draw.rect", &json!({"x": 400, "y": 400, "w": 50, "h": 40, "stroke": "#000000", "join": "bevel", "dash": [4, 2]})).unwrap();
         let rect = v["element"].as_u64().unwrap();
         let st = stroke(&s, rect).unwrap().style;
-        assert_eq!((st.cap, st.join, st.dash_kind()), (Cap::Square, Join::Bevel, anicraft_doc::DashKind::Dashed));
+        assert_eq!((st.cap, st.join, st.dash_kind()), (Cap::Square, Join::Bevel, add_ani_doc::DashKind::Dashed));
         // element.set_stroke takes the same params.
         s.execute("element.set_stroke", &json!({"width": 6, "style": "dotted"})).unwrap();
         assert_eq!(stroke(&s, rect).unwrap().style.dash, Dash::dotted(6.0), "dots one width apart");

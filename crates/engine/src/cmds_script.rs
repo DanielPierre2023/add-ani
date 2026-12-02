@@ -13,10 +13,10 @@
 use crate::cmds_actions::{Scope, keyframe_in};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::actions::as3::Problem;
-use anicraft_doc::actions::{self, CompileResult, FrameScript, Language, SourceScript};
-use anicraft_doc::player::{TimelineRef, link_problems};
-use anicraft_doc::{Document, Linkage, SymbolId, SymbolKind};
+use add_ani_doc::actions::as3::Problem;
+use add_ani_doc::actions::{self, CompileResult, FrameScript, Language, SourceScript};
+use add_ani_doc::player::{TimelineRef, link_problems};
+use add_ani_doc::{Document, Linkage, SymbolId, SymbolKind};
 use serde_json::{Value, json};
 use std::sync::Arc;
 

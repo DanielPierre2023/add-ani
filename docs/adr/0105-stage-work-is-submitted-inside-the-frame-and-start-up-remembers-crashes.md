@@ -10,7 +10,7 @@
 
 ### Context
 
-The most reported failure of 0.2.1 was AniCraft closing as it opened, or when its window was
+The most reported failure of 0.2.1 was ADD Ani closing as it opened, or when its window was
 resized. Where a console showed anything it showed one error (#264):
 
 ```text
@@ -20,7 +20,7 @@ wgpu error: Validation Error
 ```
 
 ADR 0092 found why that closed the window (wgpu's default error handler panics) and made
-AniCraft survive it. It did not find where the error came from, and blamed load on the GPU.
+ADD Ani survive it. It did not find where the error came from, and blamed load on the GPU.
 
 The error is ours. Before a surface is reconfigured wgpu waits for the device's queue to empty,
 then checks that it is empty, and fails if it isn't; its source says of that case "it can only
@@ -66,7 +66,7 @@ reported a problem, which it had not.
 * ADR 0092's handlers stay: drivers do fail, and the two bounds above let the race back in
   rarely.
 * A second thing that submits on the window's device must go through the gate too. There is one
-  renderer; `SubmitGate` is public in `anicraft-gpu` for the next.
+  renderer; `SubmitGate` is public in `add-ani-gpu` for the next.
 
 ### Alternatives considered
 
@@ -87,7 +87,7 @@ Start-up tries a list of ways to open the window (`startup::plan`, #207). A driv
 process where nothing catches it (#335: an access violation in Intel's `igvk64.dll`), so each
 attempt leaves a marker until the window has drawn; a start that finds the marker puts that way
 last. It did so for **that start only**. The start after it found no marker, tried the crashing
-way first, and crashed: AniCraft opened every second time.
+way first, and crashed: ADD Ani opened every second time.
 
 ### Decision
 
@@ -96,15 +96,15 @@ way first, and crashed: AniCraft opened every second time.
    kills a start again it goes last for 25 starts, then 100.
 2. **Each way has its own count** (`start-died` in the log folder, a line per way): with one
    record, two ways that both crash would take turns.
-3. **A way that comes up is forgotten.** One false alarm (the computer switched off as AniCraft
+3. **A way that comes up is forgotten.** One false alarm (the computer switched off as ADD Ani
    started, or two copies started at once, the second seeing the first's marker) costs five
    starts on another way, which works, and nothing after.
 4. **A way that fails without killing the process** (an error, or a panic that is caught) is
    held back the same way. The next way is tried at once as before; the difference is that the
    starts after it don't open and close a window with it first.
-5. **What `--renderer` or `ANICRAFT_RENDERER` asks for is tried first regardless.** It was asked
+5. **What `--renderer` or `ADD_ANI_RENDERER` asks for is tried first regardless.** It was asked
    for now. The choice in Preferences is not exempt: a choice that crashes must not lock
-   AniCraft out.
+   ADD Ani out.
 
 ### Not in this ADR
 

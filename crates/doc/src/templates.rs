@@ -1,10 +1,10 @@
-//! The templates AniCraft ships with (ADR 0065): small documents built by code, so nothing
+//! The templates ADD Ani ships with (ADR 0065): small documents built by code, so nothing
 //! binary is committed and every line of them is original work. Each sets up a stage size and
 //! frame rate, named layers ready to draw on, and guides on a locked guide layer (shown while
 //! editing, never in output). They open as new, untitled documents (`file.new_from_template`).
 
 use crate::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, LoopMode, Paint, Rgba, Shape, Stage, Stroke, Symbol, SymbolId, SymbolKind, Timeline};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_geom::{Affine, Path, Vec2};
 use std::sync::Arc;
 
 /// A built-in template: its id (for commands), name and category (English; the shell

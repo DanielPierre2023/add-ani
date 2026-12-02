@@ -1,18 +1,18 @@
 # ADR 0009: XFL / FLA import
 
-* Status: accepted (2026-10-29); its own zip reader now comes from storytold/craft-libs (`craft-xfl`, re-exported as `anicraft_xfl::zip`), with the limits ADR 0054 set
+* Status: accepted (2026-10-29); its own zip reader now comes from storytold/craft-libs (`craft-xfl`, re-exported as `add_ani_xfl::zip`), with the limits ADR 0054 set
 * Relates to: roadmap M4 (the project lead's first interchange priority), ADR 0003 (file format)
 
 ## Context
 
-Artists coming to AniCraft have their work in Animate documents: `.fla` files (a zip archive)
+Artists coming to ADD Ani have their work in Animate documents: `.fla` files (a zip archive)
 or `.xfl` packages (the same content as a folder). Opening them is the first interchange
 priority. The format is an XML package: `DOMDocument.xml` (stage, scenes, layers, frames,
 elements) and `LIBRARY/*.xml` (symbols), with shape geometry encoded as edge strings.
 
 ## Decision
 
-1. **A separate crate, `anicraft-xfl`**, between `doc` and `engine`. It depends only on `doc`,
+1. **A separate crate, `add-ani-xfl`**, between `doc` and `engine`. It depends only on `doc`,
    `geom` and `miniz_oxide` (already in the tree through `png`), so the parser is isolated,
    fuzzable and testable on its own, and the engine just calls it.
 2. **Own XML and zip readers.** No XML or zip crate is available offline, and XFL needs little:
@@ -56,7 +56,7 @@ own timelines, nested to any depth.
 
 ## Consequences
 
-* Imported documents render and animate in AniCraft immediately and can be edited with every
+* Imported documents render and animate in ADD Ani immediately and can be edited with every
   tool, then saved as `.anicraft`.
 * Text fields come across as text blocks (ADR 0014: one block per run of same-style lines,
   missing fonts named in the report).

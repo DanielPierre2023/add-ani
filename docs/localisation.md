@@ -1,6 +1,6 @@
 # Localisation
 
-AniCraft's interface can be drawn in other languages (ADR 0040). This page is for contributors
+ADD Ani's interface can be drawn in other languages (ADR 0040). This page is for contributors
 who write interface text, translators, and whoever builds a release.
 
 ## What is translated
@@ -10,7 +10,7 @@ drawn), panels, the timeline, Properties, tool options, dialogs, tooltips, statu
 on-stage hints, and the names screen readers announce.
 
 Not translated, on purpose: your documents (layer, symbol and scene names), command ids and
-parameters, the `.anicraft` format, `anicraft-cli`, `serve` and MCP (scripts and agents see
+parameters, the `.anicraft` format, `add-ani-cli`, `serve` and MCP (scripts and agents see
 the same English everywhere), log output, and the `--help` text.
 
 Not yet: engine messages (errors, import reports and the body of confirmations stay English;
@@ -21,12 +21,13 @@ plug-in names.
 
 **Preferences › Appearance › Language.** *System language* (the default) follows the
 computer's (the browser's on the web); a language this build has no catalog for falls back to
-English. A change shows at once. For one run, without saving: `anicraft --lang de`
+English. A change shows at once. For one run, without saving: `add-ani --lang de`
 (`--lang auto`, `--lang pseudo`).
 
-Which languages a build offers depends on the catalogs it was built with (below). Today
-craft-i18n has no AniCraft catalog yet, so builds offer English, and the **pseudo-locale**
-(`--lang pseudo`; listed in Preferences in debug builds) for testing.
+Which languages a build offers depends on the catalogs it was built with (below). ADD Ani's
+releases are built with ADD's fork of craft-i18n (`craft-i18n.rev`), which has ADD Ani's
+Romanian catalog: they offer English and **Română**, and the **pseudo-locale** (`--lang pseudo`;
+listed in Preferences in debug builds) for testing.
 
 ## The pseudo-locale
 
@@ -74,34 +75,38 @@ accessibility audit fails on a name that the pseudo-locale didn't reach.
 
 ## Translating (translators)
 
-Translations live in the Craft family's shared repository,
-[storytold/craft-i18n](https://github.com/storytold/craft-i18n) (MIT OR Apache-2.0), in its
-format: `locales/<locale>/anicraft.tsv`, one row per string, `context<TAB>English<TAB>translation`
+Translations live in the Craft family's shared repository format of
+[storytold/craft-i18n](https://github.com/storytold/craft-i18n) (MIT OR Apache-2.0). ADD Ani's
+catalogs are in ADD's fork, [DanielPierre2023/craft-i18n](https://github.com/DanielPierre2023/craft-i18n)
+(branch `add-apps-e56d262`; the commit a build uses is in `craft-i18n.rev`), in that
+format: `locales/<locale>/add-ani.tsv`, one row per string, `context<TAB>English<TAB>translation`
 (see its `docs/catalog-format.md`). Strings the apps share are in `locales/<locale>/common.tsv`
-and already apply to AniCraft; AniCraft's catalog adds the rest and may override a shared row.
+and already apply to ADD Ani; ADD Ani's catalog adds the rest and may override a shared row.
 
 To get the list of strings:
 
 ```sh
-scripts/i18n-extract.sh                                  # target/i18n/anicraft.tsv: every string
+scripts/i18n-extract.sh                                  # target/i18n/add-ani.tsv: every string
 CRAFT_I18N_DIR=/abs/path/craft-i18n scripts/i18n-extract.sh
-    # also prints how much of AniCraft each locale already covers
-CRAFT_I18N_DIR=/abs/path/craft-i18n ANICRAFT_I18N_LOCALE=de scripts/i18n-extract.sh de.tsv
+    # also prints how much of ADD Ani each locale already covers
+CRAFT_I18N_DIR=/abs/path/craft-i18n ADD_ANI_I18N_LOCALE=de scripts/i18n-extract.sh de.tsv
     # only the strings German doesn't have yet
 ```
 
 (`scripts/i18n-extract.ps1` on Windows.) Every row is commented out, as craft-i18n's starter
 files are: delete the `#` and type the translation after the last TAB. Keep `{placeholders}`
-and a trailing `…`. Then open a pull request in craft-i18n. Follow its clean-room rule: write
+and a trailing `…`. Then add the rows to the fork's branch and pin the new commit in
+`craft-i18n.rev`. Follow craft-i18n's clean-room rule: write
 from the plain meaning of the English, never from another product's translated interface.
 
-A language is offered once craft-i18n has its `anicraft.tsv` and it is in `i18n::READY`
+A language is offered once craft-i18n has its `add-ani.tsv` and it is in `i18n::READY`
 (left-to-right Latin, Greek and Cyrillic scripts today, plus Georgian in builds with its craft-fonts face).
 
 ## Building with translations
 
 ```sh
-git clone https://github.com/storytold/craft-i18n ../craft-i18n
+git clone https://github.com/DanielPierre2023/craft-i18n ../craft-i18n
+git -C ../craft-i18n checkout "$(cat craft-i18n.rev)"
 CRAFT_I18N_DIR="$PWD/../craft-i18n" cargo build --release      # an absolute path
 ```
 

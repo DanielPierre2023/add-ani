@@ -146,7 +146,7 @@ fn dash_intervals_walk_the_pattern() {
 #[test]
 fn dashes_keep_the_width_profile_of_their_place() {
     let line = Polyline { points: vec![Vec2::new(0.0, 0.0), Vec2::new(100.0, 0.0)], closed: false };
-    let taper = anicraft_doc::ProfilePreset::TaperBoth.profile().unwrap();
+    let taper = add_ani_doc::ProfilePreset::TaperBoth.profile().unwrap();
     let pattern = [10.0, 10.0];
     let o = Outline { dash: Some((&pattern, 0.0)), ..outline(Cap::Butt, Join::Round) };
     let polys = styled_polygons(std::slice::from_ref(&line), 5.0, &o, Some(&taper), None, false);
@@ -180,7 +180,7 @@ fn dots_are_discs_one_width_across() {
 fn round_solid_strokes_are_the_plain_strokers() {
     let pl = Polyline { points: vec![Vec2::new(0.0, 0.0), Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)], closed: false };
     assert_eq!(styled_polygons(std::slice::from_ref(&pl), 2.0, &Outline::ROUND, None, None, false), stroke_polygons(std::slice::from_ref(&pl), 2.0));
-    let taper = anicraft_doc::ProfilePreset::TaperEnd.profile().unwrap();
+    let taper = add_ani_doc::ProfilePreset::TaperEnd.profile().unwrap();
     assert_eq!(styled_polygons(std::slice::from_ref(&pl), 2.0, &Outline::ROUND, Some(&taper), None, false), variable_polygons(&[pl], 2.0, &taper, None, false));
 }
 
@@ -205,7 +205,7 @@ fn styled_degenerate_inputs_are_safe() {
 #[test]
 fn fine_patterns_draw_solid_and_lighter_on_raster() {
     // A 0.2-unit pattern at 1:1 is finer than a pixel: solid, at the share that is on.
-    let st = anicraft_doc::Stroke::new(anicraft_doc::Rgba::BLACK, 4.0).with_style(anicraft_doc::StrokeStyle { cap: Cap::Butt, dash: anicraft_doc::Dash::dashed(0.05, 0.15), ..Default::default() });
+    let st = add_ani_doc::Stroke::new(add_ani_doc::Rgba::BLACK, 4.0).with_style(add_ani_doc::StrokeStyle { cap: Cap::Butt, dash: add_ani_doc::Dash::dashed(0.05, 0.15), ..Default::default() });
     let lines = [Polyline { points: vec![Vec2::ZERO, Vec2::new(50.0, 0.0)], closed: false }];
     let (polys, alpha) = stroke_geometry(&lines, &st, &Affine::IDENTITY, true).unwrap();
     assert_eq!(polys.len(), 1);

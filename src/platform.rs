@@ -259,10 +259,10 @@ pub fn shortcut_label_for(os: Os, s: &str, glyphs: bool) -> String {
 
 // ----- portable mode (ADR 0094) -----------------------------------------------------------------
 
-/// The file that makes a copy of AniCraft portable (ADR 0094): next to the program, above `bin/`
-/// in the Linux tar.gz, next to `AniCraft.app` on macOS, or next to the `.AppImage`. The Windows
+/// The file that makes a copy of ADD Ani portable (ADR 0094): next to the program, above `bin/`
+/// in the Linux tar.gz, next to `ADD Ani.app` on macOS, or next to the `.AppImage`. The Windows
 /// zip and the Linux tar.gz ship with it. Its contents don't matter.
-pub const PORTABLE_MARKER: &str = "anicraft-portable";
+pub const PORTABLE_MARKER: &str = "add-ani-portable";
 /// The folder beside the marker where a portable copy keeps everything it would otherwise keep
 /// in the user's settings folder.
 pub const PORTABLE_DATA: &str = "data";
@@ -314,7 +314,7 @@ pub struct Placement {
 #[cfg(not(target_arch = "wasm32"))]
 fn writable(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let probe = dir.join(".anicraft-write-test");
+    let probe = dir.join(".add-ani-write-test");
     std::fs::write(&probe, b"").map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(&probe);
     Ok(())
@@ -378,19 +378,19 @@ pub fn data_home() -> Option<PathBuf> {
     data_home_for(&|k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from))
 }
 
-/// The user's settings folder on `os`, from the environment `env`: %APPDATA%\AniCraft,
-/// ~/Library/Application Support/AniCraft, or $XDG_CONFIG_HOME/anicraft (default
-/// ~/.config/anicraft). A portable copy's data folder (`portable`) wins over all of them.
+/// The user's settings folder on `os`, from the environment `env`: %APPDATA%\ADD Ani,
+/// ~/Library/Application Support/ADD Ani, or $XDG_CONFIG_HOME/add-ani (default
+/// ~/.config/add-ani). A portable copy's data folder (`portable`) wins over all of them.
 pub fn config_dir_for(os: Os, portable: Option<&Path>, env: &dyn Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
     if let Some(p) = portable {
         return Some(p.to_path_buf());
     }
     match os {
-        Os::Windows => env("APPDATA").map(|p| p.join("AniCraft")),
-        Os::Mac => env("HOME").map(|p| p.join("Library").join("Application Support").join("AniCraft")), // i18n-exempt: folder names
+        Os::Windows => env("APPDATA").map(|p| p.join("ADD Ani")),
+        Os::Mac => env("HOME").map(|p| p.join("Library").join("Application Support").join("ADD Ani")), // i18n-exempt: folder names
         // A web page has no folders: settings go to browser storage (`load_settings`).
         Os::Web => None,
-        Os::Linux | Os::Other => env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|h| h.join(".config"))).map(|p| p.join("anicraft")),
+        Os::Linux | Os::Other => env("XDG_CONFIG_HOME").or_else(|| env("HOME").map(|h| h.join(".config"))).map(|p| p.join("add-ani")),
     }
 }
 
@@ -400,7 +400,7 @@ pub fn config_dir() -> Option<PathBuf> {
     config_dir_for(OS, placement().portable.as_deref(), &|k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from))
 }
 
-/// Every folder AniCraft keeps things in, for Preferences › About: `(name, folder)`, the name
+/// Every folder ADD Ani keeps things in, for Preferences › About: `(name, folder)`, the name
 /// English (translated where shown).
 pub fn places() -> Vec<(&'static str, Option<PathBuf>)> {
     if WEB {
@@ -414,13 +414,13 @@ pub fn places() -> Vec<(&'static str, Option<PathBuf>)> {
 }
 
 /// Where crash-recovery copies live (ADR 0015): `Recovery` in the settings folder.
-/// `ANICRAFT_RECOVERY_DIR` points it elsewhere (tests, portable installs).
+/// `ADD_ANI_RECOVERY_DIR` points it elsewhere (tests, portable installs).
 pub fn recovery_dir() -> Option<PathBuf> {
     #[cfg(test)]
     if let Some(d) = TEST_RECOVERY_DIR.with(|d| d.borrow().clone()) {
         return Some(d);
     }
-    match std::env::var_os("ANICRAFT_RECOVERY_DIR").filter(|v| !v.is_empty()) {
+    match std::env::var_os("ADD_ANI_RECOVERY_DIR").filter(|v| !v.is_empty()) {
         Some(d) => Some(PathBuf::from(d)),
         None => config_dir().map(|d| d.join("Recovery")), // i18n-exempt: a folder name
     }
@@ -497,7 +497,7 @@ pub fn recovery_dir_overridden() -> bool {
     if TEST_RECOVERY_DIR.with(|d| d.borrow().is_some()) {
         return true;
     }
-    std::env::var_os("ANICRAFT_RECOVERY_DIR").is_some_and(|v| !v.is_empty())
+    std::env::var_os("ADD_ANI_RECOVERY_DIR").is_some_and(|v| !v.is_empty())
 }
 
 #[cfg(test)]
@@ -521,13 +521,13 @@ pub fn guide_dir() -> PathBuf {
     let cache = match placement().portable.as_ref() {
         Some(data) => Some(data.join("Cache")), // i18n-exempt: a folder name
         None => match OS {
-            Os::Windows => env("LOCALAPPDATA").map(|p| p.join("AniCraft")),
-            Os::Mac => env("HOME").map(|p| p.join("Library").join("Caches").join("AniCraft")), // i18n-exempt: folder names
+            Os::Windows => env("LOCALAPPDATA").map(|p| p.join("ADD Ani")),
+            Os::Mac => env("HOME").map(|p| p.join("Library").join("Caches").join("ADD Ani")), // i18n-exempt: folder names
             Os::Web => None,
-            Os::Linux | Os::Other => env("XDG_CACHE_HOME").or_else(|| env("HOME").map(|h| h.join(".cache"))).map(|p| p.join("anicraft")),
+            Os::Linux | Os::Other => env("XDG_CACHE_HOME").or_else(|| env("HOME").map(|h| h.join(".cache"))).map(|p| p.join("add-ani")),
         },
     };
-    cache.unwrap_or_else(|| std::env::temp_dir().join("AniCraft")).join(format!("guide-{}", env!("CARGO_PKG_VERSION"))) // i18n-exempt: a folder name
+    cache.unwrap_or_else(|| std::env::temp_dir().join("ADD Ani")).join(format!("guide-{}", env!("CARGO_PKG_VERSION"))) // i18n-exempt: a folder name
 }
 
 /// Help › User Guide (ADR 0069): the book bundled in the app, written to [`guide_dir`] and
@@ -537,7 +537,7 @@ pub fn open_user_guide() -> Result<(), String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = guide_dir();
-        anicraft_guide::write_site(&dir).map_err(|e| tr!("could not write the user guide to {path}: {e}", path = dir.display(), e = e))?;
+        add_ani_guide::write_site(&dir).map_err(|e| tr!("could not write the user guide to {path}: {e}", path = dir.display(), e = e))?;
         crate::app::open_in_system(&dir.join("index.html"))
     }
     #[cfg(target_arch = "wasm32")]
@@ -557,9 +557,9 @@ pub fn open_user_guide_at(page: &str) -> Result<(), String> {
             return Ok(());
         }
         let dir = guide_dir();
-        anicraft_guide::write_site(&dir).map_err(|e| tr!("could not write the user guide to {path}: {e}", path = dir.display(), e = e))?;
-        let help = dir.join(anicraft_guide::HELP_PAGE);
-        std::fs::write(&help, anicraft_guide::redirect_page(page)).map_err(|e| tr!("could not write the user guide to {path}: {e}", path = dir.display(), e = e))?;
+        add_ani_guide::write_site(&dir).map_err(|e| tr!("could not write the user guide to {path}: {e}", path = dir.display(), e = e))?;
+        let help = dir.join(add_ani_guide::HELP_PAGE);
+        std::fs::write(&help, add_ani_guide::redirect_page(page)).map_err(|e| tr!("could not write the user guide to {path}: {e}", path = dir.display(), e = e))?;
         crate::app::open_in_system(&help)
     }
     #[cfg(target_arch = "wasm32")]
@@ -602,7 +602,7 @@ pub fn save_settings(json: &str) -> Result<(), String> {
 /// folder, or browser storage on the web. `None` when there is none yet.
 pub fn load_thumbnail(key: &str) -> Option<Vec<u8>> {
     #[cfg(target_arch = "wasm32")]
-    return crate::web::storage_get(&format!("anicraft.thumb.{key}")).and_then(|t| anicraft_engine::doc::base64_decode(&t));
+    return crate::web::storage_get(&format!("add-ani.thumb.{key}")).and_then(|t| add_ani_engine::doc::base64_decode(&t));
     #[cfg(not(target_arch = "wasm32"))]
     config_dir().and_then(|d| std::fs::read(d.join("Thumbnails").join(format!("{key}.png"))).ok()) // i18n-exempt: a folder name
 }
@@ -610,7 +610,7 @@ pub fn load_thumbnail(key: &str) -> Option<Vec<u8>> {
 /// Keeps a recent file's picture (a small PNG) for the start screen.
 pub fn save_thumbnail(key: &str, png: &[u8]) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
-    return crate::web::storage_set(&format!("anicraft.thumb.{key}"), &anicraft_engine::doc::base64_encode(png));
+    return crate::web::storage_set(&format!("add-ani.thumb.{key}"), &add_ani_engine::doc::base64_encode(png));
     #[cfg(not(target_arch = "wasm32"))]
     {
         let dir = config_dir().ok_or(tr!("no settings folder on this system"))?.join("Thumbnails"); // i18n-exempt: a folder name
@@ -638,40 +638,40 @@ pub fn unavailable(cmd: &str) -> Option<&'static str> {
 }
 
 /// Where the user's templates live (ADR 0065): `Templates` in the settings folder, one folder
-/// per category. `ANICRAFT_TEMPLATES_DIR` points it elsewhere (tests, screenshots, portable
+/// per category. `ADD_ANI_TEMPLATES_DIR` points it elsewhere (tests, screenshots, portable
 /// installs). None in a browser, which has no folders to keep them in.
 pub fn templates_dir() -> Option<PathBuf> {
     if WEB {
         return None;
     }
-    match std::env::var_os("ANICRAFT_TEMPLATES_DIR").filter(|v| !v.is_empty()) {
+    match std::env::var_os("ADD_ANI_TEMPLATES_DIR").filter(|v| !v.is_empty()) {
         Some(d) => Some(PathBuf::from(d)),
         None => config_dir().map(|d| d.join("Templates")), // i18n-exempt: a folder name
     }
 }
 
 /// Where saved commands live (ADR 0097): `Commands` in the settings folder, one small JSON file
-/// each. `ANICRAFT_COMMANDS_DIR` points it elsewhere (tests, screenshots). None in a browser,
+/// each. `ADD_ANI_COMMANDS_DIR` points it elsewhere (tests, screenshots). None in a browser,
 /// which has no folders to keep them in.
 pub fn commands_dir() -> Option<PathBuf> {
     if WEB {
         return None;
     }
-    match std::env::var_os("ANICRAFT_COMMANDS_DIR").filter(|v| !v.is_empty()) {
+    match std::env::var_os("ADD_ANI_COMMANDS_DIR").filter(|v| !v.is_empty()) {
         Some(d) => Some(PathBuf::from(d)),
         None => config_dir().map(|d| d.join("Commands")), // i18n-exempt: a folder name
     }
 }
 
 /// Where the user's themes live (ADR 0117): `themes` in the settings folder (the portable
-/// `data` folder in a portable copy, ADR 0094), one small JSON file each. `ANICRAFT_THEMES_DIR`
+/// `data` folder in a portable copy, ADR 0094), one small JSON file each. `ADD_ANI_THEMES_DIR`
 /// points it elsewhere (screenshots, theme development). None in a browser, which has no
 /// folders to keep them in.
 pub fn themes_dir() -> Option<PathBuf> {
     if WEB {
         return None;
     }
-    match std::env::var_os("ANICRAFT_THEMES_DIR").filter(|v| !v.is_empty()) {
+    match std::env::var_os("ADD_ANI_THEMES_DIR").filter(|v| !v.is_empty()) {
         Some(d) => Some(PathBuf::from(d)),
         None => config_dir().map(|d| d.join("themes")),
     }
@@ -698,18 +698,18 @@ pub fn plugins_dir() -> Option<PathBuf> {
 
 /// The app id, one value everywhere (ADR 0026): the window's Wayland app_id and X11 class, the
 /// Linux desktop entry, AppStream and MIME package names, the Flatpak id and the macOS bundle id.
-pub const APP_ID: &str = "ai.storyteller.anicraft";
+pub const APP_ID: &str = "com.addindividualsolutions.add-ani";
 
 /// The Nightly window identity: the Wayland app_id / X11 class and the Windows AUMID
 /// (`src/process_identity.rs`), so docks, taskbars and window rules keep Nightly apart from
 /// Stable. The package and bundle use `APP_ID_NIGHTLY` instead; they are two different strings.
-pub const APP_ID_NIGHTLY: &str = "ai.storyteller.anicraft.nightly-v1";
+pub const APP_ID_NIGHTLY: &str = "com.addindividualsolutions.add-ani.nightly-v1";
 
 /// The package, macOS bundle and Launcher identity of the Nightly flavor. The artifacts carry it
 /// (`packaging/nightly-common.sh`, `packaging/macos/nightly-lib.sh`, `nightly_plist.py`, the
 /// policy), not this binary, so it is kept here only beside the window id: two strings, never one.
 #[allow(dead_code)]
-pub const APP_ID_NIGHTLY_PACKAGE: &str = "ai.storyteller.anicraft.nightly";
+pub const APP_ID_NIGHTLY_PACKAGE: &str = "com.addindividualsolutions.add-ani.nightly";
 
 /// Which channel this process is: `Stable`, or the Nightly column selected before the window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -752,8 +752,8 @@ pub fn app_id() -> &'static str {
 /// translated (the channel is said in text, never only in the art).
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => tr_noop!("AniCraft"),
-        LaunchIdentity::NightlyV1 => tr_noop!("AniCraft Nightly"),
+        LaunchIdentity::Stable => tr_noop!("ADD Ani"),
+        LaunchIdentity::NightlyV1 => tr_noop!("ADD Ani Nightly"),
     }
 }
 
@@ -772,7 +772,7 @@ pub fn stable_services_allowed() -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn viewport(b: egui::ViewportBuilder) -> egui::ViewportBuilder {
     // The Wayland app_id / X11 class: docks match it to the installed desktop entry
-    // (packaging/linux/ai.storyteller.anicraft.desktop) for the icon and the launcher. Nightly
+    // (packaging/linux/com.addindividualsolutions.add-ani.desktop) for the icon and the launcher. Nightly
     // has its own id, so window rules and docks never group the two.
     chrome(OS, b.with_app_id(app_id()).with_icon(app_icon()))
 }
@@ -806,10 +806,10 @@ fn app_icon() -> egui::IconData {
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 fn icon_png(identity: LaunchIdentity, macos: bool) -> &'static [u8] {
     match (identity, macos) {
-        (LaunchIdentity::NightlyV1, true) => include_bytes!("../assets/app-icon/anicraft-nightly-1024.png"),
-        (LaunchIdentity::NightlyV1, false) => include_bytes!("../assets/app-icon/anicraft-nightly.png"),
-        (LaunchIdentity::Stable, true) => include_bytes!("../assets/app-icon/anicraft-macos-512.png"),
-        (LaunchIdentity::Stable, false) => include_bytes!("../assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png"),
+        (LaunchIdentity::NightlyV1, true) => include_bytes!("../assets/app-icon/add-ani-nightly-1024.png"),
+        (LaunchIdentity::NightlyV1, false) => include_bytes!("../assets/app-icon/add-ani-nightly.png"),
+        (LaunchIdentity::Stable, true) => include_bytes!("../assets/app-icon/add-ani-macos-512.png"),
+        (LaunchIdentity::Stable, false) => include_bytes!("../assets/app-icon/hicolor/256x256/apps/com.addindividualsolutions.add-ani.png"),
     }
 }
 
@@ -870,7 +870,7 @@ pub fn movie_host_for(os: Os, embed_viewports: bool, own_window: bool) -> MovieH
     }
 }
 
-/// Whether AniCraft can put a window back where it was. Wayland never tells an app where its
+/// Whether ADD Ani can put a window back where it was. Wayland never tells an app where its
 /// windows are, nor lets it place them: the desktop does.
 pub fn window_positions() -> bool {
     let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
@@ -898,7 +898,7 @@ pub fn usable_position(at: [f32; 2], monitor: Option<egui::Vec2>) -> Option<egui
     ok.then(|| egui::pos2(x, y))
 }
 
-// ----- documents the system asks AniCraft to open (ADR 0062) ------------------------------------
+// ----- documents the system asks ADD Ani to open (ADR 0062) ------------------------------------
 
 /// Something the system asked of the running app, outside its windows.
 // Only macOS hands documents to a running app; elsewhere the tests make requests.
@@ -953,11 +953,11 @@ thread_local! {
     static MAC_INBOX: std::cell::RefCell<Option<fmv_macos_events::Inbox>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Listens for documents the system hands over while AniCraft runs. Keep the result until the
+/// Listens for documents the system hands over while ADD Ani runs. Keep the result until the
 /// event loop returns. On macOS it must start before the event loop does, so the document that
 /// launched the app (sent as an Apple Event, not on the command line) isn't missed. Windows and
 /// Linux pass that document on the command line (`main`), and a second document starts a second
-/// AniCraft, so there is nothing to listen for there.
+/// ADD Ani, so there is nothing to listen for there.
 pub struct DocumentListener {
     #[cfg(target_os = "macos")]
     _registration: fmv_macos_events::Registration,
@@ -1001,15 +1001,15 @@ pub fn is_system_argument(arg: &str) -> bool {
 pub fn stage_cache_bytes(os: Os) -> usize {
     match os {
         Os::Web => 256 * 1024 * 1024,
-        _ => anicraft_engine::render_service::DEFAULT_CACHE_BYTES,
+        _ => add_ani_engine::render_service::DEFAULT_CACHE_BYTES,
     }
 }
 
-/// The window's graphics asked for by `--renderer` / `ANICRAFT_RENDERER`, if any: `gl`,
+/// The window's graphics asked for by `--renderer` / `ADD_ANI_RENDERER`, if any: `gl`,
 /// `wgpu` (automatic), `vulkan`, `dx12` or `metal`. Before #207 the last three all meant `wgpu`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn forced_backend(arg: Option<&str>) -> Option<WindowBackend> {
-    let v = arg.map(str::to_owned).or_else(|| std::env::var("ANICRAFT_RENDERER").ok())?;
+    let v = arg.map(str::to_owned).or_else(|| std::env::var("ADD_ANI_RENDERER").ok())?;
     match v.trim().to_ascii_lowercase().as_str() {
         "gl" | "glow" | "opengl" => Some(WindowBackend::OpenGl),
         "wgpu" | "auto" => Some(WindowBackend::Auto),
@@ -1042,10 +1042,10 @@ pub fn window_backends(os: Os) -> &'static [WindowBackend] {
     }
 }
 
-/// Where the start-up log goes (#207): `Logs` in the settings folder. `ANICRAFT_LOG_DIR`
+/// Where the start-up log goes (#207): `Logs` in the settings folder. `ADD_ANI_LOG_DIR`
 /// points it elsewhere (tests, portable installs).
 pub fn log_dir() -> Option<PathBuf> {
-    match std::env::var_os("ANICRAFT_LOG_DIR").filter(|v| !v.is_empty()) {
+    match std::env::var_os("ADD_ANI_LOG_DIR").filter(|v| !v.is_empty()) {
         Some(d) => Some(PathBuf::from(d)),
         None => config_dir().map(|d| d.join("Logs")), // i18n-exempt: a folder name
     }
@@ -1080,7 +1080,7 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "swatch.export" => (tr_noop!("Swatch file"), &["json"]),
         "swatch.import" => (tr_noop!("Swatch file or GIMP palette"), &["json", "gpl"]),
         "data.import_table" => (tr_noop!("Data table (CSV, TSV or JSON)"), &["csv", "tsv", "tab", "txt", "json"]),
-        _ => (tr_noop!("AniCraft document"), &["anicraft"]),
+        _ => (tr_noop!("ADD Ani document"), &["anicraft"]),
     }
 }
 
@@ -1352,16 +1352,16 @@ mod profile_tests {
     /// matches bundles and assets by the first, and docks, taskbars and window rules by the second.
     #[test]
     fn the_nightly_package_and_window_identities_are_distinct_and_leave_stable_alone() {
-        assert_eq!(APP_ID, "ai.storyteller.anicraft");
-        assert_eq!(APP_ID_NIGHTLY_PACKAGE, "ai.storyteller.anicraft.nightly");
+        assert_eq!(APP_ID, "com.addindividualsolutions.add-ani");
+        assert_eq!(APP_ID_NIGHTLY_PACKAGE, "com.addindividualsolutions.add-ani.nightly");
         assert_eq!(app_id_for(LaunchIdentity::Stable), APP_ID);
         assert_eq!(app_id_for(LaunchIdentity::NightlyV1), APP_ID_NIGHTLY);
         assert_ne!(APP_ID_NIGHTLY, APP_ID);
         assert_ne!(APP_ID_NIGHTLY_PACKAGE, APP_ID_NIGHTLY);
         assert!(APP_ID_NIGHTLY_PACKAGE.starts_with(APP_ID));
         // The names differ too, so a window title or About pane always says the channel.
-        assert_eq!(name_for(LaunchIdentity::Stable), "AniCraft");
-        assert_eq!(name_for(LaunchIdentity::NightlyV1), "AniCraft Nightly");
+        assert_eq!(name_for(LaunchIdentity::Stable), "ADD Ani");
+        assert_eq!(name_for(LaunchIdentity::NightlyV1), "ADD Ani Nightly");
         // And the Nightly tiles are different art from stable's.
         assert_ne!(icon_png(LaunchIdentity::NightlyV1, false), icon_png(LaunchIdentity::Stable, false));
         assert_ne!(icon_png(LaunchIdentity::NightlyV1, true), icon_png(LaunchIdentity::Stable, true));
@@ -1379,7 +1379,7 @@ mod profile_tests {
         assert_eq!(identity(), LaunchIdentity::Stable);
         assert!(stable_services_allowed());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(name(), "AniCraft");
+        assert_eq!(name(), "ADD Ani");
     }
 }
 
@@ -1408,13 +1408,13 @@ mod tests {
         let full = dir.join("walk.anicraft");
         assert_eq!(split_suggestion(&full.display().to_string()), (Some(dir.clone()), "walk.anicraft".to_string()));
         assert_eq!(split_suggestion("animation.anicraft"), (None, "animation.anicraft".to_string()), "a bare name: the platform picks the folder");
-        let gone = dir.join("anicraft-no-such-folder-here").join("walk.anicraft");
+        let gone = dir.join("add-ani-no-such-folder-here").join("walk.anicraft");
         assert_eq!(split_suggestion(&gone.display().to_string()).0, None, "a folder that isn't there is not offered");
     }
 
     #[test]
     fn the_desktop_runs_every_command() {
-        assert!(anicraft_engine::commands().iter().all(|c| unavailable(c.id).is_none()));
+        assert!(add_ani_engine::commands().iter().all(|c| unavailable(c.id).is_none()));
         assert!(reads_file("file.open") && reads_file("file.import") && !reads_file("file.save"));
     }
 
@@ -1426,7 +1426,7 @@ mod tests {
         for cmd in ["file.import", "file.import_to_library"] {
             let (_, extensions) = filters(cmd);
             for ext in ["wav", "wave", "ogg", "oga", "vorbis", "mp3", "aif", "flac", "m4a"] {
-                let read = anicraft_engine::cmds_sound::is_sound(Path::new(&format!("take.{ext}")));
+                let read = add_ani_engine::cmds_sound::is_sound(Path::new(&format!("take.{ext}")));
                 assert_eq!(extensions.contains(&ext), read, "{cmd} and .{ext}");
             }
         }
@@ -1534,7 +1534,7 @@ mod tests {
     /// grows), though still a second of a full-HD stage; the desktop's budget is unchanged.
     #[test]
     fn the_web_keeps_a_smaller_frame_cache() {
-        let desktop = anicraft_engine::render_service::DEFAULT_CACHE_BYTES;
+        let desktop = add_ani_engine::render_service::DEFAULT_CACHE_BYTES;
         let web = stage_cache_bytes(Os::Web);
         assert!(web * 3 <= desktop, "{web} of {desktop}");
         assert!(web >= 24 * 1920 * 1080 * 4, "a second of full HD at 24 fps still fits");
@@ -1563,26 +1563,26 @@ mod tests {
     #[test]
     fn a_marker_beside_the_program_makes_each_layout_portable() {
         let none = files(&[]);
-        // Windows zip: the marker next to anicraft.exe.
-        let zip = files(&["D:/Tools/AniCraft/anicraft-portable"]);
-        assert_eq!(portable_root_for(Os::Windows, Path::new("D:/Tools/AniCraft/anicraft.exe"), None, &zip), Some(PathBuf::from("D:/Tools/AniCraft")));
-        assert_eq!(portable_root_for(Os::Windows, Path::new("D:/Tools/AniCraft/anicraft.exe"), None, &none), None, "an installed copy has no marker");
+        // Windows zip: the marker next to add-ani.exe.
+        let zip = files(&["D:/Tools/ADD Ani/add-ani-portable"]);
+        assert_eq!(portable_root_for(Os::Windows, Path::new("D:/Tools/ADD Ani/add-ani.exe"), None, &zip), Some(PathBuf::from("D:/Tools/ADD Ani")));
+        assert_eq!(portable_root_for(Os::Windows, Path::new("D:/Tools/ADD Ani/add-ani.exe"), None, &none), None, "an installed copy has no marker");
         // Linux tar.gz: the marker at the top, above bin/.
-        let tar = files(&["/home/a b/anicraft-0.1.0-linux-x86_64/anicraft-portable"]);
-        assert_eq!(portable_root_for(Os::Linux, Path::new("/home/a b/anicraft-0.1.0-linux-x86_64/bin/anicraft"), None, &tar), Some(PathBuf::from("/home/a b/anicraft-0.1.0-linux-x86_64")));
-        // A package's /usr/bin/anicraft is never portable (no marker in /usr or /usr/bin).
-        assert_eq!(portable_root_for(Os::Linux, Path::new("/usr/bin/anicraft"), None, &tar), None);
-        // macOS: next to AniCraft.app, not inside it.
-        let mac = files(&["/Volumes/Stick/anicraft-portable"]);
-        assert_eq!(portable_root_for(Os::Mac, Path::new("/Volumes/Stick/AniCraft.app/Contents/MacOS/anicraft"), None, &mac), Some(PathBuf::from("/Volumes/Stick")));
-        let inside = files(&["/Volumes/Stick/AniCraft.app/Contents/MacOS/anicraft-portable"]);
-        assert_eq!(portable_root_for(Os::Mac, Path::new("/Volumes/Stick/AniCraft.app/Contents/MacOS/anicraft"), None, &inside), None, "never inside the signed bundle");
+        let tar = files(&["/home/a b/add-ani-0.1.0-linux-x86_64/add-ani-portable"]);
+        assert_eq!(portable_root_for(Os::Linux, Path::new("/home/a b/add-ani-0.1.0-linux-x86_64/bin/add-ani"), None, &tar), Some(PathBuf::from("/home/a b/add-ani-0.1.0-linux-x86_64")));
+        // A package's /usr/bin/add-ani is never portable (no marker in /usr or /usr/bin).
+        assert_eq!(portable_root_for(Os::Linux, Path::new("/usr/bin/add-ani"), None, &tar), None);
+        // macOS: next to ADD Ani.app, not inside it.
+        let mac = files(&["/Volumes/Stick/add-ani-portable"]);
+        assert_eq!(portable_root_for(Os::Mac, Path::new("/Volumes/Stick/ADD Ani.app/Contents/MacOS/add-ani"), None, &mac), Some(PathBuf::from("/Volumes/Stick")));
+        let inside = files(&["/Volumes/Stick/ADD Ani.app/Contents/MacOS/add-ani-portable"]);
+        assert_eq!(portable_root_for(Os::Mac, Path::new("/Volumes/Stick/ADD Ani.app/Contents/MacOS/add-ani"), None, &inside), None, "never inside the signed bundle");
         // AppImage: next to the .AppImage file; the mounted image doesn't count.
-        let img = files(&["/home/ana/Apps/anicraft-portable", "/tmp/.mount_AniCrXYZ/usr/bin/anicraft-portable"]);
-        let exe = Path::new("/tmp/.mount_AniCrXYZ/usr/bin/anicraft");
-        assert_eq!(portable_root_for(Os::Linux, exe, Some(Path::new("/home/ana/Apps/AniCraft.AppImage")), &img), Some(PathBuf::from("/home/ana/Apps")));
-        assert_eq!(portable_root_for(Os::Linux, exe, Some(Path::new("/elsewhere/AniCraft.AppImage")), &img), None);
-        assert_eq!(portable_root_for(Os::Web, Path::new("/x/anicraft"), None, &files(&["/x/anicraft-portable"])), None);
+        let img = files(&["/home/ana/Apps/add-ani-portable", "/tmp/.mount_AniCrXYZ/usr/bin/add-ani-portable"]);
+        let exe = Path::new("/tmp/.mount_AniCrXYZ/usr/bin/add-ani");
+        assert_eq!(portable_root_for(Os::Linux, exe, Some(Path::new("/home/ana/Apps/ADD Ani.AppImage")), &img), Some(PathBuf::from("/home/ana/Apps")));
+        assert_eq!(portable_root_for(Os::Linux, exe, Some(Path::new("/elsewhere/ADD Ani.AppImage")), &img), None);
+        assert_eq!(portable_root_for(Os::Web, Path::new("/x/add-ani"), None, &files(&["/x/add-ani-portable"])), None);
     }
 
     #[test]
@@ -1592,11 +1592,11 @@ mod tests {
             "HOME" => Some(PathBuf::from("/home/ana")),
             _ => None,
         };
-        assert_eq!(config_dir_for(Os::Windows, None, &env), Some(PathBuf::from("C:/Users/ana/AppData/Roaming/AniCraft")));
-        assert_eq!(config_dir_for(Os::Mac, None, &env), Some(PathBuf::from("/home/ana/Library/Application Support/AniCraft")));
-        assert_eq!(config_dir_for(Os::Linux, None, &env), Some(PathBuf::from("/home/ana/.config/anicraft")));
+        assert_eq!(config_dir_for(Os::Windows, None, &env), Some(PathBuf::from("C:/Users/ana/AppData/Roaming/ADD Ani")));
+        assert_eq!(config_dir_for(Os::Mac, None, &env), Some(PathBuf::from("/home/ana/Library/Application Support/ADD Ani")));
+        assert_eq!(config_dir_for(Os::Linux, None, &env), Some(PathBuf::from("/home/ana/.config/add-ani")));
         assert_eq!(config_dir_for(Os::Web, None, &env), None);
-        let data = Path::new("D:/Tools/AniCraft/data");
+        let data = Path::new("D:/Tools/ADD Ani/data");
         for os in [Os::Windows, Os::Mac, Os::Linux] {
             assert_eq!(config_dir_for(os, Some(data), &env).as_deref(), Some(data), "{os:?}");
         }

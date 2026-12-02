@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Run the synthetic nightly packaging suites together; no app build or signing.
 
-`nightly-release-tests.py` is dylanmtaylor's contract suite for the enabled callers and the
-installed policy (`nightly.yml`, `nightly-sign.yml`, `.github/nightly-signing-policy.json`); it
-runs here too, so one command covers everything the PR adds.
+(Upstream's `nightly-release-tests.py`, the contract suite of its nightly workflows and signing
+policy, is not part of ADD Ani's fork: those workflows are not either.)
 """
 import importlib.util
 from pathlib import Path
@@ -14,11 +13,10 @@ def main() -> int:
     here = Path(__file__).resolve().parent
     suite = unittest.TestSuite()
     for name, relative in (
-        ("anicraft_archive_suite", "nightly-archive-tests.py"),
-        ("anicraft_launch_suite", "nightly-launch-tests.py"),
-        ("anicraft_release_suite", "nightly-release-tests.py"),
-        ("anicraft_plist_suite", "macos/nightly_plist_tests.py"),
-        ("anicraft_mac_sign_suite", "macos/nightly_sign_tests.py"),
+        ("add_ani_archive_suite", "nightly-archive-tests.py"),
+        ("add_ani_launch_suite", "nightly-launch-tests.py"),
+        ("add_ani_plist_suite", "macos/nightly_plist_tests.py"),
+        ("add_ani_mac_sign_suite", "macos/nightly_sign_tests.py"),
     ):
         spec = importlib.util.spec_from_file_location(name, here / relative)
         module = importlib.util.module_from_spec(spec)

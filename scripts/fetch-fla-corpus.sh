@@ -5,7 +5,7 @@
 # into the folders the env-gated tests read. Files already there with the right sha256 are kept.
 #
 #   scripts/fetch-fla-corpus.sh <folder>
-#   ANICRAFT_FLA_CORPUS=<folder> cargo test -p anicraft-fla
+#   ADD_ANI_FLA_CORPUS=<folder> cargo test -p add-ani-fla
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$ROOT/crates/fla/tests/corpus.tsv"

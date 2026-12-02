@@ -11,9 +11,9 @@ use crate::a11y::Named;
 use crate::app::{App, Drag};
 use crate::prefs::{ONION_REACH_MAX, OnionPrefs};
 use crate::theme::{T, Type, color, font, text, to_color32, to_rgba};
-use anicraft_engine::doc::Rgba;
-use anicraft_engine::geom::{Rect as GRect, Vec2};
-use anicraft_engine::onion::{FrameItem, Markers, OnionSkin, PRESETS};
+use add_ani_engine::doc::Rgba;
+use add_ani_engine::geom::{Rect as GRect, Vec2};
+use add_ani_engine::onion::{FrameItem, Markers, OnionSkin, PRESETS};
 use egui::{Color32, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 use std::sync::Arc;
@@ -335,7 +335,7 @@ fn parse_items(v: &serde_json::Value) -> Option<Vec<FrameItem>> {
         list.iter()
             .filter_map(|t| {
                 let n = |i: usize| t.get(i).and_then(serde_json::Value::as_u64);
-                Some(FrameItem { layer: anicraft_engine::doc::LayerId(n(0)?), frame: u32::try_from(n(1)?).ok()?, element: anicraft_engine::doc::ElementId(n(2)?) })
+                Some(FrameItem { layer: add_ani_engine::doc::LayerId(n(0)?), frame: u32::try_from(n(1)?).ok()?, element: add_ani_engine::doc::ElementId(n(2)?) })
             })
             .collect(),
     )
@@ -386,7 +386,7 @@ pub fn drag_end(app: &mut App) {
 /// Whether `it` is a raw (merge-drawing) shape.
 fn is_raw(app: &App, it: &FrameItem) -> bool {
     let k = app.s.timeline().layer(it.layer).and_then(|l| l.keyframe_starting_at(it.frame).and_then(|i| l.keyframes.get(i)));
-    k.and_then(|k| k.elements.iter().find(|e| e.id == it.element)).is_some_and(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge))
+    k.and_then(|k| k.elements.iter().find(|e| e.id == it.element)).is_some_and(|e| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.merge))
 }
 
 /// The selection's bounds on every keyframe together (the Free Transform box), in stage space.
@@ -398,7 +398,7 @@ pub fn selection_bounds(app: &mut App) -> Option<[f32; 4]> {
 
 /// One step of a Free Transform drag: `delta` (stage space, about the shared pivot the drag
 /// chose) on every keyframe; merged when the drag ends.
-pub fn transform_by(app: &mut App, delta: &anicraft_engine::geom::Affine) -> bool {
+pub fn transform_by(app: &mut App, delta: &add_ani_engine::geom::Affine) -> bool {
     let [a, b, c, d, e, f] = delta.m;
     run_on(app, "frames.transform", json!({"a": a, "b": b, "c": c, "d": d, "e": e, "f": f, "merge": false}), true).is_some()
 }
@@ -648,7 +648,7 @@ mod tests {
 
     fn app() -> App {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         // Screenshot mode: default preferences, nothing saved.
         App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")))
     }
@@ -764,8 +764,8 @@ mod tests {
         let steps = a.s.history_len();
         a.s.begin_gesture("Free Transform");
         // A drag in two steps: twice as big about the box's centre, sent as changes.
-        let half = anicraft_engine::geom::Affine::translate(cx, cy).mul(&anicraft_engine::geom::Affine::scale(1.5, 1.5)).mul(&anicraft_engine::geom::Affine::translate(-cx, -cy));
-        let rest = anicraft_engine::geom::Affine::translate(cx, cy).mul(&anicraft_engine::geom::Affine::scale(2.0 / 1.5, 2.0 / 1.5)).mul(&anicraft_engine::geom::Affine::translate(-cx, -cy));
+        let half = add_ani_engine::geom::Affine::translate(cx, cy).mul(&add_ani_engine::geom::Affine::scale(1.5, 1.5)).mul(&add_ani_engine::geom::Affine::translate(-cx, -cy));
+        let rest = add_ani_engine::geom::Affine::translate(cx, cy).mul(&add_ani_engine::geom::Affine::scale(2.0 / 1.5, 2.0 / 1.5)).mul(&add_ani_engine::geom::Affine::translate(-cx, -cy));
         assert!(transform_by(&mut a, &half) && transform_by(&mut a, &rest));
         drag_end(&mut a);
         assert_eq!(a.s.history_len(), steps + 1, "one undo step");

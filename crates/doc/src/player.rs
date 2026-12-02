@@ -23,7 +23,7 @@ use crate::field::{Changed, Edit, Editor, FieldLook, FieldState, chars, fit, scr
 use crate::html_text::{self, RichStyles};
 use crate::sound::Started;
 use crate::{BlendMode, ColorTransform, DisplayList, Document, Element, ElementId, ElementKind, FIELD_GUTTER, Group, LayerKind, MAX_SYMBOL_DEPTH, Rgba, SoundSync, SymbolId, SymbolKind, TextBlock, TextField, TextKind, Timeline};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_geom::{Affine, Vec2};
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 

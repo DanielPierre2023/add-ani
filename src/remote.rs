@@ -1,6 +1,6 @@
-//! Remote control (ADR 0104, `docs/control-protocol.md`): `anicraft --control <port>` opens a
-//! control port on this computer, and an assistant (through `anicraft-cli mcp --bridge`) edits
-//! the open document live. The port, its threads and the tools are `anicraft_cli::control`'s;
+//! Remote control (ADR 0104, `docs/control-protocol.md`): `add-ani --control <port>` opens a
+//! control port on this computer, and an assistant (through `add-ani-cli mcp --bridge`) edits
+//! the open document live. The port, its threads and the tools are `add_ani_cli::control`'s;
 //! this module runs each call on the window's session at the start of a frame, writes the
 //! run's token to `control.json` in the settings folder, and removes it on exit.
 //!
@@ -10,8 +10,8 @@
 
 use crate::app::{App, Drag};
 use crate::platform;
-use anicraft_cli::{control, mcp};
-use anicraft_engine::Session;
+use add_ani_cli::{control, mcp};
+use add_ani_engine::Session;
 use serde_json::Value;
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -47,7 +47,7 @@ fn start_at(app: &mut App, ctx: &egui::Context, port: u16, file: Option<PathBuf>
     let server = match control::listen(port, token.clone(), Arc::new(move || wake_ctx.request_repaint())) {
         Ok(s) => s,
         Err(e) => {
-            app.status_err(tr!("Remote control is off: port {port} is in use or not allowed ({reason}). Is another AniCraft already open with remote control?", port = port, reason = e));
+            app.status_err(tr!("Remote control is off: port {port} is in use or not allowed ({reason}). Is another ADD Ani already open with remote control?", port = port, reason = e));
             return;
         }
     };
@@ -56,8 +56,8 @@ fn start_at(app: &mut App, ctx: &egui::Context, port: u16, file: Option<PathBuf>
         platform::write_private_file(path, contents.to_json().to_string().as_bytes())
     });
     if let Some(Err(e)) = &written {
-        // The port works with ANICRAFT_CONTROL_TOKEN; without the file a bridge can't find it.
-        app.status_err(tr!("Remote control is on, but its token could not be saved ({reason}); set ANICRAFT_CONTROL_TOKEN for the assistant.", reason = e));
+        // The port works with ADD_ANI_CONTROL_TOKEN; without the file a bridge can't find it.
+        app.status_err(tr!("Remote control is on, but its token could not be saved ({reason}); set ADD_ANI_CONTROL_TOKEN for the assistant.", reason = e));
     }
     let file = if matches!(written, Some(Ok(()))) { file } else { None };
     app.remote = Some(Remote { server, waiting: VecDeque::new(), token, file });
@@ -103,7 +103,7 @@ pub fn finish(app: &mut App) {
     let Some(mut r) = app.remote.take() else { return };
     for req in r.waiting.drain(..) {
         // i18n-exempt: the protocol's English, read by the assistant (as MCP)
-        req.refuse("AniCraft is closing");
+        req.refuse("ADD Ani is closing");
     }
     if let Some(path) = &r.file {
         let ours = std::fs::read_to_string(path).ok().and_then(|t| control::ControlFile::parse(&t).ok()).is_some_and(|c| c.token == r.token);
@@ -132,7 +132,7 @@ impl mcp::Host for Live<'_> {
         }
         // The window's own follow-up (its settings, Open Recent) is not the assistant's file
         // access: the automation roots apply to the command above only (ADR 0124).
-        anicraft_engine::access::unconfined(|| self.0.announce(id, &v, selected));
+        add_ani_engine::access::unconfined(|| self.0.announce(id, &v, selected));
         Ok(v)
     }
 }
@@ -147,18 +147,18 @@ mod tests {
     /// window's document, and closing removes the file and frees the port.
     #[test]
     fn an_edit_through_the_port_lands_in_the_window_and_closing_cleans_up() {
-        let dir = std::env::temp_dir().join(format!("anicraft-remote-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-remote-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("control.json");
         // A file left by a run that crashed is replaced, not written through.
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&file, "stale").unwrap();
         let ctx = egui::Context::default();
-        let mut app = crate::app::App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = crate::app::App::with_context(&ctx, add_ani_engine::Session::default(), Some(PathBuf::from("unused.png")));
         assert_eq!(super::port(&app), None);
         super::start_at(&mut app, &ctx, 0, Some(file.clone()));
         let port = super::port(&app).expect("the port is open");
-        let written = anicraft_cli::control::ControlFile::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        let written = add_ani_cli::control::ControlFile::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!((written.port, written.token.len(), written.pid), (port, 64, std::process::id()));
         #[cfg(unix)]
         {
@@ -166,17 +166,17 @@ mod tests {
             assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600, "only the owner reads the token");
         }
         // A second window asking for the same port says so and stays without one.
-        let mut other = crate::app::App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut other = crate::app::App::with_context(&ctx, add_ani_engine::Session::default(), Some(PathBuf::from("unused.png")));
         super::start_at(&mut other, &ctx, port, None);
         assert!(super::port(&other).is_none() && other.status.as_ref().is_some_and(|s| s.error));
 
         let before = app.s.revision;
         let token_file = file.clone();
         let client = std::thread::spawn(move || {
-            let addr = anicraft_cli::control::parse_bridge_target(&port.to_string()).unwrap();
-            let mut bridge = anicraft_cli::control::Bridge::with_token_file(addr, Some(token_file));
-            let read = bridge.call_tool("anicraft_document", &serde_json::json!({}));
-            let edit = bridge.call_tool("anicraft_run", &serde_json::json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 40, "h": 30}}));
+            let addr = add_ani_cli::control::parse_bridge_target(&port.to_string()).unwrap();
+            let mut bridge = add_ani_cli::control::Bridge::with_token_file(addr, Some(token_file));
+            let read = bridge.call_tool("add_ani_document", &serde_json::json!({}));
+            let edit = bridge.call_tool("add_ani_run", &serde_json::json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 40, "h": 30}}));
             (read.is_ok(), edit)
         });
         while !client.is_finished() {
@@ -205,7 +205,7 @@ mod tests {
     /// the shell); they must agree, or the bridge looks in the wrong place.
     #[test]
     fn the_bridge_looks_for_the_token_in_the_settings_folder() {
-        assert_eq!(anicraft_cli::control::settings_dir(), platform::config_dir());
-        assert_eq!(anicraft_cli::control::control_file(), platform::config_dir().map(|d| d.join("control.json")));
+        assert_eq!(add_ani_cli::control::settings_dir(), platform::config_dir());
+        assert_eq!(add_ani_cli::control::control_file(), platform::config_dir().map(|d| d.join("control.json")));
     }
 }

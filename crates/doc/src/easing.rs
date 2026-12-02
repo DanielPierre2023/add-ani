@@ -17,7 +17,7 @@
 //!   function gave when it loaded, read back by linear interpolation. The document keeps the
 //!   table, so it plays the same on a computer without the plug-in.
 
-use anicraft_geom::Vec2;
+use add_ani_geom::Vec2;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 

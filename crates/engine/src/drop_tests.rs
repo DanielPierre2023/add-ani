@@ -15,7 +15,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-drop-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-drop-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -23,7 +23,7 @@ fn temp_dir(tag: &str) -> std::path::PathBuf {
 /// A 4 × 2 PNG, a one-rectangle SVG and a short WAV in `dir`.
 fn media(dir: &Path) -> (String, String, String) {
     let png = dir.join("photo.png");
-    std::fs::write(&png, anicraft_render::encode_png(4, 2, &[255u8; 4 * 2 * 4]).unwrap()).unwrap();
+    std::fs::write(&png, add_ani_render::encode_png(4, 2, &[255u8; 4 * 2 * 4]).unwrap()).unwrap();
     let svg = dir.join("badge.svg");
     std::fs::write(&svg, r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#f00"/></svg>"##).unwrap();
     let wav = dir.join("beep.wav");
@@ -108,12 +108,12 @@ fn media_dropped_on_the_library_go_into_the_folder_under_the_pointer() {
     let v = run(&mut s, "file.drop", json!({"paths": [png.clone(), wav], "to": "library", "folder": folder}));
     assert_eq!(s.history_len(), history + 1);
     assert_eq!(v["items"].as_array().map(Vec::len), Some(2));
-    let in_folder = s.doc.folder_contents(anicraft_doc::FolderId(folder));
+    let in_folder = s.doc.folder_contents(add_ani_doc::FolderId(folder));
     assert_eq!(in_folder.len(), 2, "{in_folder:?}");
     assert!(s.timeline().layers.iter().all(|l| l.keyframes.iter().all(|k| k.elements.is_empty() && k.sound.is_none())), "nothing placed on the stage");
     // The same image again: numbered, not refused.
     run(&mut s, "file.drop", json!({"path": png.clone(), "to": "library", "folder": folder}));
-    let names: Vec<String> = s.doc.folder_contents(anicraft_doc::FolderId(folder)).into_iter().filter_map(|e| s.doc.entry_name(e).map(str::to_string)).collect();
+    let names: Vec<String> = s.doc.folder_contents(add_ani_doc::FolderId(folder)).into_iter().filter_map(|e| s.doc.entry_name(e).map(str::to_string)).collect();
     assert!(names.contains(&"photo.png".to_string()) && names.contains(&"photo.png 2".to_string()), "{names:?}");
     // At the top level without a folder.
     run(&mut s, "file.drop", json!({"path": png, "to": "library"}));
@@ -123,8 +123,8 @@ fn media_dropped_on_the_library_go_into_the_folder_under_the_pointer() {
     let v = run(&mut s, "file.drop", json!({"paths": [svg], "to": "library", "folder": folder}));
     assert_eq!(s.doc.library.len(), symbols + 1, "{v}");
     let sym = s.doc.library.last().unwrap();
-    assert_eq!((sym.name.as_str(), sym.kind), ("badge", anicraft_doc::SymbolKind::Graphic));
-    assert!(s.doc.folder_contents(anicraft_doc::FolderId(folder)).contains(&anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Symbol(sym.id))));
+    assert_eq!((sym.name.as_str(), sym.kind), ("badge", add_ani_doc::SymbolKind::Graphic));
+    assert!(s.doc.folder_contents(add_ani_doc::FolderId(folder)).contains(&add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Symbol(sym.id))));
     // Nothing is imported when one file is refused.
     let before = s.doc.clone();
     assert!(s.execute("file.drop", &json!({"paths": [png.clone(), dir.join("notes.txt").display().to_string()], "to": "library"})).is_err());
@@ -175,7 +175,7 @@ fn opening_and_saving_keep_the_recent_list_and_open_recent_reopens() {
     let dir = temp_dir("recent");
     let a = dir.join("a.anicraft");
     let b = dir.join("b.anicraft");
-    let mut s = Session::new(anicraft_doc::sample::demo());
+    let mut s = Session::new(add_ani_doc::sample::demo());
     run(&mut s, "file.save_as", json!({"path": a.display().to_string()}));
     run(&mut s, "file.new", json!({"width": 1280, "height": 720}));
     run(&mut s, "file.save_as", json!({"path": b.display().to_string()}));
@@ -185,7 +185,7 @@ fn opening_and_saving_keep_the_recent_list_and_open_recent_reopens() {
     // Open Recent by index opens it, and moves it to the top.
     run(&mut s, "file.open_recent", json!({"index": 1}));
     assert_eq!(s.path.as_deref(), Some(a.as_path()));
-    assert_eq!(s.doc.stage.width, anicraft_doc::sample::demo().stage.width);
+    assert_eq!(s.doc.stage.width, add_ani_doc::sample::demo().stage.width);
     assert_eq!(s.recent.entries().first().map(|e| e.path.clone()), Some(a.clone()));
     // Over unsaved work it asks first, like Open.
     run(&mut s, "draw.rect", json!({"x": 0, "y": 0, "w": 5, "h": 5}));

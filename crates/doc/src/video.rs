@@ -8,7 +8,7 @@
 //! draws nothing in the movie or any export, and which the stage fills with the frame.
 
 use crate::ElementId;
-use anicraft_geom::Affine;
+use add_ani_geom::Affine;
 use serde::{Deserialize, Serialize};
 
 /// Longest edge a reference video is shown at, in stage pixels.

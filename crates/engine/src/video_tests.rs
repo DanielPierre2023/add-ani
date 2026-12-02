@@ -5,8 +5,8 @@
 
 use super::*;
 use crate::video::{self, Cache, Lookup, Options, Probe, parse_probe, plan, read_ppm};
-use anicraft_doc::LayerKind;
-use anicraft_doc::video::VideoRef;
+use add_ani_doc::LayerKind;
+use add_ani_doc::video::VideoRef;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -18,13 +18,13 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-video-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-video-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
 /// The document as its file would hold it: equal text, equal documents.
-fn snap(doc: &anicraft_doc::Document) -> String {
+fn snap(doc: &add_ani_doc::Document) -> String {
     serde_json::to_string(doc).unwrap()
 }
 
@@ -74,7 +74,7 @@ fn what_ffmpeg_says_about_a_file_is_read() {
     for text in ["", "walk.mp4: No such file or directory", "  Stream #0:0: Audio: mp3, 44100 Hz, stereo", "  Stream #0:0: Video: h264, 0x31637661, 0x0, 99999999x2, x, 12x, x12"] {
         assert_eq!(parse_probe(text), None, "{text}");
     }
-    assert_eq!(parse_probe("Duration: 99:99:99.99,\nStream #0:0: Video: raw, 8x8").and_then(|p| p.duration), Some(anicraft_doc::video::MAX_VIDEO_SECONDS), "a length is capped");
+    assert_eq!(parse_probe("Duration: 99:99:99.99,\nStream #0:0: Video: raw, 8x8").and_then(|p| p.duration), Some(add_ani_doc::video::MAX_VIDEO_SECONDS), "a length is capped");
     assert_eq!(parse_probe("Duration: -1:00:00,\nStream #0:0: Video: raw, 8x8").and_then(|p| p.duration), None);
 }
 
@@ -110,7 +110,7 @@ fn fuzz_hostile_descriptions_never_panic() {
         if let Some(p) = parse_probe(&String::from_utf8_lossy(&bytes)) {
             parsed += 1;
             assert!(p.width >= 1 && p.height >= 1 && p.width <= 99_999 && p.height <= 99_999);
-            assert!(p.duration.is_none_or(|d| d > 0.0 && d <= anicraft_doc::video::MAX_VIDEO_SECONDS));
+            assert!(p.duration.is_none_or(|d| d > 0.0 && d <= add_ani_doc::video::MAX_VIDEO_SECONDS));
             assert!(p.fps.is_none_or(|f| f.is_finite() && f > 0.0));
             // Whatever it says, the plan stays inside the caps.
             let pl = plan(&p, 24.0, (1280, 720), &Options::default());
@@ -222,15 +222,15 @@ fn the_plan_tells_what_an_import_takes_before_it_starts() {
 
 /// An empty 1280 × 720 document with one tracing stroke on its layer (nothing covers the
 /// stage: the demo's backdrop would hide a video under it).
-fn blank() -> anicraft_doc::Document {
-    let mut s = Session::new(anicraft_doc::Document::default());
+fn blank() -> add_ani_doc::Document {
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "doc.set_stage", json!({"width": 1280, "height": 720}));
     run(&mut s, "draw.freehand", json!({"points": [[600, 300], [640, 340], [700, 320]], "stroke_width": 4}));
     s.doc.clone()
 }
 
 /// `doc` with its layers' videos taken off (the layers stay): what the movie should equal.
-fn without_video(doc: &anicraft_doc::Document) -> anicraft_doc::Document {
+fn without_video(doc: &add_ani_doc::Document) -> add_ani_doc::Document {
     let mut plain = doc.clone();
     for scene in &mut plain.scenes {
         for layer in &mut Arc::make_mut(scene).timeline.layers {
@@ -243,19 +243,19 @@ fn without_video(doc: &anicraft_doc::Document) -> anicraft_doc::Document {
 }
 
 /// A document with a reference video on a guide layer at the bottom, from frame 2.
-fn doc_with_reference() -> (anicraft_doc::Document, VideoRef) {
+fn doc_with_reference() -> (add_ani_doc::Document, VideoRef) {
     let mut doc = blank();
-    let v = VideoRef { id: anicraft_doc::ElementId(doc.alloc_id()), path: "nowhere/walk.mp4".into(), width: 320, height: 240, transform: anicraft_geom::Affine::translate(40.0, 30.0), start: 2, offset: 0.0, duration: 1.0 };
-    let mut layer = anicraft_doc::Layer::new(anicraft_doc::LayerId(doc.alloc_id()), "walk");
+    let v = VideoRef { id: add_ani_doc::ElementId(doc.alloc_id()), path: "nowhere/walk.mp4".into(), width: 320, height: 240, transform: add_ani_geom::Affine::translate(40.0, 30.0), start: 2, offset: 0.0, duration: 1.0 };
+    let mut layer = add_ani_doc::Layer::new(add_ani_doc::LayerId(doc.alloc_id()), "walk");
     layer.kind = LayerKind::Guide;
-    layer.keyframes = vec![Arc::new(anicraft_doc::Keyframe::new(0, 30))];
+    layer.keyframes = vec![Arc::new(add_ani_doc::Keyframe::new(0, 30))];
     layer.video = Some(Arc::new(v.clone()));
     Arc::make_mut(&mut doc.scenes[0]).timeline.layers.push(Arc::new(layer));
     (doc, v)
 }
 
-fn picture(w: u32, h: u32, rgb: [u8; 3]) -> Arc<anicraft_doc::Pixels> {
-    Arc::new(anicraft_doc::Pixels { width: w, height: h, rgba: (0..w * h).flat_map(|_| [rgb[0], rgb[1], rgb[2], 255]).collect() })
+fn picture(w: u32, h: u32, rgb: [u8; 3]) -> Arc<add_ani_doc::Pixels> {
+    Arc::new(add_ani_doc::Pixels { width: w, height: h, rgba: (0..w * h).flat_map(|_| [rgb[0], rgb[1], rgb[2], 255]).collect() })
 }
 
 #[test]
@@ -270,17 +270,17 @@ fn a_reference_video_is_on_the_stage_and_in_no_export() {
     }
     assert_eq!(crate::cmds_file::frame_svg(&doc, 10), crate::cmds_file::frame_svg(&plain, 10));
     // Evaluation lists a placeholder with no paint while the video runs, under the artwork.
-    let dl = anicraft_doc::evaluate(&doc, 10);
+    let dl = add_ani_doc::evaluate(&doc, 10);
     let holders: Vec<_> = dl.items.iter().enumerate().filter(|(_, i)| i.element == v.id).collect();
     assert_eq!(holders.len(), 1);
     let (at, holder) = holders[0];
     assert_eq!(at, 0, "the bottom layer draws first");
     assert!(holder.guide && holder.fill.is_none() && holder.stroke.is_none() && holder.image.is_none());
     assert_eq!(holder.transform, v.transform);
-    assert!(anicraft_doc::evaluate(&doc, 1).items.iter().all(|i| i.element != v.id), "not before it starts");
-    assert!(anicraft_doc::evaluate(&doc, 2 + 24).items.iter().all(|i| i.element != v.id), "not after it ends (1 s at 24 fps)");
+    assert!(add_ani_doc::evaluate(&doc, 1).items.iter().all(|i| i.element != v.id), "not before it starts");
+    assert!(add_ani_doc::evaluate(&doc, 2 + 24).items.iter().all(|i| i.element != v.id), "not after it ends (1 s at 24 fps)");
     // The stage's job fills it: the picture shows where no artwork covers it.
-    let view = anicraft_render::View::stage(&doc, 0.5);
+    let view = add_ani_render::View::stage(&doc, 0.5);
     let job = crate::render_service::make_job(1, &doc, 10, view, None);
     let filled = job.clone().with_reference(Some(Arc::new(vec![video::RefFrame { element: v.id, pixels: picture(4, 3, [255, 0, 255]), serial: 7 }])));
     assert_ne!(filled.key, job.key, "keyed apart from the frame without the picture");
@@ -289,7 +289,7 @@ fn a_reference_video_is_on_the_stage_and_in_no_export() {
     assert_eq!(job.clone().with_reference(None).key, job.key);
     let dl = filled.display_list();
     let item = dl.items.iter().find(|i| i.element == v.id).unwrap();
-    assert!(!item.guide && item.image.is_some() && matches!(item.fill, Some(anicraft_doc::Paint::Bitmap { .. })));
+    assert!(!item.guide && item.image.is_some() && matches!(item.fill, Some(add_ani_doc::Paint::Bitmap { .. })));
     let (a, b) = (crate::render_service::render_job(&job), crate::render_service::render_job(&filled));
     assert!(a.error.is_none() && b.error.is_none());
     assert_ne!(a.rgba_premul, b.rgba_premul);
@@ -316,7 +316,7 @@ fn the_reference_survives_saving_and_older_files_open() {
     assert_eq!(layer.kind, LayerKind::Guide);
     // A file from before reference videos: no `video` key anywhere, and none after loading.
     let old = dir.join("old.anicraft");
-    crate::format::save(&anicraft_doc::sample::demo(), &old).unwrap();
+    crate::format::save(&add_ani_doc::sample::demo(), &old).unwrap();
     assert!(!std::fs::read_to_string(&old).unwrap().contains("\"video\""));
     assert!(crate::format::load(&old).unwrap().scenes[0].timeline.layers.iter().all(|l| l.video.is_none()));
     // A file with a video no one could mean loses it and still opens.
@@ -357,12 +357,12 @@ fn without_ffmpeg_the_message_says_how_to_get_it() {
     let dir = temp_dir("missing");
     let clip = dir.join("clip.mp4");
     std::fs::write(&clip, b"not a video").unwrap();
-    let mut s = Session::new(anicraft_doc::sample::demo());
+    let mut s = Session::new(add_ani_doc::sample::demo());
     let before = s.doc.clone();
     let ghost = dir.join("no-such-ffmpeg").display().to_string();
     for (cmd, mode) in [("file.import_video", "frames"), ("file.import_video", "reference"), ("file.video_info", "frames")] {
         let e = s.execute(cmd, &json!({"path": clip.display().to_string(), "mode": mode, "ffmpeg": ghost})).unwrap_err().to_string();
-        assert!(e.contains("ffmpeg.org") && e.contains("ANICRAFT_FFMPEG"), "{e}");
+        assert!(e.contains("ffmpeg.org") && e.contains("ADD_ANI_FFMPEG"), "{e}");
     }
     assert!(s.execute("file.import_video", &json!({"path": dir.join("nothing.mp4").display().to_string(), "ffmpeg": ghost})).unwrap_err().to_string().contains("not a file"));
     for bad in [json!({"mode": "film"}), json!({"step": 0}), json!({"step": 61}), json!({"max_edge": 8}), json!({"start": -1}), json!({"length": 0}), json!({"max_frames": 0}), json!({"max_frames": 5000})] {
@@ -374,7 +374,7 @@ fn without_ffmpeg_the_message_says_how_to_get_it() {
     assert_eq!(snap(&s.doc), snap(&before), "nothing changed");
     // A cache with no ffmpeg and no file fails once, with a reason, and never waits.
     let cache = Cache::new(1 << 20);
-    let v = VideoRef { id: anicraft_doc::ElementId(1), path: dir.join("gone.mp4").display().to_string(), width: 64, height: 48, transform: anicraft_geom::Affine::IDENTITY, start: 0, offset: 0.0, duration: 2.0 };
+    let v = VideoRef { id: add_ani_doc::ElementId(1), path: dir.join("gone.mp4").display().to_string(), width: 64, height: 48, transform: add_ani_geom::Affine::IDENTITY, start: 0, offset: 0.0, duration: 2.0 };
     assert!(matches!(cache.lookup(&v, 0, 12.0, true), Lookup::Pending(None)));
     assert!(cache.wait_idle(std::time::Duration::from_secs(20)));
     let Lookup::Failed(why) = cache.lookup(&v, 0, 12.0, true) else { panic!("a missing file fails") };
@@ -414,7 +414,7 @@ fn frames_land_on_exact_timeline_frames_with_the_sound() {
     let dir = temp_dir("frames");
     let clip = make_clip(&ffmpeg, &dir, true);
     let path = clip.display().to_string();
-    let mut s = Session::new(anicraft_doc::sample::demo());
+    let mut s = Session::new(add_ani_doc::sample::demo());
     run(&mut s, "doc.set_stage", json!({"fps": 12}));
     run(&mut s, "timeline.goto", json!({"frame": 3}));
     let before = s.doc.clone();
@@ -443,21 +443,21 @@ fn frames_land_on_exact_timeline_frames_with_the_sound() {
     let mut seen = std::collections::BTreeSet::new();
     for k in &layer.keyframes[1..] {
         let el = &k.elements[0];
-        let anicraft_doc::ElementKind::Shape(shape) = &el.kind else { panic!("a shape") };
-        let Some(anicraft_doc::Paint::Bitmap { bitmap, .. }) = shape.fill else { panic!("a bitmap fill") };
+        let add_ani_doc::ElementKind::Shape(shape) = &el.kind else { panic!("a shape") };
+        let Some(add_ani_doc::Paint::Bitmap { bitmap, .. }) = shape.fill else { panic!("a bitmap fill") };
         let b = s.doc.bitmap(bitmap).unwrap();
         assert_eq!((b.width, b.height), (64, 48));
         assert!(seen.insert(b.png.clone()), "every picture is its own");
-        assert_eq!(el.transform, anicraft_geom::Affine::translate((stage.width as f32 - 64.0) * 0.5, (stage.height as f32 - 48.0) * 0.5));
-        assert!(s.doc.parent_of(anicraft_doc::library::LibraryEntry::Item(anicraft_doc::library::LibraryItem::Bitmap(bitmap))).is_some());
+        assert_eq!(el.transform, add_ani_geom::Affine::translate((stage.width as f32 - 64.0) * 0.5, (stage.height as f32 - 48.0) * 0.5));
+        assert!(s.doc.parent_of(add_ani_doc::library::LibraryEntry::Item(add_ani_doc::library::LibraryItem::Bitmap(bitmap))).is_some());
     }
     assert_eq!(s.doc.bitmaps.len(), before.bitmaps.len() + 24);
     // The sound: 2 s, a stream sound from the playhead on its own layer.
-    let sid = anicraft_doc::SoundId(out["sound"].as_u64().unwrap());
+    let sid = add_ani_doc::SoundId(out["sound"].as_u64().unwrap());
     let snd = s.doc.sound(sid).unwrap();
     assert!((snd.seconds() - 2.0).abs() < 0.05, "{} s", snd.seconds());
     let on = s.timeline().layers.iter().find_map(|l| l.keyframes.iter().find(|k| k.sound.as_ref().is_some_and(|f| f.sound == sid))).unwrap();
-    assert_eq!((on.start, on.sound.as_ref().unwrap().sync), (3, anicraft_doc::SoundSync::Stream));
+    assert_eq!((on.start, on.sound.as_ref().unwrap().sync), (3, add_ani_doc::SoundSync::Stream));
     // It renders, saves and opens again; one undo takes all of it away.
     assert!(crate::cmds_file::render_png(&s.doc, 5, 0.25).is_ok());
     let file = dir.join("with-video.anicraft");
@@ -501,7 +501,7 @@ fn cancel_leaves_the_document_unchanged_and_a_prepared_import_is_taken() {
     let dir = temp_dir("cancel");
     let clip = make_clip(&ffmpeg, &dir, true);
     let params = json!({"path": clip.display().to_string()});
-    let mut s = Session::new(anicraft_doc::sample::demo());
+    let mut s = Session::new(add_ani_doc::sample::demo());
     let before = s.doc.clone();
     // Cancelled while decoding: the command fails as cancelled, with nothing changed and
     // nothing to undo.
@@ -560,7 +560,7 @@ fn a_reference_layer_shows_the_video_from_a_bounded_cache() {
     assert!((v.duration - 2.0).abs() < 0.05 && Path::new(&v.path).is_absolute());
     // In a document with layers below (the demo's backdrop), it goes right under the layer
     // being drawn on, which stays active.
-    let mut d = Session::new(anicraft_doc::sample::demo());
+    let mut d = Session::new(add_ani_doc::sample::demo());
     let on = d.active_layer_index().unwrap();
     let made = run(&mut d, "file.import_video", json!({"path": clip.display().to_string(), "mode": "reference"}));
     assert_eq!(d.timeline().layers[on + 1].id.0, made["layer"].as_u64().unwrap());
@@ -607,7 +607,7 @@ fn a_reference_layer_shows_the_video_from_a_bounded_cache() {
     // The stage's view of the frame carries the picture; the movie doesn't.
     let shown = video::shown(&cache, &s.doc, 4, true);
     assert!(shown.frames.as_ref().is_some_and(|f| f.len() == 1) && !shown.pending && shown.failed.is_none());
-    let view = anicraft_render::View::stage(&s.doc, 0.25);
+    let view = add_ani_render::View::stage(&s.doc, 0.25);
     let job = crate::render_service::make_job(1, &s.doc, 4, view, None);
     let (plain, with) = (crate::render_service::render_job(&job), crate::render_service::render_job(&job.clone().with_reference(shown.frames)));
     assert_ne!(plain.rgba_premul, with.rgba_premul);
@@ -719,15 +719,15 @@ mod fake {
         let keys: Vec<(u32, u32)> = layer.keyframes.iter().skip(1).map(|k| (k.start, k.duration)).collect();
         assert_eq!(keys, (0..12).map(|j| (2 + j, 1)).collect::<Vec<_>>());
         for (j, k) in layer.keyframes.iter().skip(1).enumerate() {
-            let anicraft_doc::ElementKind::Shape(shape) = &k.elements[0].kind else { panic!("a shape") };
-            let Some(anicraft_doc::Paint::Bitmap { bitmap, .. }) = shape.fill else { panic!("a bitmap fill") };
+            let add_ani_doc::ElementKind::Shape(shape) = &k.elements[0].kind else { panic!("a shape") };
+            let Some(add_ani_doc::Paint::Bitmap { bitmap, .. }) = shape.fill else { panic!("a bitmap fill") };
             let px = s.doc.bitmap(bitmap).unwrap().pixels().unwrap();
             assert_eq!(&px.rgba[..4], &[65 + j as u8, 65 + j as u8, 65 + j as u8, 255], "picture {j} is the video's picture {j}");
         }
-        let sid = anicraft_doc::SoundId(out["sound"].as_u64().unwrap());
+        let sid = add_ani_doc::SoundId(out["sound"].as_u64().unwrap());
         assert!((s.doc.sound(sid).unwrap().seconds() - 0.1).abs() < 1e-6);
         let on = s.timeline().layers.iter().find_map(|l| l.keyframes.iter().find(|k| k.sound.as_ref().is_some_and(|f| f.sound == sid))).unwrap();
-        assert_eq!((on.start, on.sound.as_ref().unwrap().sync), (2, anicraft_doc::SoundSync::Stream), "the sound starts with the pictures");
+        assert_eq!((on.start, on.sound.as_ref().unwrap().sync), (2, add_ani_doc::SoundSync::Stream), "the sound starts with the pictures");
         assert_eq!(s.timeline().layers.len(), layers + 2);
         run(&mut s, "edit.undo", json!({}));
         assert_eq!(snap(&s.doc), before, "one undo step");
@@ -791,7 +791,7 @@ mod fake {
                 assert_eq!(snap(&s.doc), before, "{kind} as {mode}");
             }
             // The stage's cache fails the same way, with a reason, and tries again when told.
-            let v = VideoRef { id: anicraft_doc::ElementId(1), path: clip.clone(), width: 8, height: 6, transform: anicraft_geom::Affine::IDENTITY, start: 0, offset: 0.0, duration: 1.0 };
+            let v = VideoRef { id: add_ani_doc::ElementId(1), path: clip.clone(), width: 8, height: 6, transform: add_ani_geom::Affine::IDENTITY, start: 0, offset: 0.0, duration: 1.0 };
             let cache = Cache::with_ffmpeg(1 << 20, Some(bad.into()));
             let _ = cache.lookup(&v, 0, 12.0, true);
             assert!(cache.wait_idle(std::time::Duration::from_secs(60)));

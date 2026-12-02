@@ -13,7 +13,7 @@ to import MP4 files. Animate offers two things: embedding a video's frames in th
 
 Three constraints shape the answer:
 
-* **No codec may enter AniCraft.** H.264, HEVC and AAC are in patent pools (`compliance.md`),
+* **No codec may enter ADD Ani.** H.264, HEVC and AAC are in patent pools (`compliance.md`),
   and a video decoder is a large attack surface. Export Video already solves the same problem
   by running the user's own ffmpeg (argument list, never a shell).
 * **Time is a function.** `evaluate(document, frame)` must stay pure, and the CPU renderer's
@@ -27,9 +27,9 @@ ffmpeg's public documentation, and the Netpbm PPM specification; nothing was cop
 ## Decision
 
 1. **All decoding happens out of process, in the user's ffmpeg**, found exactly as Export Video
-   finds it (`ffmpeg` parameter, else `ANICRAFT_FFMPEG`, else the PATH). `engine::video` starts
+   finds it (`ffmpeg` parameter, else `ADD_ANI_FFMPEG`, else the PATH). `engine::video` starts
    it with an argument list and reads its standard output. If it can't be started the error
-   says so and how to install it (`ffmpeg.org`, `ANICRAFT_FFMPEG`); nothing panics. On Windows
+   says so and how to install it (`ffmpeg.org`, `ADD_ANI_FFMPEG`); nothing panics. On Windows
    it is started without a console window. In a web browser every video command says a browser
    can't start programs (ADR 0036).
 
@@ -52,7 +52,7 @@ ffmpeg's public documentation, and the Netpbm PPM specification; nothing was cop
      document's rate (divided by `step`), so picture `j` shows on frame `playhead + j × step`
      for `step` frames: the timing is exact by construction and holds at any frame rate. The
      pictures go into a Library folder named after the file. The first sound track comes
-     along as a 44.1 kHz stereo 16-bit WAV written by ffmpeg and read by AniCraft's own WAV
+     along as a 44.1 kHz stereo 16-bit WAV written by ffmpeg and read by ADD Ani's own WAV
      reader (ADR 0020), placed as a **stream** sound on a layer of its own under the pictures.
      Options: `step` (1–60), `max_edge` (default 1280; never enlarged), `start`, `length`,
      `max_frames`, `audio`.

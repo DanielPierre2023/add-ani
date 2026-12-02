@@ -1,13 +1,13 @@
-//! AniCraft legacy Flash import (layer L2): the Flash 8–CS4 era `.fla` container and its
+//! ADD Ani legacy Flash import (layer L2): the Flash 8–CS4 era `.fla` container and its
 //! record streams.
 //!
 //! A `.fla` saved by Flash 8 through CS4 is an OLE2 **compound binary file** (Microsoft
-//! `[MS-CFB]`), unlike the zip packages Flash CS5 and Animate write (imported by `anicraft-xfl`,
+//! `[MS-CFB]`), unlike the zip packages Flash CS5 and Animate write (imported by `add-ani-xfl`,
 //! ADR 0009 and ADR 0054). This crate reads the container through `craft-cfb`, craft-libs'
 //! shared reader of that public specification ([`cfb`]), and exposes the document's streams
 //! (`Contents`, `S <n> <stamp>` library items, `Symbol <n>` pages, `Media <n>` bitmaps and
 //! sounds). A tag scanner [`records`] lays out each stream's `CPic*`/`C*` record names, the
-//! reverse-engineering microscope behind `anicraft-cli fla-dump`.
+//! reverse-engineering microscope behind `add-ani-cli fla-dump`.
 //!
 //! Container hardening follows ADR 0054's zip profile: the file is capped at 1 GiB and every
 //! stream at 256 MiB, `craft-cfb` cycle-guards the chains (FAT, mini-FAT, DIFAT, directory tree), nothing
@@ -15,7 +15,7 @@
 //! never a panic. [`archive`] reads an item stream's object graph (layers, keyframes, symbol
 //! instances, tweens), [`shape`] the shape records' styles and straight and curved edges,
 //! [`text`] the `CPicText` records' static and dynamic text fields, [`library`] the folders,
-//! bitmaps and sounds `Contents` lists, and [`doc`] maps them into the AniCraft model the way the
+//! bitmaps and sounds `Contents` lists, and [`doc`] maps them into the ADD Ani model the way the
 //! XFL importer maps Animate's (ADR 0120).
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]

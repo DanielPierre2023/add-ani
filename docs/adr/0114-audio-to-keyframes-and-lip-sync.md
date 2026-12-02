@@ -12,13 +12,13 @@ frame, driving scale, position, rotation or opacity, with threshold and smoothin
 music-reactive motion and simple lip-sync. Animate users also expect its Lip Syncing: a graphic
 symbol of mouth poses whose frames a voice track picks.
 
-AniCraft already has sounds on keyframes with stream sync, decoded PCM, waveforms, motion tweens
+ADD Ani already has sounds on keyframes with stream sync, decoded PCM, waveforms, motion tweens
 with a curve per property, graphic instances with a first frame, and a template with a labelled
 mouth chart. What was missing is the analysis, and commands that write keys from it.
 
 ## Decision
 
-1. **The analysis is pure and lives in the audio crate** (`anicraft_audio::analysis`, L0, no
+1. **The analysis is pure and lives in the audio crate** (`add_ani_audio::analysis`, L0, no
    new dependency). `levels` is the RMS of the samples each movie frame plays (one channel or
    both; repeats and loops followed; frame boundaries as the mixer has them). `normalised`
    divides by the loudest frame, so settings mean the same for a quiet recording and a loud

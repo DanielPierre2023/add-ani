@@ -1,6 +1,6 @@
 use super::*;
 use crate::mcp::Backend;
-use anicraft_engine::Session;
+use add_ani_engine::Session;
 use std::sync::atomic::AtomicBool;
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -122,14 +122,14 @@ fn the_control_file_round_trips() {
 
 #[test]
 fn the_token_comes_from_the_environment_then_the_control_file() {
-    let dir = std::env::temp_dir().join(format!("anicraft-control-token-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-control-token-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join(CONTROL_FILE);
     std::fs::write(&file, ControlFile { port: 9878, token: "from-file".into(), pid: 1, version: String::new() }.to_json().to_string()).unwrap();
     assert_eq!(find_token(Some("from-env".into()), Some(&file)), Ok("from-env".into()), "the environment wins");
     assert_eq!(find_token(None, Some(&file)), Ok("from-file".into()));
     let missing = find_token(None, Some(&dir.join("gone.json"))).unwrap_err();
-    assert!(missing.contains("anicraft --control"), "{missing}");
+    assert!(missing.contains("add-ani --control"), "{missing}");
     assert!(find_token(None, None).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -138,12 +138,12 @@ fn the_token_comes_from_the_environment_then_the_control_file() {
 fn a_missing_or_wrong_token_is_refused_and_the_connection_closed() {
     let app = App::start(Session::default());
     let mut c = app.connect();
-    let r = send(&mut c, r#"{"id":1,"method":"tools.call","params":{"name":"anicraft_run","arguments":{"command":"draw.rect","params":{"x":0,"y":0,"w":5,"h":5}}}}"#);
+    let r = send(&mut c, r#"{"id":1,"method":"tools.call","params":{"name":"add_ani_run","arguments":{"command":"draw.rect","params":{"x":0,"y":0,"w":5,"h":5}}}}"#);
     assert_eq!(r["ok"], false);
     assert!(r["error"].as_str().unwrap().starts_with("missing token"), "{r}");
     assert!(closed(&mut c));
     let mut c = app.connect();
-    let r = send(&mut c, &json!({"id": 2, "token": "nope", "method": "tools.call", "params": {"name": "anicraft_run", "arguments": {"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 5, "h": 5}}}}).to_string());
+    let r = send(&mut c, &json!({"id": 2, "token": "nope", "method": "tools.call", "params": {"name": "add_ani_run", "arguments": {"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 5, "h": 5}}}}).to_string());
     assert!(r["error"].as_str().unwrap().starts_with("wrong token"), "{r}");
     assert!(closed(&mut c));
     assert!(app.session().visible_elements().is_empty(), "nothing ran");
@@ -171,27 +171,27 @@ fn a_call_through_the_port_matches_the_headless_server() {
     let app = App::start(Session::default());
     let mut c = app.connect();
     let hello = send(&mut c, &json!({"id": 1, "token": TOKEN, "method": "hello"}).to_string());
-    assert_eq!(hello, json!({"id": 1, "ok": true, "result": {"app": "AniCraft", "version": env!("CARGO_PKG_VERSION"), "protocol": PROTOCOL}}));
+    assert_eq!(hello, json!({"id": 1, "ok": true, "result": {"app": "ADD Ani", "version": env!("CARGO_PKG_VERSION"), "protocol": PROTOCOL}}));
     let list = send(&mut c, &json!({"id": 2, "token": TOKEN, "method": "tools.list"}).to_string());
     assert_eq!(list["result"], mcp::tools());
     let args = json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 50, "h": 40, "fill": "#ff0000"}});
-    let live = send(&mut c, &json!({"id": 3, "token": TOKEN, "method": "tools.call", "params": {"name": "anicraft_run", "arguments": args}}).to_string());
+    let live = send(&mut c, &json!({"id": 3, "token": TOKEN, "method": "tools.call", "params": {"name": "add_ani_run", "arguments": args}}).to_string());
     assert_eq!(live["ok"], true, "{live}");
     let mut headless = Session::default();
-    assert_eq!(live["result"], mcp::call_tool(&mut headless, "anicraft_run", &args).unwrap(), "the same dispatcher, the same answer");
+    assert_eq!(live["result"], mcp::call_tool(&mut headless, "add_ani_run", &args).unwrap(), "the same dispatcher, the same answer");
     // A protocol error in headless mode is an error reply here; the connection stays usable.
     let bad = send(&mut c, &json!({"id": 4, "token": TOKEN, "method": "tools.call", "params": {"name": "nope"}}).to_string());
     assert_eq!((bad["ok"].clone(), bad["error"].clone()), (json!(false), json!("unknown tool 'nope'")));
     let unknown = send(&mut c, &json!({"id": 5, "token": TOKEN, "method": "frobnicate"}).to_string());
     assert_eq!(unknown["ok"], false);
-    let doc = send(&mut c, &json!({"id": 6, "token": TOKEN, "method": "tools.call", "params": {"name": "anicraft_document"}}).to_string());
+    let doc = send(&mut c, &json!({"id": 6, "token": TOKEN, "method": "tools.call", "params": {"name": "add_ani_document"}}).to_string());
     // `state` numbers saved states across every session in the process, so it differs.
     let described = |r: &Value| {
         let mut v: Value = serde_json::from_str(r["content"][0]["text"].as_str().unwrap()).unwrap();
         v.as_object_mut().unwrap().remove("state");
         v
     };
-    assert_eq!(described(&doc["result"]), described(&mcp::call_tool(&mut headless, "anicraft_document", &json!({})).unwrap()));
+    assert_eq!(described(&doc["result"]), described(&mcp::call_tool(&mut headless, "add_ani_document", &json!({})).unwrap()));
     let s = app.session();
     assert_eq!(s.visible_elements().len(), 1);
     assert!(s.doc == headless.doc);
@@ -200,7 +200,7 @@ fn a_call_through_the_port_matches_the_headless_server() {
 #[test]
 fn a_call_that_waited_past_its_deadline_does_not_run() {
     let (reply, answer) = channel();
-    let r = Request { roots: Arc::new(Roots::none()), name: "anicraft_run".into(), arguments: json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 5, "h": 5}}), deadline: Instant::now(), reply };
+    let r = Request { roots: Arc::new(Roots::none()), name: "add_ani_run".into(), arguments: json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 5, "h": 5}}), deadline: Instant::now(), reply };
     assert!(r.expired() && r.changes_document());
     let mut s = Session::default();
     r.run(&mut s);
@@ -215,39 +215,39 @@ fn free_port() -> u16 {
 #[test]
 fn the_bridge_starts_without_the_app_and_says_how_to_start_it() {
     let addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, free_port()));
-    let dir = std::env::temp_dir().join(format!("anicraft-bridge-none-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-bridge-none-{}", std::process::id()));
     let mut b = Bridge::with_token_file(addr, Some(dir.join(CONTROL_FILE)));
     // The handshake and the tool list need no app.
     let init = mcp::handle(&mut b, r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#).unwrap();
     assert!(init["result"]["instructions"].as_str().unwrap().contains("open"));
     let list = mcp::handle(&mut b, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#).unwrap();
     assert_eq!(list["result"]["tools"], mcp::tools());
-    let r = mcp::handle(&mut b, r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"anicraft_document"}}"#).unwrap();
+    let r = mcp::handle(&mut b, r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"add_ani_document"}}"#).unwrap();
     assert_eq!(r["result"]["isError"], true);
-    assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("anicraft --control"), "{r}");
+    assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("add-ani --control"), "{r}");
     // A token file but no app listening: the same advice.
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join(CONTROL_FILE), ControlFile { port: addr.port(), token: TOKEN.into(), pid: 1, version: String::new() }.to_json().to_string()).unwrap();
-    assert!(matches!(b.call_tool("anicraft_document", &json!({})), Err(BridgeError::NotRunning(_))));
+    assert!(matches!(b.call_tool("add_ani_document", &json!({})), Err(BridgeError::NotRunning(_))));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn the_bridge_drives_the_app_and_says_when_it_has_gone() {
-    let dir = std::env::temp_dir().join(format!("anicraft-bridge-live-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-bridge-live-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join(CONTROL_FILE);
     let app = App::start(Session::default());
     std::fs::write(&file, ControlFile { port: app.port, token: TOKEN.into(), pid: 1, version: String::new() }.to_json().to_string()).unwrap();
     let addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, app.port));
     let mut b = Bridge::with_token_file(addr, Some(file.clone()));
-    let r = b.call("anicraft_run", &json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 9, "h": 9}})).unwrap();
+    let r = b.call("add_ani_run", &json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 9, "h": 9}})).unwrap();
     assert_eq!(r["isError"], false, "{r}");
-    assert_eq!(b.call("anicraft_document", &json!({})).unwrap()["isError"], false);
+    assert_eq!(b.call("add_ani_document", &json!({})).unwrap()["isError"], false);
     assert_eq!(app.session().visible_elements().len(), 1, "the edit landed in the app's session");
     // The app's frame loop is gone: the call fails (as an error the assistant reads), never
     // silently.
-    let r = b.call("anicraft_run", &json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 9, "h": 9}}));
+    let r = b.call("add_ani_run", &json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 9, "h": 9}}));
     assert!(r.as_ref().map_or(true, |v| v["isError"] == true), "{r:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -260,7 +260,7 @@ fn calls_through_the_port_stay_inside_the_roots_they_carry() {
     let app = App::start(Session::default());
     let mut c = app.connect();
     let mut call = |roots: Value, command: &str, path: String| {
-        let line = json!({"id": 1, "token": TOKEN, "method": "tools.call", "params": {"name": "anicraft_run", "roots": roots, "arguments": {"command": command, "params": {"path": path, "confirm": true}}}});
+        let line = json!({"id": 1, "token": TOKEN, "method": "tools.call", "params": {"name": "add_ani_run", "roots": roots, "arguments": {"command": command, "params": {"path": path, "confirm": true}}}});
         send(&mut c, &line.to_string())
     };
     let roots = json!({"read": [r.path(&["work"])], "write": r.path(&["out"])});
@@ -278,7 +278,7 @@ fn calls_through_the_port_stay_inside_the_roots_they_carry() {
     assert!(!std::path::Path::new(&r.path(&["secret", "a.anicraft"])).exists() && !std::path::Path::new(&r.path(&["out", "b.anicraft"])).exists());
 }
 
-/// The bridge sends its roots with every call, and won't hand commands to an AniCraft from
+/// The bridge sends its roots with every call, and won't hand commands to an ADD Ani from
 /// before roots (protocol 1), which would run them anywhere.
 #[test]
 fn the_bridge_carries_its_roots_and_refuses_an_older_app() {
@@ -287,7 +287,7 @@ fn the_bridge_carries_its_roots_and_refuses_an_older_app() {
     let app = App::start(Session::default());
     std::fs::write(&file, ControlFile { port: app.port, token: TOKEN.into(), pid: 1, version: String::new() }.to_json().to_string()).unwrap();
     let addr = SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::LOCALHOST, app.port));
-    let run = |b: &mut Bridge, path: String| b.call("anicraft_run", &json!({"command": "file.save_as", "params": {"path": path}})).unwrap();
+    let run = |b: &mut Bridge, path: String| b.call("add_ani_run", &json!({"command": "file.save_as", "params": {"path": path}})).unwrap();
     let mut b = Bridge::with_token_file(addr, Some(file.clone())).with_roots(&r.roots).unwrap();
     assert_eq!(run(&mut b, r.path(&["out", "a.anicraft"]))["isError"], false);
     let refused = run(&mut b, r.path(&["secret", "a.anicraft"]));
@@ -295,7 +295,7 @@ fn the_bridge_carries_its_roots_and_refuses_an_older_app() {
     // A bridge given no roots can still edit, but touches no file.
     let mut bare = Bridge::with_token_file(addr, Some(file.clone()));
     assert_eq!(run(&mut bare, r.path(&["out", "b.anicraft"]))["isError"], true);
-    assert_eq!(bare.call("anicraft_run", &json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 9, "h": 9}})).unwrap()["isError"], false);
+    assert_eq!(bare.call("add_ani_run", &json!({"command": "draw.rect", "params": {"x": 0, "y": 0, "w": 9, "h": 9}})).unwrap()["isError"], false);
     drop(app);
 
     // An app that answers `hello` with protocol 1, and would run anything it is sent.
@@ -309,12 +309,12 @@ fn the_bridge_carries_its_roots_and_refuses_an_older_app() {
         while let Ok(Some(line)) = read_line(&mut reader, MAX_LINE) {
             let v: Value = serde_json::from_str(&line).unwrap();
             seen.push(v["method"].as_str().unwrap_or_default().to_string());
-            writeln!(out, "{}", json!({"id": v["id"], "ok": true, "result": {"app": "AniCraft", "version": "0.2.0", "protocol": 1}})).unwrap();
+            writeln!(out, "{}", json!({"id": v["id"], "ok": true, "result": {"app": "ADD Ani", "version": "0.2.0", "protocol": 1}})).unwrap();
         }
         seen
     });
     let mut b = Bridge::with_token_file(old_addr, Some(file)).with_roots(&r.roots).unwrap();
-    let e = b.call_tool("anicraft_run", &json!({"command": "file.save_as", "params": {"path": r.path(&["secret", "c.anicraft"])}})).unwrap_err();
+    let e = b.call_tool("add_ani_run", &json!({"command": "file.save_as", "params": {"path": r.path(&["secret", "c.anicraft"])}})).unwrap_err();
     assert!(matches!(&e, BridgeError::NotRunning(m) if m.contains("older version")), "{e:?}");
     drop(b);
     assert_eq!(served.join().unwrap(), ["hello"], "the command was never sent");

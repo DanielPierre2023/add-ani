@@ -74,8 +74,8 @@ impl ColorTransform {
     pub fn lerp(&self, o: &ColorTransform, t: f32) -> ColorTransform {
         let mut out = ColorTransform::IDENTITY;
         for i in 0..4 {
-            out.mul[i] = anicraft_geom::lerp(self.mul[i], o.mul[i], t);
-            out.add[i] = anicraft_geom::lerp(self.add[i], o.add[i], t);
+            out.mul[i] = add_ani_geom::lerp(self.mul[i], o.mul[i], t);
+            out.add[i] = add_ani_geom::lerp(self.add[i], o.add[i], t);
         }
         out
     }
@@ -281,7 +281,7 @@ impl ColorEffect {
     /// colour and amount); None meets any style as that style's rest value; any other change of
     /// style travels in the Advanced space (multiplies and offsets), as in Animate.
     pub fn lerp(&self, o: &ColorEffect, t: f32) -> ColorEffect {
-        use anicraft_geom::lerp;
+        use add_ani_geom::lerp;
         let rest = |s: ColorStyle| ColorEffect::None.to_style(s);
         let (a, b) = match (self, o) {
             (ColorEffect::None, ColorEffect::None) => return ColorEffect::None,
@@ -341,7 +341,7 @@ impl ColorEffect {
 
 // ----- files ---------------------------------------------------------------------------------
 //
-// Every effect is written with the fields older AniCraft files have (`alpha`, `tint`,
+// Every effect is written with the fields older ADD Ani files have (`alpha`, `tint`,
 // `tint_amount`: the look as near as they can say it), so None, Alpha and Tint effects are
 // written exactly as before. `style` (and `brightness`, `multiply`, `offset`) are added only
 // when those fields alone would read back as something else. A file without `style` reads as

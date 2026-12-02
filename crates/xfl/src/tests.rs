@@ -1,15 +1,15 @@
 //! Import tests on a small, self-authored XFL package.
 
 use crate::import::{XflError, import_with};
-use anicraft_doc::{ColorEffect, ColorTransform, ElementKind, LayerKind, LoopMode, Paint, Rgba, SymbolKind, evaluate};
+use add_ani_doc::{ColorEffect, ColorTransform, ElementKind, LayerKind, LoopMode, Paint, Rgba, SymbolKind, evaluate};
 use std::collections::HashMap;
 
 #[test]
-fn shared_zip_errors_keep_anicraft_import_wording() {
+fn shared_zip_errors_keep_add_ani_import_wording() {
     let entry = XflError::from(crate::zip::ZipError::Unsupported("a.xml".into(), "encryption"));
-    assert_eq!(entry.to_string(), "'a.xml' uses a zip feature AniCraft can't read (encryption)");
+    assert_eq!(entry.to_string(), "'a.xml' uses a zip feature ADD Ani can't read (encryption)");
     let archive = XflError::from(crate::zip::ZipError::UnsupportedArchive("split across several files"));
-    assert_eq!(archive.to_string(), "the archive uses a zip feature AniCraft can't read (split across several files)");
+    assert_eq!(archive.to_string(), "the archive uses a zip feature ADD Ani can't read (split across several files)");
 }
 
 const DOC: &str = r##"<DOMDocument xmlns="http://ns.adobe.com/xfl/2008/" width="640" height="360" frameRate="30" backgroundColor="#336699">
@@ -78,7 +78,7 @@ fn package() -> HashMap<&'static str, &'static str> {
     HashMap::from([("DOMDocument.xml", DOC), ("LIBRARY/Characters/Ball.xml", BALL)])
 }
 
-fn import(files: &HashMap<&'static str, &'static str>) -> Result<(anicraft_doc::Document, crate::Report), XflError> {
+fn import(files: &HashMap<&'static str, &'static str>) -> Result<(add_ani_doc::Document, crate::Report), XflError> {
     let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> { Ok(files.get(p).map(|s| s.as_bytes().to_vec())) };
     import_with(&read)
 }
@@ -96,7 +96,7 @@ fn stage_layers_frames_and_tweens() {
     assert_eq!(ball.keyframes.len(), 2);
     assert_eq!((ball.keyframes[0].start, ball.keyframes[0].duration), (0, 10));
     assert_eq!(ball.keyframes[0].label, "start");
-    assert!(matches!(ball.keyframes[0].tween.as_ref().map(|t| t.easing.clone()), Some(anicraft_doc::Easing::Classic(e)) if e == -50.0));
+    assert!(matches!(ball.keyframes[0].tween.as_ref().map(|t| t.easing.clone()), Some(add_ani_doc::Easing::Classic(e)) if e == -50.0));
     assert!(doc.timeline(0).layers[1].locked);
     assert_eq!((doc.timeline(0).layers[0].height(), doc.timeline(0).layers[1].height()), (1, 2), "Layer Properties height");
     assert_eq!(doc.timeline(0).layers[2].kind, LayerKind::Guide);
@@ -112,11 +112,11 @@ fn stage_layers_frames_and_tweens() {
     assert_eq!(report.runs.get("frame scripts in ActionScript 3.0"), Some(&2));
     // The symbol's path puts it in a Library folder (ADR 0050).
     assert_eq!(report.kept.keys().collect::<Vec<_>>(), ["library folders"], "{report:?}");
-    assert_eq!(doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Symbol(doc.library[0].id))), "Characters/Ball");
+    assert_eq!(doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Symbol(doc.library[0].id))), "Characters/Ball");
     assert!(report.skipped.keys().all(|k| !k.contains("script")), "{report:?}");
     assert_eq!(ball.keyframes[1].script.as_ref().and_then(|s| s.source()).map(|s| s.text.as_str()), Some("stop();"));
     let inner = &doc.library[0].timeline.layers[0].keyframes[0];
-    assert!(matches!(inner.script.as_ref().and_then(|s| s.source()), Some(s) if s.text == "gotoAndPlay(2);" && s.language == anicraft_doc::Language::ActionScript3));
+    assert!(matches!(inner.script.as_ref().and_then(|s| s.source()), Some(s) if s.text == "gotoAndPlay(2);" && s.language == add_ani_doc::Language::ActionScript3));
     assert!(report.summary().contains("Runs in Test Movie: 2 frame scripts in ActionScript 3.0."), "{}", report.summary());
     // Every scene comes across, in order.
     assert_eq!(doc.scenes.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Scene 1", "Scene 2"]);
@@ -181,15 +181,15 @@ fn symbols_instances_and_the_tween_between_them() {
     assert_eq!((sym.name.as_str(), sym.kind), ("Ball", SymbolKind::MovieClip));
     let inst = &doc.timeline(0).layers[0].keyframes[0].elements[0];
     let ElementKind::Symbol { symbol, loop_mode, first_frame, blend, filters: entries, .. } = &inst.kind else { panic!("an instance") };
-    assert_eq!(*blend, anicraft_doc::BlendMode::HardLight, "Animate's blend mode names");
+    assert_eq!(*blend, add_ani_doc::BlendMode::HardLight, "Animate's blend mode names");
     // In order; the switched-off glow comes in switched off, keeping its place (ADR 0091).
     assert_eq!(entries.iter().map(|e| e.enabled).collect::<Vec<_>>(), [true, true, false, true, true, true]);
-    assert!(matches!(entries[2].filter, anicraft_doc::Filter::Glow { .. }));
-    let filters: Vec<anicraft_doc::Filter> = entries.iter().filter(|e| e.enabled).map(|e| e.filter.clone()).collect();
+    assert!(matches!(entries[2].filter, add_ani_doc::Filter::Glow { .. }));
+    let filters: Vec<add_ani_doc::Filter> = entries.iter().filter(|e| e.enabled).map(|e| e.filter.clone()).collect();
     assert_eq!(filters.len(), 5, "{filters:?}");
-    assert!(matches!(filters[0], anicraft_doc::Filter::DropShadow { distance, inner: false, .. } if distance == 8.0));
-    assert!(matches!(filters[1], anicraft_doc::Filter::Blur { blur_x, quality: 2, .. } if blur_x == 10.0));
-    use anicraft_doc::{Filter, FilterSide};
+    assert!(matches!(filters[0], add_ani_doc::Filter::DropShadow { distance, inner: false, .. } if distance == 8.0));
+    assert!(matches!(filters[1], add_ani_doc::Filter::Blur { blur_x, quality: 2, .. } if blur_x == 10.0));
+    use add_ani_doc::{Filter, FilterSide};
     let Filter::Bevel { blur_x, blur_y, distance, angle, highlight_color, shadow_color, side, knockout, strength, .. } = filters[2] else { panic!("{:?}", filters[2]) };
     assert_eq!((blur_x, blur_y, distance, angle, side, knockout, strength), (4.0, 6.0, 3.0, 135.0, FilterSide::Full, true, 1.0));
     assert_eq!((highlight_color, shadow_color), (Rgba::hex(0xffff00).with_alpha(0.75), Rgba::BLACK.with_alpha(0.5)));
@@ -203,7 +203,7 @@ fn symbols_instances_and_the_tween_between_them() {
     assert_eq!((stops[1].offset, stops[1].color.a), (0.5, 0.0));
     assert_eq!((*symbol, *loop_mode, *first_frame), (sym.id, LoopMode::PlayOnce, 2));
     assert_eq!(inst.transform.m, [2.0, 0.0, 0.0, 2.0, 100.0, 50.0]);
-    assert_eq!(inst.color, anicraft_doc::ColorEffect::Alpha(0.5));
+    assert_eq!(inst.color, add_ani_doc::ColorEffect::Alpha(0.5));
     // Half-way through the tween (eased), the ball is between its two positions.
     let dl = evaluate(&doc, 5);
     let ball = dl.items.iter().find(|i| matches!(i.fill, Some(Paint::Solid(c)) if c == Rgba::hex(0xff0000))).expect("the ball renders");
@@ -212,7 +212,7 @@ fn symbols_instances_and_the_tween_between_them() {
 }
 
 #[test]
-fn shared_native_color_effect_view_preserves_anicraft_style_mapping() {
+fn shared_native_color_effect_view_preserves_add_ani_style_mapping() {
     let document = r##"<DOMDocument>
       <symbols><Include href="Target.xml"/></symbols>
       <timelines><DOMTimeline name="Scene 1"><layers><DOMLayer name="Layer 1"><frames><DOMFrame index="0"><elements>
@@ -251,7 +251,7 @@ fn bevel_filter_keeps_white_highlight_when_only_alpha_is_stored() {
     files.insert("DOMDocument.xml", document);
     let (doc, _) = import(&files).unwrap();
     let ElementKind::Symbol { filters, .. } = &doc.timeline(0).layers[0].keyframes[0].elements[0].kind else { panic!("a symbol instance") };
-    let anicraft_doc::Filter::Bevel { highlight_color, .. } = filters[0].filter else { panic!("a bevel filter") };
+    let add_ani_doc::Filter::Bevel { highlight_color, .. } = filters[0].filter else { panic!("a bevel filter") };
     assert_eq!(highlight_color, Rgba::WHITE.with_alpha(0.4));
 }
 
@@ -272,7 +272,7 @@ fn shapes_become_fills_and_strokes() {
 #[test]
 fn a_fla_archive_imports_the_same() {
     let z = crate::zip::pack::write(&[crate::zip::pack::Raw::new("DOMDocument.xml", DOC.as_bytes(), true), crate::zip::pack::Raw::new("LIBRARY/Characters/Ball.xml", BALL.as_bytes(), true)], false);
-    let dir = std::env::temp_dir().join(format!("anicraft-xfl-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-xfl-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fla = dir.join("scene.fla");
     std::fs::write(&fla, &z).unwrap();
@@ -288,7 +288,7 @@ fn a_fla_archive_imports_the_same() {
 
 #[test]
 fn folder_import_ignores_backslash_escapes_and_symlinks() {
-    let dir = std::env::temp_dir().join(format!("anicraft-xfl-path-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-xfl-path-{}", std::process::id()));
     let pkg = dir.join("pkg");
     std::fs::create_dir_all(&pkg).unwrap();
     std::fs::write(dir.join("secret.xml"), DOC).unwrap();
@@ -336,8 +336,8 @@ fn shape_tweens_come_across_as_shape_tweens() {
     let (d, report) = import(&HashMap::from([("DOMDocument.xml", doc)])).unwrap();
     let k = &d.timeline(0).layers[0].keyframes[0];
     let t = k.tween.clone().expect("a tween");
-    assert_eq!(t.kind, anicraft_doc::TweenKind::Shape);
-    assert!(matches!(t.easing, anicraft_doc::Easing::Classic(a) if a == 40.0));
+    assert_eq!(t.kind, add_ani_doc::TweenKind::Shape);
+    assert!(matches!(t.easing, add_ani_doc::Easing::Classic(a) if a == 40.0));
     assert!(report.skipped.keys().all(|s| !s.contains("shape tween")), "{:?}", report.skipped);
     // Halfway, the square has morphed towards the triangle.
     let mid = evaluate(&d, 5).items[0].path.bounds();
@@ -384,7 +384,7 @@ fn bitmaps_come_across_when_their_image_is_png_or_jpeg() {
     let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> { Ok(files.get(p).cloned()) };
     let (doc, report) = import_with(&read).unwrap();
     assert_eq!(doc.bitmaps.iter().map(|b| (b.name.as_str(), b.width, b.height)).collect::<Vec<_>>(), [("photo.png", 2, 1), ("packed.png", 2, 1)]);
-    assert_eq!(report.names.get("bitmaps in Animate's own format AniCraft can't decode"), Some(&vec!["private.jpg: bitmap pixel format 3, which AniCraft doesn't read yet".to_string()]));
+    assert_eq!(report.names.get("bitmaps in Animate's own format ADD Ani can't decode"), Some(&vec!["private.jpg: bitmap pixel format 3, which ADD Ani doesn't read yet".to_string()]));
     assert_eq!(report.skipped.get("missing bitmap files"), Some(&1));
     assert_eq!(report.skipped.get("instances of missing bitmaps"), Some(&1));
     assert_eq!(report.skipped.get("bitmap fills of missing bitmaps"), Some(&1));
@@ -394,20 +394,20 @@ fn bitmaps_come_across_when_their_image_is_png_or_jpeg() {
     let photo = doc.bitmaps[0].id;
     // An instance is a rectangle of the image's size, placed by its matrix.
     let ElementKind::Shape(sh) = &els[0].kind else { panic!() };
-    assert_eq!(sh.fill, Some(Paint::Bitmap { bitmap: photo, repeat: false, matrix: anicraft_geom::Affine::IDENTITY }));
-    assert_eq!(sh.path.bounds(), anicraft_geom::Rect::new(0.0, 0.0, 2.0, 1.0));
+    assert_eq!(sh.fill, Some(Paint::Bitmap { bitmap: photo, repeat: false, matrix: add_ani_geom::Affine::IDENTITY }));
+    assert_eq!(sh.path.bounds(), add_ani_geom::Rect::new(0.0, 0.0, 2.0, 1.0));
     assert_eq!(els[0].transform.m, [10.0, 0.0, 0.0, 10.0, 5.0, 6.0]);
     // A bitmap fill keeps its matrix, in pixels (twips scale removed), and repeats.
     let ElementKind::Shape(fill) = &els[2].kind else { panic!() };
-    assert_eq!(fill.fill, Some(Paint::Bitmap { bitmap: photo, repeat: true, matrix: anicraft_geom::Affine { m: [2.0, 0.0, 0.0, 2.0, 100.0, 50.0] } }));
+    assert_eq!(fill.fill, Some(Paint::Bitmap { bitmap: photo, repeat: true, matrix: add_ani_geom::Affine { m: [2.0, 0.0, 0.0, 2.0, 100.0, 50.0] } }));
     // The renderer gets the pixels with the items.
     let list = evaluate(&doc, 0);
     assert_eq!(list.items.iter().filter(|i| i.image.is_some()).count(), 3);
     // Library folders come across (ADR 0050): the item's path places it, empty ones are kept,
     // and Allow Smoothing is read (on unless the file turns it off).
-    let path = |i| doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Bitmap(i)));
+    let path = |i| doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Bitmap(i)));
     assert_eq!((path(doc.bitmaps[0].id).as_str(), path(doc.bitmaps[1].id).as_str()), ("Art/photo.png", "packed.png"));
-    let folders: Vec<String> = doc.library_tree.folders.iter().map(|f| doc.entry_path(anicraft_doc::LibraryEntry::Folder(f.id))).collect();
+    let folders: Vec<String> = doc.library_tree.folders.iter().map(|f| doc.entry_path(add_ani_doc::LibraryEntry::Folder(f.id))).collect();
     assert_eq!(folders, ["Art", "Empty", "Empty/Inner"]);
     assert_eq!(report.kept.get("library folders"), Some(&1));
     assert_eq!((doc.bitmaps[0].smoothing, doc.bitmaps[1].smoothing), (true, false));
@@ -433,7 +433,7 @@ fn hinted_doc(first: &str, second: &str) -> &'static str {
 
 #[test]
 fn shape_hints_come_across_in_either_form() {
-    use anicraft_geom::{PathCmd, Vec2};
+    use add_ani_geom::{PathCmd, Vec2};
     let both_in_one = hinted_doc(r#"<shapeHints><ShapeHint index="0" startPoint="0, 0" endPoint="300, 50"/></shapeHints>"#, "");
     // One list per keyframe, matched by letter; the second point a pixel off the edge snaps on.
     let per_key = hinted_doc(r#"<shapeHints><ShapeHint name="a" x="0" y="0"/></shapeHints>"#, r#"<shapeHints><ShapeHint name="a" x="299" y="50.5"/></shapeHints>"#);
@@ -443,8 +443,8 @@ fn shape_hints_come_across_in_either_form() {
         let l = &d.timeline(0).layers[0];
         let k = &l.keyframes[0];
         assert_eq!(k.hints.len(), 1);
-        assert!(anicraft_doc::placed_on(&k.elements, k.hints[0].start).is_some());
-        assert!(anicraft_doc::placed_on(&l.keyframes[1].elements, k.hints[0].end).is_some(), "{:?}", k.hints[0].end);
+        assert!(add_ani_doc::placed_on(&k.elements, k.hints[0].start).is_some());
+        assert!(add_ani_doc::placed_on(&l.keyframes[1].elements, k.hints[0].end).is_some(), "{:?}", k.hints[0].end);
         // Halfway the square's corner is halfway to the triangle's tip.
         let dl = evaluate(&d, 5);
         let want = Vec2::new(0.0, 0.0).lerp(k.hints[0].end, 0.5);
@@ -466,10 +466,10 @@ fn shape_hints_come_across_as_animate_writes_them() {
     let l = &d.timeline(0).layers[0];
     let k = &l.keyframes[0];
     assert_eq!(k.hints.len(), 1);
-    assert!(k.hints[0].start.distance(anicraft_geom::Vec2::new(0.0, 0.0)) < 1e-3, "{:?}", k.hints[0]);
-    assert!(k.hints[0].end.distance(anicraft_geom::Vec2::new(300.0, 50.0)) < 1e-3, "{:?}", k.hints[0]);
-    assert!(anicraft_doc::placed_on(&k.elements, k.hints[0].start).is_some());
-    assert!(anicraft_doc::placed_on(&l.keyframes[1].elements, k.hints[0].end).is_some());
+    assert!(k.hints[0].start.distance(add_ani_geom::Vec2::new(0.0, 0.0)) < 1e-3, "{:?}", k.hints[0]);
+    assert!(k.hints[0].end.distance(add_ani_geom::Vec2::new(300.0, 50.0)) < 1e-3, "{:?}", k.hints[0]);
+    assert!(add_ani_doc::placed_on(&k.elements, k.hints[0].start).is_some());
+    assert!(add_ani_doc::placed_on(&l.keyframes[1].elements, k.hints[0].end).is_some());
     // Either spelling gives the same hints.
     let native = hinted_doc(r#"<shapeHints><ShapeHint startPoint="0, 0" endPoint="300, 50"/></shapeHints>"#, "");
     let (n, _) = import(&HashMap::from([("DOMDocument.xml", native)])).unwrap();
@@ -525,9 +525,9 @@ fn eases_names_and_loop_modes_the_corpus_found_missing() {
     let doc: &'static str = Box::leak(doc.into_boxed_str());
     let clip = r#"<DOMSymbolItem name="Clip"><timeline><DOMTimeline name="Clip"/></timeline></DOMSymbolItem>"#;
     let (d, report) = import(&HashMap::from([("DOMDocument.xml", doc), ("LIBRARY/Clip.xml", clip)])).unwrap();
-    use anicraft_doc::{CustomEase, EaseGroup, Easing};
+    use add_ani_doc::{CustomEase, EaseGroup, Easing};
     let tween = |l: usize| d.timeline(0).layers[l].keyframes[0].tween.clone().unwrap();
-    let v = |p: &[(f32, f32)]| p.iter().map(|(x, y)| anicraft_geom::Vec2::new(*x, *y)).collect::<Vec<_>>();
+    let v = |p: &[(f32, f32)]| p.iter().map(|(x, y)| add_ani_geom::Vec2::new(*x, *y)).collect::<Vec<_>>();
     let two = CustomEase::from_flat(&v(&[(0.0, 0.0), (0.2, 0.0), (0.3, 0.5), (0.5, 0.5), (0.7, 0.5), (0.8, 1.0), (1.0, 1.0)])).unwrap();
     assert_eq!(tween(0).easing, Easing::Custom(std::sync::Arc::new(two)), "a two-segment curve, exactly");
     assert!((tween(0).easing.apply(0.5) - 0.5).abs() < 1e-5 && tween(0).easing.apply(0.25) < 0.4);
@@ -574,7 +574,7 @@ trace(n);]]></script></Actionscript><elements><DOMSymbolInstance libraryItemName
     let (d, report) = import(&files).unwrap();
     let s = d.timeline(0).layers[0].keyframes[0].script.as_ref().and_then(|s| s.source()).unwrap();
     assert_eq!(s.text, "var n:int = 1 < 2 ? 1 : 0; // <tags> & \"quotes\"\ntrace(n);", "verbatim");
-    assert_eq!(s.language, anicraft_doc::Language::ActionScript1or2, "the current publish profile says ActionScript 2");
+    assert_eq!(s.language, add_ani_doc::Language::ActionScript1or2, "the current publish profile says ActionScript 2");
     assert!(d.timeline(0).layers[0].keyframes[1].script.is_none(), "a blank script is nothing");
     assert_eq!(d.document_class, "com.example.Main");
     let linkage: Vec<Option<(&str, &str)>> = d.library.iter().map(|s| s.linkage.as_ref().map(|l| (l.class.as_str(), l.base.as_str()))).collect();
@@ -620,7 +620,7 @@ fn shared_symbol_metadata_views_keep_prefixed_library_mapping_and_defaults() {
     assert_eq!(panel.linkage.as_ref().map(|linkage| (linkage.class.as_str(), linkage.base.as_str())), Some(("ui.Panel", "flash.display.MovieClip")));
     let grid = panel.scale_grid.expect("all four finite guide attributes form a grid");
     assert_eq!((grid.left, grid.right, grid.top, grid.bottom), (10.0, 90.0, 10.0, 30.0));
-    let folder_paths: Vec<String> = doc.library_tree.folders.iter().map(|folder| doc.entry_path(anicraft_doc::LibraryEntry::Folder(folder.id))).collect();
+    let folder_paths: Vec<String> = doc.library_tree.folders.iter().map(|folder| doc.entry_path(add_ani_doc::LibraryEntry::Folder(folder.id))).collect();
     assert_eq!(folder_paths, ["Empty", "Ui"]);
     assert!(!report.skipped.contains_key("missing library files"), "non-Include extension nodes are ignored");
 }
@@ -679,7 +679,7 @@ fn group_members_keep_their_own_placement() {
 
 #[test]
 fn stroke_caps_joints_dashes_and_dots_come_across() {
-    use anicraft_doc::{Cap, Dash, Join, StrokeStyle};
+    use add_ani_doc::{Cap, Dash, Join, StrokeStyle};
     let read = |xml: &str| {
         let el = crate::xml::parse(xml.as_bytes()).unwrap();
         let mut report = crate::Report::default();
@@ -736,7 +736,7 @@ const PUSH: &str = r##"<DOMSymbolItem name="Push" symbolType="button"><timeline>
 
 #[test]
 fn sounds_in_the_package_come_across_on_frames_and_buttons_states() {
-    let wav = anicraft_doc::audio::wav::encode(8000, 1, &[0.25; 800], anicraft_doc::audio::wav::Bits::Int16);
+    let wav = add_ani_doc::audio::wav::encode(8000, 1, &[0.25; 800], add_ani_doc::audio::wav::Bits::Int16);
     let files: HashMap<String, Vec<u8>> = HashMap::from([
         ("DOMDocument.xml".to_string(), SOUND_DOC.as_bytes().to_vec()),
         ("LIBRARY/Push.xml".to_string(), PUSH.as_bytes().to_vec()),
@@ -749,27 +749,27 @@ fn sounds_in_the_package_come_across_on_frames_and_buttons_states() {
     let (doc, report) = import_with(&read).unwrap();
     assert_eq!(doc.sounds.iter().map(|s| (s.name.as_str(), s.rate, s.frames)).collect::<Vec<_>>(), [("click.wav", 8000, 800)]);
     let click = doc.sounds[0].id;
-    let path = doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Sound(click)));
+    let path = doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Sound(click)));
     assert_eq!(path, "Sounds/click.wav", "in its Library folder");
     // The main timeline's: Start, three times.
     let music = doc.timeline(0).layers[0].keyframes[0].sound.clone().unwrap();
-    assert_eq!((music.sound, music.sync, music.repeat, music.looping), (click, anicraft_doc::SoundSync::Start, 3, false));
+    assert_eq!((music.sound, music.sync, music.repeat, music.looping), (click, add_ani_doc::SoundSync::Start, 3, false));
     // The button's Over and Down frames keep theirs; the Hit frame's sound isn't readable.
     let push = doc.library.iter().find(|s| s.name == "Push").unwrap();
     let on = |f: u32| push.timeline.layers[0].keyframes.iter().find(|k| k.start == f).and_then(|k| k.sound.clone());
-    assert_eq!(on(1).map(|s| (s.sound, s.sync)), Some((click, anicraft_doc::SoundSync::Event)));
-    assert_eq!(on(2).map(|s| (s.sound, s.sync)), Some((click, anicraft_doc::SoundSync::Stream)));
+    assert_eq!(on(1).map(|s| (s.sound, s.sync)), Some((click, add_ani_doc::SoundSync::Event)));
+    assert_eq!(on(2).map(|s| (s.sound, s.sync)), Some((click, add_ani_doc::SoundSync::Stream)));
     assert_eq!(on(3), None);
-    assert_eq!(on(2).map(|s| s.effect), Some(anicraft_doc::sound::SoundEffect::FadeIn), "the effect comes across (ADR 0086)");
+    assert_eq!(on(2).map(|s| s.effect), Some(add_ani_doc::sound::SoundEffect::FadeIn), "the effect comes across (ADR 0086)");
     // Sounds that don't come across are named, with their format (ADR 0086).
-    assert_eq!(report.names.get("sounds in formats AniCraft can't decode"), Some(&vec!["private.mp3: Animate's own sound data".to_string()]));
+    assert_eq!(report.names.get("sounds in formats ADD Ani can't decode"), Some(&vec!["private.mp3: Animate's own sound data".to_string()]));
     assert_eq!(report.names.get("missing sound files"), Some(&vec!["gone.wav".to_string()]));
     assert_eq!(report.skipped.get("frame sounds whose sound isn't in the package"), Some(&1));
     assert!(report.summary().contains("1 missing sound files (gone.wav)"), "{}", report.summary());
     // In the player, going over the button starts its Over sound.
-    use anicraft_doc::player::{Event, NoScripts, input, start};
+    use add_ani_doc::player::{Event, NoScripts, input, start};
     let s = start(&doc, &mut NoScripts);
-    let s = input(&doc, &s.state, &[Event::Move(anicraft_geom::Vec2::new(10.0, 10.0))], &mut NoScripts);
+    let s = input(&doc, &s.state, &[Event::Move(add_ani_geom::Vec2::new(10.0, 10.0))], &mut NoScripts);
     assert_eq!(s.sounds.iter().map(|x| x.sound.sound).collect::<Vec<_>>(), [click]);
 }
 
@@ -797,10 +797,10 @@ fn hostile_sound_files_are_bounded_and_named() {
         let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> { Ok(files.get(p).cloned()) };
         import_with(&read).unwrap()
     };
-    let good = anicraft_doc::audio::wav::encode(8000, 2, &[0.5; 1600], anicraft_doc::audio::wav::Bits::Int16);
+    let good = add_ani_doc::audio::wav::encode(8000, 2, &[0.5; 1600], add_ani_doc::audio::wav::Bits::Int16);
     let (d, _) = open(good.clone());
     assert_eq!(d.sounds[0].frames, 800);
-    assert_eq!(d.timeline(0).layers[0].keyframes[0].sound.as_ref().unwrap().repeat, anicraft_doc::sound::MAX_REPEAT, "repeats bounded");
+    assert_eq!(d.timeline(0).layers[0].keyframes[0].sound.as_ref().unwrap().repeat, add_ani_doc::sound::MAX_REPEAT, "repeats bounded");
     // Every cut: read for what it holds, or named.
     for cut in 0..good.len() {
         let (d, r) = open(good[..cut].to_vec());
@@ -819,7 +819,7 @@ fn hostile_sound_files_are_bounded_and_named() {
     wide[32..34].copy_from_slice(&64u16.to_le_bytes());
     wide.truncate(44 + 10);
     let (d, r) = open(wide);
-    assert!(d.sounds.is_empty() && r.skipped.get("sounds in formats AniCraft can't decode") == Some(&1), "{r:?}");
+    assert!(d.sounds.is_empty() && r.skipped.get("sounds in formats ADD Ani can't decode") == Some(&1), "{r:?}");
 }
 
 /// ADR 0086: the report names what didn't come across, a few per kind in the summary line.
@@ -881,8 +881,8 @@ fn grouped_instance_is_not_scaled_twice() {
     let files = HashMap::from([("DOMDocument.xml", document), ("LIBRARY/Box.xml", symbol)]);
     let (doc, _) = import(&files).unwrap();
     let els = &doc.timeline(0).layers[0].keyframes[0].elements;
-    let corners = |m: anicraft_geom::Affine| {
-        let (a, b) = (m.apply(anicraft_geom::Vec2::new(0.0, 0.0)), m.apply(anicraft_geom::Vec2::new(200.0, 200.0)));
+    let corners = |m: add_ani_geom::Affine| {
+        let (a, b) = (m.apply(add_ani_geom::Vec2::new(0.0, 0.0)), m.apply(add_ani_geom::Vec2::new(200.0, 200.0)));
         [a.x, a.y, b.x, b.y].map(|v| (v * 1000.0).round() / 1000.0)
     };
     let grouped = els[0].transform.mul(&els[0].kind.group_members()[0].transform);
@@ -899,7 +899,7 @@ fn grouped_instance_is_not_scaled_twice() {
 
 #[test]
 fn folder_packages_refuse_backslash_paths_that_leave_the_package() {
-    let dir = std::env::temp_dir().join(format!("anicraft-xfl-escape-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-xfl-escape-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("LIBRARY")).unwrap();
     std::fs::write(dir.join("DOMDocument.xml"), r#"<DOMDocument><symbols><Include href="..\Ball.xml"/></symbols></DOMDocument>"#).unwrap();
     // On Windows this lands outside LIBRARY; elsewhere it is a file named `..\Ball.xml`.
@@ -912,7 +912,7 @@ fn folder_packages_refuse_backslash_paths_that_leave_the_package() {
 
 #[test]
 fn folder_import_enforces_full_path_boundaries() {
-    let dir = std::env::temp_dir().join(format!("anicraft-xfl-bounds-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-xfl-bounds-{}", std::process::id()));
     let outside = dir.join("outside");
     let pkg = dir.join("pkg");
     std::fs::create_dir_all(&outside).unwrap();
@@ -937,7 +937,7 @@ fn folder_import_enforces_full_path_boundaries() {
 
     #[cfg(unix)]
     {
-        let dir2 = std::env::temp_dir().join(format!("anicraft-xfl-dirsym-{}", std::process::id()));
+        let dir2 = std::env::temp_dir().join(format!("add-ani-xfl-dirsym-{}", std::process::id()));
         let ext = dir2.join("ext");
         let pkg2 = dir2.join("pkg");
         std::fs::create_dir_all(&ext).unwrap();
@@ -997,7 +997,7 @@ fn valid_long_bitmap_sequence_imports_under_budget() {
     assert!(!report.skipped.contains_key("bitmaps past the import pixel budget"));
 }
 
-/// A bitmap in Animate's own data layout (`anicraft_flamedia`), written from its grammar:
+/// A bitmap in Animate's own data layout (`add_ani_flamedia`), written from its grammar:
 /// premultiplied A,R,G,B rows in zlib chunks.
 fn animate_bitmap(width: u16, height: u16, argb: &[u8]) -> Vec<u8> {
     let mut out = vec![3, 5];
@@ -1052,20 +1052,20 @@ fn bitmaps_and_sounds_in_animates_own_data_layout_come_across() {
     assert_eq!(doc.bitmaps.iter().map(|b| (b.name.as_str(), b.width, b.height)).collect::<Vec<_>>(), [("badge.png", 2, 2)]);
     let px = doc.bitmaps[0].pixels().unwrap();
     assert_eq!(px.rgba, [255, 0, 0, 255, 0, 0, 255, 128, 0, 0, 0, 0, 0x23, 0x1f, 0x20, 255], "straight alpha, A,R,G,B order");
-    let path = doc.entry_path(anicraft_doc::LibraryEntry::Item(anicraft_doc::LibraryItem::Bitmap(doc.bitmaps[0].id)));
+    let path = doc.entry_path(add_ani_doc::LibraryEntry::Item(add_ani_doc::LibraryItem::Bitmap(doc.bitmaps[0].id)));
     assert_eq!(path, "Copyright/badge.png");
     assert_eq!(doc.timeline(0).layers[1].keyframes[0].elements.len(), 1, "its instance is placed");
-    assert_eq!(report.names.get("bitmaps in Animate's own format AniCraft can't decode"), Some(&vec!["cut.png: the data is cut short".to_string()]));
+    assert_eq!(report.names.get("bitmaps in Animate's own format ADD Ani can't decode"), Some(&vec!["cut.png: the data is cut short".to_string()]));
 
     let sounds: Vec<_> = doc.sounds.iter().map(|s| (s.name.as_str(), s.format, s.rate, s.channels, s.frames)).collect();
-    use anicraft_doc::SoundFormat::Wav;
+    use add_ani_doc::SoundFormat::Wav;
     assert_eq!(sounds, [("blip", Wav, 44_100, 2, 3), ("hum", Wav, 22_050, 1, 4)]);
     let blip = doc.sounds[0].decoded().unwrap();
     assert_eq!(blip.pcm.samples, [0.0, 0.5, -0.5, 0.0, 32_767.0 / 32_768.0, -1.0], "left, right interleaved, bit for bit");
     assert_eq!(doc.timeline(0).layers[0].keyframes[0].sound.as_ref().map(|s| s.sound), Some(doc.sounds[0].id));
     assert_eq!(
-        report.names.get("sounds in formats AniCraft can't decode"),
-        Some(&vec!["Audio/eight: Animate's own sound data (8-bit sound data, which AniCraft doesn't read yet)".to_string(), "Audio/other: Animate's own sound data".to_string()])
+        report.names.get("sounds in formats ADD Ani can't decode"),
+        Some(&vec!["Audio/eight: Animate's own sound data (8-bit sound data, which ADD Ani doesn't read yet)".to_string(), "Audio/other: Animate's own sound data".to_string()])
     );
 }
 
@@ -1094,7 +1094,7 @@ fn bitmaps_in_animates_own_data_share_one_pixel_budget() {
     ]);
     let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> { Ok(files.get(p).cloned()) };
     const OVER: &str = "bitmaps past the import pixel budget";
-    const BAD: &str = "bitmaps in Animate's own format AniCraft can't decode";
+    const BAD: &str = "bitmaps in Animate's own format ADD Ani can't decode";
 
     // Room for one 2 x 2 image (4 pixels) and one 1 x 1. The cut one fails and costs
     // nothing; the second square and the junk are refused from their headers, never inflated;
@@ -1120,7 +1120,7 @@ fn bitmaps_in_animates_own_data_share_one_pixel_budget() {
 fn a_wav_or_ogg_or_mp3_data_file_of_the_raw_pcm_length_is_read_as_that_file() {
     // 100 frames of 8 kHz mono WAV, whose length is also a whole number of frames of the item's
     // own 44.1 kHz stereo raw PCM, and the item's sampleCount says that many.
-    let wav = anicraft_doc::audio::wav::encode(8000, 1, &[0.25; 100], anicraft_doc::audio::wav::Bits::Int16);
+    let wav = add_ani_doc::audio::wav::encode(8000, 1, &[0.25; 100], add_ani_doc::audio::wav::Bits::Int16);
     assert_eq!(wav.len() % 4, 0);
     let doc = format!(
         r#"<DOMDocument width="200" height="100"><media><DOMSoundItem name="tone" soundDataHRef="M 1 1.dat" format="44kHz 16bit Stereo" sampleCount="{}"/></media></DOMDocument>"#,
@@ -1130,7 +1130,7 @@ fn a_wav_or_ogg_or_mp3_data_file_of_the_raw_pcm_length_is_read_as_that_file() {
     let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> { Ok(files.get(p).cloned()) };
     let (doc, report) = import_with(&read).unwrap();
     let sounds: Vec<_> = doc.sounds.iter().map(|s| (s.name.as_str(), s.format, s.rate, s.channels, s.frames)).collect();
-    assert_eq!(sounds, [("tone", anicraft_doc::SoundFormat::Wav, 8_000, 1, 100)], "the WAV itself, not its bytes as PCM");
+    assert_eq!(sounds, [("tone", add_ani_doc::SoundFormat::Wav, 8_000, 1, 100)], "the WAV itself, not its bytes as PCM");
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
 }
 
@@ -1139,25 +1139,25 @@ fn a_damaged_wav_of_the_raw_pcm_length_stays_raw_pcm() {
     // An 8 kHz mono WAV of four samples whose data chunk claims 1,000,000 bytes: its decoder
     // would read the four (it forgives the overstated length), but the file isn't whole, so it
     // is the item's 44.1 kHz PCM, a sample for every two bytes.
-    let mut wav = anicraft_doc::audio::wav::encode(8000, 1, &[0.25; 4], anicraft_doc::audio::wav::Bits::Int16);
+    let mut wav = add_ani_doc::audio::wav::encode(8000, 1, &[0.25; 4], add_ani_doc::audio::wav::Bits::Int16);
     let samples = wav.len() / 2;
     let data_at = wav.windows(4).position(|w| w == b"data").unwrap() + 4;
     wav[data_at..data_at + 4].copy_from_slice(&1_000_000u32.to_le_bytes());
-    assert!(anicraft_doc::Sound::from_data(anicraft_doc::SoundId(0), "w", wav.clone()).is_ok(), "the decoder forgives it");
+    assert!(add_ani_doc::Sound::from_data(add_ani_doc::SoundId(0), "w", wav.clone()).is_ok(), "the decoder forgives it");
     let doc = format!(r#"<DOMDocument width="200" height="100"><media><DOMSoundItem name="tone" soundDataHRef="M 1 1.dat" format="44kHz 16bit Mono" sampleCount="{samples}"/></media></DOMDocument>"#);
     let files: HashMap<String, Vec<u8>> = HashMap::from([("DOMDocument.xml".to_string(), doc.into_bytes()), ("bin/M 1 1.dat".to_string(), wav)]);
     let read = |p: &str| -> Result<Option<Vec<u8>>, XflError> { Ok(files.get(p).cloned()) };
     let (doc, report) = import_with(&read).unwrap();
     let sounds: Vec<_> = doc.sounds.iter().map(|s| (s.format, s.rate, s.channels, s.frames)).collect();
-    assert_eq!(sounds, [(anicraft_doc::SoundFormat::Wav, 44_100, 1, samples as u64)], "the item's PCM, not the cut-short WAV");
+    assert_eq!(sounds, [(add_ani_doc::SoundFormat::Wav, 44_100, 1, samples as u64)], "the item's PCM, not the cut-short WAV");
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
 }
 
 #[test]
 fn only_whole_containers_win_over_raw_pcm() {
     use crate::import::complete_container;
-    use anicraft_doc::audio::Format;
-    let whole = anicraft_doc::audio::wav::encode(8000, 1, &[0.25; 4], anicraft_doc::audio::wav::Bits::Int16);
+    use add_ani_doc::audio::Format;
+    let whole = add_ani_doc::audio::wav::encode(8000, 1, &[0.25; 4], add_ani_doc::audio::wav::Bits::Int16);
     assert!(complete_container(&whole, Format::Wav));
     assert!(!complete_container(&whole[..whole.len() - 1], Format::Wav), "cut short");
     let mut no_data = whole.clone();
@@ -1193,7 +1193,7 @@ fn raw_pcm_that_starts_like_a_sound_file_stays_raw_pcm() {
     let mut media = String::new();
     let mut files: HashMap<String, Vec<u8>> = HashMap::new();
     for (n, head) in heads.iter().enumerate() {
-        assert!(anicraft_doc::audio::Format::sniff(head).is_some(), "{head:?} starts like a sound file");
+        assert!(add_ani_doc::audio::Format::sniff(head).is_some(), "{head:?} starts like a sound file");
         media.push_str(&format!(r#"<DOMSoundItem name="s{n}" soundDataHRef="M {n} {n}.dat" format="44kHz 16bit Mono" sampleCount="8"/>"#));
         files.insert(format!("bin/M {n} {n}.dat"), head.to_vec());
     }
@@ -1204,7 +1204,7 @@ fn raw_pcm_that_starts_like_a_sound_file_stays_raw_pcm() {
     assert!(report.skipped.is_empty(), "{:?}", report.names);
     assert_eq!(doc.sounds.len(), heads.len());
     for (sound, head) in doc.sounds.iter().zip(heads) {
-        assert_eq!((sound.format, sound.rate, sound.channels, sound.frames), (anicraft_doc::SoundFormat::Wav, 44_100, 1, 8), "{}", sound.name);
+        assert_eq!((sound.format, sound.rate, sound.channels, sound.frames), (add_ani_doc::SoundFormat::Wav, 44_100, 1, 8), "{}", sound.name);
         let want: Vec<f32> = head.as_chunks::<2>().0.iter().map(|s| f32::from(i16::from_le_bytes(*s)) / 32_768.0).collect();
         assert_eq!(sound.decoded().unwrap().pcm.samples, want, "{}: bit for bit", sound.name);
     }

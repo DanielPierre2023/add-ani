@@ -4,7 +4,7 @@
 use super::*;
 use crate::skin::{Binding, Influence, anchors, rebind};
 use crate::{BlendMode, ColorEffect, ElementKind, LoopMode, Paint, Rgba, Shape, SymbolId};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use std::f32::consts::FRAC_PI_2;
 
 const BODY: ElementId = ElementId(10);

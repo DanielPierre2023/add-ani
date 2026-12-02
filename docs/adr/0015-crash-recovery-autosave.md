@@ -21,7 +21,7 @@ That must never happen on the UI thread.
    with a generated id. Its copy lives in the recovery folder as `<id>.anicraft` (an ordinary
    `.anicraft` file) with a description `<id>.json` (original path, display name, time, app
    version, frames, scenes). The folder is `Recovery` in the per-OS settings folder
-   (`platform::recovery_dir`; `ANICRAFT_RECOVERY_DIR` overrides it). Ids are restricted to
+   (`platform::recovery_dir`; `ADD_ANI_RECOVERY_DIR` overrides it). Ids are restricted to
    `[A-Za-z0-9_-]`, so a copy can never be written outside the folder, and a write refuses a
    target that is the user's document or a file that isn't a recovery copy.
 2. **Atomic writes.** Each file goes to `<name>.tmp`, is flushed to disk (`sync_all`) and renamed
@@ -30,7 +30,7 @@ That must never happen on the UI thread.
    (`std::fs::File::try_lock`, Rust 1.89+; `LockFileEx` on Windows, `flock` elsewhere). The OS
    drops the lock when the process ends, however it ends, so at start-up a copy whose lock can
    be taken was left by a session that didn't close cleanly, and one whose lock is held belongs
-   to another open AniCraft window and is not offered. No heartbeat files, no PIDs to guess
+   to another open ADD Ani window and is not offered. No heartbeat files, no PIDs to guess
    about. Stale locks with no copy are pruned at start.
 4. **Background writer.** `recovery::Autosaver` owns a thread. The shell hands it a snapshot
    (O(1)); the thread serializes and writes. Jobs run in order (a clear after a save can never

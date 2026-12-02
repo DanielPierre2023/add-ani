@@ -26,7 +26,7 @@ pub enum Kind {
     /// An export format (File › Export, `file.export_plugin`): it is handed the movie's
     /// evaluated frames, never the document, and returns the file's bytes from `ac_export`.
     Exporter,
-    /// Named eases, each a pure function of time (`ac_ease`) that AniCraft samples into a table
+    /// Named eases, each a pure function of time (`ac_ease`) that ADD Ani samples into a table
     /// once, when the plug-in loads; a tween that uses one keeps the table.
     Ease,
 }

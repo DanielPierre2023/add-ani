@@ -12,9 +12,9 @@ use crate::a11y::Named;
 use crate::app::App;
 use crate::icons::Icon;
 use crate::theme::{FORM_LABEL_DOCK, T, Type, font, form_row, text, with_type};
-use anicraft_engine::doc::actions::{Action, ButtonEvent, FrameRef, FrameScript, KINDS, Language, Property, Seg, SourceScript, Target};
-use anicraft_engine::doc::{Document, Element, ElementKind, LayerId, LayerKind, SymbolId, SymbolKind, Timeline};
-use anicraft_engine::plugins::Kind;
+use add_ani_engine::doc::actions::{Action, ButtonEvent, FrameRef, FrameScript, KINDS, Language, Property, Seg, SourceScript, Target};
+use add_ani_engine::doc::{Document, Element, ElementKind, LayerId, LayerKind, SymbolId, SymbolKind, Timeline};
+use add_ani_engine::plugins::Kind;
 use serde_json::{Value, json};
 
 /// Which list the panel edits.
@@ -70,7 +70,7 @@ fn selected_input(app: &App) -> Option<Element> {
     let sel = app.s.selected_elements();
     let [(_, e)] = sel.as_slice() else { return None };
     let ElementKind::Text(t) = &e.kind else { return None };
-    t.field.as_ref().is_some_and(|f| f.kind == anicraft_engine::doc::TextKind::Input).then(|| (**e).clone())
+    t.field.as_ref().is_some_and(|f| f.kind == add_ani_engine::doc::TextKind::Input).then(|| (**e).clone())
 }
 
 /// The panel's contents, wherever it is.
@@ -142,7 +142,7 @@ pub fn scripted(doc: &Document) -> bool {
 pub fn class_field(ui: &mut egui::Ui, field: &str, current: &str, name: &str, hint: &str) -> Option<String> {
     let id = ui.make_persistent_id(field);
     let mut draft: String = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| current.to_string());
-    let ok = draft.trim().is_empty() || anicraft_engine::doc::actions::valid_class_name(draft.trim());
+    let ok = draft.trim().is_empty() || add_ani_engine::doc::actions::valid_class_name(draft.trim());
     let mut edit = egui::TextEdit::singleline(&mut draft).desired_width(crate::theme::fit(ui, 170.0)).font(font(Type::Path)).hint_text(tr!("none"));
     if !ok {
         edit = edit.text_color(T.error);
@@ -165,7 +165,7 @@ fn keeps_script(tl: &Timeline) -> bool {
     tl.layers.iter().any(|l| l.keyframes.iter().any(|k| is_kept(k)))
 }
 
-fn is_kept(k: &anicraft_engine::doc::Keyframe) -> bool {
+fn is_kept(k: &add_ani_engine::doc::Keyframe) -> bool {
     matches!(k.script, Some(FrameScript::Source(_)))
 }
 
@@ -308,8 +308,8 @@ fn char_index(text: &str, line: u32, column: u32) -> usize {
 /// Under the editor: whether the script runs (ADR 0013 tiers 2 and 2.5), what in it is
 /// ignored, and each problem that keeps it from running, where it is (`links`: names it takes
 /// from other frames that its timeline doesn't have). Clicking a problem puts the cursor there.
-fn script_status(ui: &mut egui::Ui, src: &SourceScript, links: &[anicraft_engine::doc::actions::as3::Problem], text_shown: &str, editor: egui::Id) {
-    let row = |ui: &mut egui::Ui, p: &anicraft_engine::doc::actions::as3::Problem, color: egui::Color32| {
+fn script_status(ui: &mut egui::Ui, src: &SourceScript, links: &[add_ani_engine::doc::actions::as3::Problem], text_shown: &str, editor: egui::Id) {
+    let row = |ui: &mut egui::Ui, p: &add_ani_engine::doc::actions::as3::Problem, color: egui::Color32| {
         // The engine marks code with backticks (for the CLI and agents); here it reads plainly.
         let message = p.message.replace('`', "");
         let label = match p.pos() {
@@ -387,8 +387,8 @@ fn script_view(app: &mut App, ui: &mut egui::Ui, t: &FrameTarget, src: Option<&S
     // Names it takes from other frames of its timeline that aren't there (ADR 0052).
     let links = match src.map(|s| s.compiled()) {
         Some(Ok(c)) if t.runs => {
-            let which = t.base.get("symbol").and_then(Value::as_u64).map_or(anicraft_engine::doc::player::TimelineRef::Root, |id| anicraft_engine::doc::player::TimelineRef::Symbol(SymbolId(id)));
-            anicraft_engine::doc::player::link_problems(&app.s.doc, which, c)
+            let which = t.base.get("symbol").and_then(Value::as_u64).map_or(add_ani_engine::doc::player::TimelineRef::Root, |id| add_ani_engine::doc::player::TimelineRef::Symbol(SymbolId(id)));
+            add_ani_engine::doc::player::link_problems(&app.s.doc, which, c)
         }
         _ => Vec::new(),
     };
@@ -446,7 +446,7 @@ fn script_view(app: &mut App, ui: &mut egui::Ui, t: &FrameTarget, src: Option<&S
             ui.label(text(Type::Caption, tr!("Kept with the document as written. ActionScript 3.0 that controls the timeline runs in Test Movie and the HTML canvas export.")));
         }
         Some(false) => {
-            ui.label(text(Type::Caption, tr!("A script runs only when all of it is in the ActionScript 3.0 subset AniCraft runs: timeline control (stop, play, go to a frame or label), mouse listeners, trace, and setting x, y, alpha, visible, rotation and scale on named instances. Until then it is kept as written and doesn't run.")));
+            ui.label(text(Type::Caption, tr!("A script runs only when all of it is in the ActionScript 3.0 subset ADD Ani runs: timeline control (stop, play, go to a frame or label), mouse listeners, trace, and setting x, y, alpha, visible, rotation and scale on named instances. Until then it is kept as written and doesn't run.")));
         }
         Some(true) => {}
     }
@@ -488,7 +488,7 @@ fn frame_target(app: &mut App, ui: &mut egui::Ui, doc: &Document) -> Option<Fram
             let sym = doc.symbol(sid)?;
             let clip = sym.kind == SymbolKind::MovieClip;
             // A movie clip's layers that run; on other symbols, the layers that keep a script.
-            let offered = |l: &anicraft_engine::doc::Layer| if clip { !matches!(l.kind, LayerKind::Folder | LayerKind::Guide) } else { l.keyframes.iter().any(|k| is_kept(k)) };
+            let offered = |l: &add_ani_engine::doc::Layer| if clip { !matches!(l.kind, LayerKind::Folder | LayerKind::Guide) } else { l.keyframes.iter().any(|k| is_kept(k)) };
             let layers: Vec<(LayerId, String)> = sym.timeline.layers.iter().filter(|l| offered(l)).map(|l| (l.id, l.name.clone())).collect();
             let lid = app.actions.layer.filter(|l| layers.iter().any(|(x, _)| x == l)).or_else(|| layers.first().map(|(l, _)| *l))?;
             app.actions.layer = Some(lid);
@@ -506,7 +506,7 @@ fn frame_target(app: &mut App, ui: &mut egui::Ui, doc: &Document) -> Option<Fram
             });
             let k = layer.keyframe_at(app.actions.frame).or_else(|| layer.keyframes.first().map(|k| &**k))?;
             app.actions.frame = k.start;
-            let shown = |k: &anicraft_engine::doc::Keyframe| if k.label.is_empty() { format!("{}", k.start + 1) } else { format!("{} “{}”", k.start + 1, k.label) };
+            let shown = |k: &add_ani_engine::doc::Keyframe| if k.label.is_empty() { format!("{}", k.start + 1) } else { format!("{} “{}”", k.start + 1, k.label) };
             form_row(ui, FORM_LABEL_DOCK, tr!("Keyframe"), |ui| {
                 with_type(ui, Type::Data, |ui| {
                     egui::ComboBox::from_id_salt("act_key").width(crate::theme::fit(ui, 180.0)).selected_text(shown(k)).show_ui(ui, |ui| {
@@ -889,7 +889,7 @@ fn fields(ui: &mut egui::Ui, a: &mut Action, cx: &Choices<'_>) -> Option<bool> {
                 }
                 match frame {
                     FrameRef::Number(n) => {
-                        let max = resolved.map_or(anicraft_engine::MAX_FRAME, |(tl, _)| tl.frame_count());
+                        let max = resolved.map_or(add_ani_engine::MAX_FRAME, |(tl, _)| tl.frame_count());
                         let mut shown = *n + 1;
                         if with_type(ui, Type::Data, |ui| ui.add(egui::DragValue::new(&mut shown).range(1..=max.max(1)).speed(0.2))).named(tr!("Frame number")).changed() {
                             *n = shown.saturating_sub(1);

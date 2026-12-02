@@ -8,15 +8,15 @@
 //!   frames, `data.unbind` takes that away, `data.bindings` lists them with the values at the
 //!   playhead, and `data.bake` writes what the bindings show as plain keyframes.
 //!
-//! The model, the sampling and what a binding does to its instance are `anicraft_doc::data`
+//! The model, the sampling and what a binding does to its instance are `add_ani_doc::data`
 //! (pure, applied inside `evaluate`); this module checks params and edits the document.
 
 use crate::data_import::{self, Format, Parsed};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::data::{MAX_BINDINGS, MAX_SPAN, MAX_TABLES, MAX_VALUE, with_values};
-use anicraft_doc::motion::MAX_KEYS;
-use anicraft_doc::{Binding, BoundProperty, DataId, DataTable, Document, Element, ElementId, ElementKind, Interp, LayerId, LayerKind, LibraryItem, LoopMode, SymbolId, SymbolKind, Timeline};
+use add_ani_doc::data::{MAX_BINDINGS, MAX_SPAN, MAX_TABLES, MAX_VALUE, with_values};
+use add_ani_doc::motion::MAX_KEYS;
+use add_ani_doc::{Binding, BoundProperty, DataId, DataTable, Document, Element, ElementId, ElementKind, Interp, LayerId, LayerKind, LibraryItem, LoopMode, SymbolId, SymbolKind, Timeline};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -169,7 +169,7 @@ fn store(s: &mut Session, name: Option<&str>, target: Option<DataId>, parsed: Pa
             }
             let name = match name {
                 Some(n) => {
-                    let n = anicraft_doc::library::clean_name(n).map_err(|e| param(e.to_string()))?;
+                    let n = add_ani_doc::library::clean_name(n).map_err(|e| param(e.to_string()))?;
                     if s.doc.name_taken(None, &n, None) { fresh_name(&s.doc, &n) } else { n }
                 }
                 None => fresh_name(&s.doc, "Table"),

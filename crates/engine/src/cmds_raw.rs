@@ -11,11 +11,11 @@ use crate::cmds_draw::MAX_EXTENT;
 use crate::merge::{self, Part, mergeable, reach};
 use crate::params::*;
 use crate::{CommandSpec, CutOrigin, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind, LayerId};
-use anicraft_geom::planar::SNAP;
-use anicraft_geom::raw::{self as rawgeom, Cubic};
-use anicraft_geom::walk::cubic_point;
-use anicraft_geom::{Path, PathCmd, Rect, Vec2};
+use add_ani_doc::{Element, ElementId, ElementKind, LayerId};
+use add_ani_geom::planar::SNAP;
+use add_ani_geom::raw::{self as rawgeom, Cubic};
+use add_ani_geom::walk::cubic_point;
+use add_ani_geom::{Path, PathCmd, Rect, Vec2};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -267,7 +267,7 @@ pub(crate) fn edit_edge(s: &mut Session, id: ElementId, cmd: usize, old: &Cubic,
         let mut edited = (*x.path).clone();
         let n = if target {
             edited.close_explicitly();
-            let end = edited.point(cmd, anicraft_geom::edit::ANCHOR);
+            let end = edited.point(cmd, add_ani_geom::edit::ANCHOR);
             match (edited.cmds.get_mut(cmd), end) {
                 (Some(c), Some(end)) => {
                     *c = PathCmd::CubicTo(nl[1], nl[2], end);
@@ -421,7 +421,7 @@ fn move_point(s: &mut Session, p: &Value) -> Result<Value> {
     let find = |id: ElementId| els.iter().find(|e| e.id == id);
     let &(id0, cmd0) = points.first().ok_or_else(|| EngineError::State("no point there".into()))?;
     let cur = find(id0).and_then(|e| match &e.kind {
-        ElementKind::Shape(sh) => sh.path.point(cmd0, anicraft_geom::edit::ANCHOR).map(|q| e.transform.apply(q)),
+        ElementKind::Shape(sh) => sh.path.point(cmd0, add_ani_geom::edit::ANCHOR).map(|q| e.transform.apply(q)),
         _ => None,
     });
     let cur = cur.ok_or_else(|| EngineError::Param(format!("no point ({}, {cmd0}) on the active layer", id0.0)))?;

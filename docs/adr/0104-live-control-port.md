@@ -6,14 +6,14 @@
 
 ## Context
 
-`anicraft-cli mcp` gives AI assistants the engine's commands as five MCP tools, but it edits a
+`add-ani-cli mcp` gives AI assistants the engine's commands as five MCP tools, but it edits a
 document inside its own process, with no window. To see the result the person saves, then opens
 the file in the app. Every edit is invisible until then, and the assistant and the person can
 never work on the same document at once.
 
 The sister apps (VectorCraft, CadCraft, FilmCraft, EffectCraft) already let an assistant drive the
 open window through a TCP port on `127.0.0.1`, with a line-per-message JSON protocol and an MCP
-"bridge" that forwards to it. AniCraft should behave the same way.
+"bridge" that forwards to it. ADD Ani should behave the same way.
 
 One lesson from FilmCraft: its token was an environment variable, which a desktop shortcut's
 process received and an MCP server started by the assistant's desktop app did not. Authentication
@@ -21,14 +21,14 @@ must not depend on an environment variable reaching two unrelated processes.
 
 ## Decision
 
-1. **`anicraft --control <port>`** (also `ANICRAFT_CONTROL_PORT`; the flag wins) opens a control
+1. **`add-ani --control <port>`** (also `ADD_ANI_CONTROL_PORT`; the flag wins) opens a control
    port on `127.0.0.1` only. 9878 is the convention (after EffectCraft's 9877). A bad port is an
    error before any window opens. If the port can't be opened (in use), the window opens anyway
    and the status bar says why.
 2. **The protocol is small** (`docs/control-protocol.md`): one JSON object per line each way,
    persistent connections, answered in order. Methods: `hello`, `tools.list`, `tools.call`.
    Replies are `{"id", "ok": true, "result"}` or `{"id", "ok": false, "error"}`.
-3. **One dispatcher for live and headless.** The app depends on the `anicraft-cli` library and
+3. **One dispatcher for live and headless.** The app depends on the `add-ani-cli` library and
    runs its `mcp::call_tool` and `mcp::tools` on the window's session. `call_tool` is generic over
    a small `Host` trait (the session, and how a command runs), so the app runs commands through
    its own follow-up (`App::announce`: the status line, the view a new document resets, Open
@@ -58,11 +58,11 @@ must not depend on an environment variable reaching two unrelated processes.
    step per frame, so we wait instead.
 6. **Authentication: a token file, no setup.** Each run with `--control` makes a fresh 32-byte
    token from the operating system's random numbers (`getrandom`, MIT OR Apache-2.0, already in
-   the tree) and writes `control.json` (`port`, `token`, `pid`, `version`) to the AniCraft settings
+   the tree) and writes `control.json` (`port`, `token`, `pid`, `version`) to the ADD Ani settings
    folder, owner-only on macOS and Linux (`%APPDATA%` is already private on Windows). It is
    replaced at start and removed on exit if it still holds this run's token. Every request carries
    the token; a missing or wrong token is refused and the connection closed before anything runs.
-   `ANICRAFT_CONTROL_TOKEN`, when set, is the token on both sides (CI, power users).
+   `ADD_ANI_CONTROL_TOKEN`, when set, is the token on both sides (CI, power users).
 
    The CLI can't use the shell's `platform::config_dir`, so it has its own copy of the folder rule
    (`control::settings_dir`) and a shell test keeps the two equal.
@@ -77,9 +77,9 @@ must not depend on an environment variable reaching two unrelated processes.
 8. **Safety rules unchanged.** Calls run through `Session::execute`, so `"confirm": true` (ADR 0004)
    is needed exactly as headless, unsaved-work guards and crash recovery see the edits as the
    person's, and every edit undoes with Ctrl+Z.
-9. **`anicraft-cli mcp --bridge <port | 127.0.0.1:port>`** is the MCP server with a backend that
+9. **`add-ani-cli mcp --bridge <port | 127.0.0.1:port>`** is the MCP server with a backend that
    forwards `tools/call` to the app; `initialize` and `tools/list` are answered locally (the same
-   tool list), so the server starts and lists its tools before AniCraft is open. It connects on
+   tool list), so the server starts and lists its tools before ADD Ani is open. It connects on
    the first call and returns an error that says how to start the app when it can't. It reconnects
    after a break (an app that quit is noticed before the next request is sent). An edit whose reply
    was lost is never sent again (the app may have made it); a call that only reads is tried once
@@ -98,7 +98,7 @@ must not depend on an environment variable reaching two unrelated processes.
       opened and tightened afterwards.
     * *Portable installs* (ADR 0094) keep `control.json` in their data folder: the app writes
       through `platform::config_dir`, so nothing lands outside it. The bridge can't know that
-      folder, so `ANICRAFT_CONTROL_FILE` names the file (or `ANICRAFT_CONTROL_TOKEN` the token).
+      folder, so `ADD_ANI_CONTROL_FILE` names the file (or `ADD_ANI_CONTROL_TOKEN` the token).
     * *What the port may do* is what the headless MCP server may: every command, files
       included, with the person's permissions and the ADR 0004 confirmations. It is not a
       plug-in (ADR 0017's `plugin_may_call` limits don't apply): the person turned it on, on
@@ -111,7 +111,7 @@ must not depend on an environment variable reaching two unrelated processes.
   control port out).
 * The tool behaviour can't drift between live and headless: one function serves both, and a test
   checks that a call through the port answers as `call_tool` does.
-* Remote edits arrive at most once per frame batch; a long `anicraft_run_script` blocks the window
+* Remote edits arrive at most once per frame batch; a long `add_ani_run_script` blocks the window
   while it runs, as a long menu command would.
 * Not yet: a screenshot tool that returns the window itself (the app already captures itself for
   `--screenshot`).

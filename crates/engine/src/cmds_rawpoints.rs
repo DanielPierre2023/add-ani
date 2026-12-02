@@ -10,10 +10,10 @@ use crate::cmds_raw::{activate_layer_at, check_extent, follow_edge, positions_pa
 use crate::merge::{mergeable, reach};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ElementId, ElementKind, Keyframe};
-use anicraft_geom::planar::SNAP;
-use anicraft_geom::raw::{self as rawgeom, Seg, Sub};
-use anicraft_geom::{Path, Vec2};
+use add_ani_doc::{ElementId, ElementKind, Keyframe};
+use add_ani_geom::planar::SNAP;
+use add_ani_geom::raw::{self as rawgeom, Seg, Sub};
+use add_ani_geom::{Path, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 

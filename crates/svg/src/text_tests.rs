@@ -1,7 +1,7 @@
 //! SVG text → text blocks (ADR 0021), laid out with this computer's fonts.
 
 use super::*;
-use anicraft_doc::{TextAlign, TextBlock};
+use add_ani_doc::{TextAlign, TextBlock};
 
 /// This computer's fonts, or `None` (and the test passes) on one without fonts.
 fn fonts() -> Option<&'static Fonts> {

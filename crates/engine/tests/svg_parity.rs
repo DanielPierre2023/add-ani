@@ -2,9 +2,9 @@
 //! gradients, clips, link wrapping, and representative bitmap-fill behavior through `file.export_svg`,
 //! `file.import`, and rendered RGBA comparison.
 
-use anicraft_engine::Session;
-use anicraft_engine::doc::{Bitmap, Document, Element, ElementId, ElementKind, GradientStop, Layer, LayerId, Paint, Rgba, Shape, Stage};
-use anicraft_engine::geom::{Affine, Path, Vec2};
+use add_ani_engine::Session;
+use add_ani_engine::doc::{Bitmap, Document, Element, ElementId, ElementKind, GradientStop, Layer, LayerId, Paint, Rgba, Shape, Stage};
+use add_ani_engine::geom::{Affine, Path, Vec2};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -58,7 +58,7 @@ fn svg_export_reimport_preserves_viewbox_gradients_clips_and_links() {
     src.execute("draw.ellipse", &json!({"x": 15, "y": 15, "w": 130, "h": 70, "fill": "#000000", "stroke": null})).unwrap();
     src.execute("layer.toggle_mask", &json!({})).unwrap();
 
-    let dir = std::env::temp_dir().join(format!("anicraft-svg-parity-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-svg-parity-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let svg_path = dir.join("scene.svg");
     src.execute("file.export_svg", &json!({"path": svg_path.display().to_string()})).unwrap();
@@ -72,22 +72,22 @@ fn svg_export_reimport_preserves_viewbox_gradients_clips_and_links() {
     let mut dst = Session::new(dst_doc);
     dst.execute("file.import", &json!({"path": svg_path.display().to_string(), "x": 0, "y": 0})).unwrap();
 
-    let want = anicraft_engine::render::render_frame(&src.doc, 0, 1.0).unwrap().to_rgba8();
-    let got = anicraft_engine::render::render_frame(&dst.doc, 0, 1.0).unwrap().to_rgba8();
+    let want = add_ani_engine::render::render_frame(&src.doc, 0, 1.0).unwrap().to_rgba8();
+    let got = add_ani_engine::render::render_frame(&dst.doc, 0, 1.0).unwrap().to_rgba8();
     let (worst, mean) = pixel_diff(&want, &got);
     assert!(mean < 0.05 && worst <= 2, "gradients+clip+viewBox round-trip: mean {mean:.4}, worst {worst}");
 
     // Representative link behavior: an `<a href="...">` emitted by `to_svg` imports and renders identically.
-    let mut dl = anicraft_engine::doc::evaluate(&src.doc, 0);
+    let mut dl = add_ani_engine::doc::evaluate(&src.doc, 0);
     dl.links = vec![(0, "https://example.org/?a=1&b=\"ok\"".into())];
-    let linked_svg = anicraft_engine::render::svg::to_svg(&dl, &src.doc.stage);
+    let linked_svg = add_ani_engine::render::svg::to_svg(&dl, &src.doc.stage);
     assert!(linked_svg.contains("<a href=\"https://example.org/?a=1&amp;b=&quot;ok&quot;\">"), "{linked_svg}");
     let linked_path = dir.join("linked.svg");
     std::fs::write(&linked_path, linked_svg.as_bytes()).unwrap();
     let linked_doc = Document { stage: src.doc.stage, ..Default::default() };
     let mut linked = Session::new(linked_doc);
     linked.execute("file.import", &json!({"path": linked_path.display().to_string(), "x": 0, "y": 0})).unwrap();
-    let got_linked = anicraft_engine::render::render_frame(&linked.doc, 0, 1.0).unwrap().to_rgba8();
+    let got_linked = add_ani_engine::render::render_frame(&linked.doc, 0, 1.0).unwrap().to_rgba8();
     let (worst_l, mean_l) = pixel_diff(&want, &got_linked);
     assert!(mean_l < 0.05 && worst_l <= 2, "linked SVG round-trip: mean {mean_l:.4}, worst {worst_l}");
 
@@ -97,7 +97,7 @@ fn svg_export_reimport_preserves_viewbox_gradients_clips_and_links() {
 #[test]
 fn svg_bitmap_fill_exports_embedded_image_and_import_reports_unsupported_pattern() {
     let mut doc = Document { stage: Stage { width: 40, height: 40, ..Default::default() }, ..Default::default() };
-    let bid = anicraft_engine::doc::BitmapId(1);
+    let bid = add_ani_engine::doc::BitmapId(1);
     let bmp = Bitmap::from_rgba(bid, "px", 2, 2, vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255]).unwrap();
     doc.bitmaps.push(Arc::new(bmp));
     {
@@ -118,7 +118,7 @@ fn svg_bitmap_fill_exports_embedded_image_and_import_reports_unsupported_pattern
         }));
     }
     let mut src = Session::new(doc);
-    let dir = std::env::temp_dir().join(format!("anicraft-svg-bmp-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-svg-bmp-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let svg_path = dir.join("bitmap.svg");
     src.execute("file.export_svg", &json!({"path": svg_path.display().to_string()})).unwrap();

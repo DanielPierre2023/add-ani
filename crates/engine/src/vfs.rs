@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn temp_files_are_created_exclusively() {
-        let dir = std::env::temp_dir().join(format!("anicraft-vfs-{}-{}", std::process::id(), random_suffix()));
+        let dir = std::env::temp_dir().join(format!("add-ani-vfs-{}-{}", std::process::id(), random_suffix()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("t.tmp");
         write_new(&f, b"a").unwrap();
@@ -431,7 +431,7 @@ mod tests {
 
     #[test]
     fn bounded_reads_stop_one_byte_past_the_limit() {
-        let dir = std::env::temp_dir().join(format!("anicraft-vfs-{}-{}", std::process::id(), random_suffix()));
+        let dir = std::env::temp_dir().join(format!("add-ani-vfs-{}-{}", std::process::id(), random_suffix()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("big.bin");
         std::fs::write(&f, [7u8; 10]).unwrap();

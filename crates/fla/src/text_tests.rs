@@ -3,8 +3,8 @@
 
 use crate::text::{self, Alignment, Faces, TextError, CHUNK, GUTTER};
 use crate::Report;
-use anicraft_doc::{BaselineShift, ElementId, ElementKind, LineType, Rgba, TextAlign, TextKind};
-use anicraft_text::Fonts;
+use add_ani_doc::{BaselineShift, ElementId, ElementKind, LineType, Rgba, TextAlign, TextKind};
+use add_ani_text::Fonts;
 
 /// One run's attributes, as the encoder writes them.
 #[derive(Clone)]
@@ -381,7 +381,7 @@ fn text_after_a_run_that_fills_the_field_exactly_is_reported_as_cut() {
         let runs = [(units("a"), Style::default()), (units("b"), Style { size: 300, ..Style::default() })];
         let mut t = text::decode(&record(&Head { field: 3, ..Head::default() }, &runs), 0).unwrap();
         assert_eq!(t.runs.len(), 2);
-        t.runs[0].text = "a".repeat(anicraft_text::MAX_CHARS);
+        t.runs[0].text = "a".repeat(add_ani_text::MAX_CHARS);
         t.runs[1].text = second.to_string();
         let (mut faces, mut report) = (Faces::new(), Report::default());
         assert!(t.to_element(ElementId(1), &none, &mut faces, &mut report).is_some());

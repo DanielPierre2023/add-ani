@@ -2,12 +2,12 @@
 //!
 //! Lucide icons are 24 × 24 outlines made of a few SVG shapes. Rather than pull in an SVG
 //! rasterizer, the shapes are parsed once with the engine's own SVG path reader
-//! (`anicraft_svg::parse_path_data`, on craft-svg) and stroked as vectors at the exact on-screen size, so they stay crisp at any
+//! (`add_ani_svg::parse_path_data`, on craft-svg) and stroked as vectors at the exact on-screen size, so they stay crisp at any
 //! interface scale and cost nothing in build size. Only icons the app uses are embedded; add a
 //! file to `assets/icons/` and a variant here to use another.
 
-use anicraft_engine::svg::parse_path_data;
-use anicraft_engine::geom::{Affine, Path, Vec2};
+use add_ani_engine::svg::parse_path_data;
+use add_ani_engine::geom::{Affine, Path, Vec2};
 use egui::{Color32, Pos2, Rect, Stroke, pos2};
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -196,20 +196,20 @@ impl Icon {
             // A hollow arrowhead, mirrored to point like a cursor: the subselection arrow.
             Icon::Subselect => ("navigation", true),
             Icon::Transform => ("scaling", false),
-            // A stroke swelling and tapering, with a width point across it (AniCraft original).
+            // A stroke swelling and tapering, with a width point across it (ADD Ani original).
             Icon::Width => ("anicraft-width", false),
-            // A box of gradient bands with a turning knob on its corner (AniCraft original).
+            // A box of gradient bands with a turning knob on its corner (ADD Ani original).
             Icon::GradientTransform => ("anicraft-gradient-transform", false),
             Icon::Pen => ("pen-tool", false),
             Icon::Pencil => ("pencil", false),
-            // A round brush: handle, ferrule and a painted tip (AniCraft original, on Lucide's grid).
+            // A round brush: handle, ferrule and a painted tip (ADD Ani original, on Lucide's grid).
             Icon::Brush => ("anicraft-brush", false),
             // The brush over a swelling and thinning line: the Paint Brush draws strokes
-            // (AniCraft original, on Lucide's grid).
+            // (ADD Ani original, on Lucide's grid).
             Icon::PaintBrush => ("anicraft-paint-brush", false),
-            // A block eraser on its edge, its sleeve marked off (AniCraft original).
+            // A block eraser on its edge, its sleeve marked off (ADD Ani original).
             Icon::Eraser => ("anicraft-eraser", false),
-            // A dropper: bulb, collar, glass tube and a drop (AniCraft original).
+            // A dropper: bulb, collar, glass tube and a drop (ADD Ani original).
             Icon::Eyedropper => ("anicraft-eyedropper", false),
             Icon::Rect => ("rectangle-horizontal", false),
             Icon::Oval => ("circle", false),
@@ -241,7 +241,7 @@ impl Icon {
             Icon::Sound => ("volume-2", false),
             // The speaker crossed out (a muted layer).
             Icon::SoundOff => ("anicraft-sound-off", false),
-            // Lucide's object-align icons aren't in the local set; these are AniCraft originals
+            // Lucide's object-align icons aren't in the local set; these are ADD Ani originals
             // drawn on the same 24 grid with the same 2-unit round strokes.
             Icon::AlignLeft => ("anicraft-align-left", false),
             Icon::AlignHCenter => ("anicraft-align-hcenter", false),
@@ -260,35 +260,35 @@ impl Icon {
             Icon::Mask => ("anicraft-mask", false),
             Icon::Masked => ("anicraft-masked", false),
             Icon::Folder => ("folder", false),
-            // A film camera with its two reels (AniCraft original, on Lucide's grid).
+            // A film camera with its two reels (ADD Ani original, on Lucide's grid).
             Icon::Camera => ("anicraft-camera", false),
-            // A horseshoe magnet, poles up (AniCraft original, on Lucide's grid): Snap to Objects.
+            // A horseshoe magnet, poles up (ADD Ani original, on Lucide's grid): Snap to Objects.
             Icon::Magnet => ("anicraft-magnet", false),
-            // A bone: a wedge from its joint to its end (AniCraft original, on Lucide's grid).
+            // A bone: a wedge from its joint to its end (ADD Ani original, on Lucide's grid).
             Icon::Bone => ("anicraft-bone", false),
-            // A bone whose end is tied to two points (AniCraft original, on Lucide's grid): Bind.
+            // A bone whose end is tied to two points (ADD Ani original, on Lucide's grid): Bind.
             Icon::Bind => ("anicraft-bind", false),
-            // A mesh bent around a pin (AniCraft original, on Lucide's grid): Asset Warp.
+            // A mesh bent around a pin (ADD Ani original, on Lucide's grid): Asset Warp.
             Icon::Warp => ("anicraft-warp", false),
-            // Frames stacked one behind the other, all edited at once (AniCraft original, on
+            // Frames stacked one behind the other, all edited at once (ADD Ani original, on
             // Lucide's grid): Edit Multiple Frames.
             Icon::EditMultiple => ("anicraft-edit-multiple", false),
             Icon::FolderOpen => ("folder-open", false),
-            // A layer: a row with a keyframe and its span (AniCraft original, on Lucide's grid).
+            // A layer: a row with a keyframe and its span (ADD Ani original, on Lucide's grid).
             Icon::Layer => ("anicraft-layer", false),
-            // A layer's dot joined to the layers that follow it (AniCraft original, on Lucide's
+            // A layer's dot joined to the layers that follow it (ADD Ani original, on Lucide's
             // grid): the timeline's parenting view (ADR 0113).
             Icon::Parent => ("anicraft-parent", false),
-            // One layer drawn whole over the others dashed (AniCraft original, on Lucide's grid):
+            // One layer drawn whole over the others dashed (ADD Ani original, on Lucide's grid):
             // the timeline's View Only the Active Layer.
             Icon::ActiveLayer => ("anicraft-active-layer", false),
             // Insert Frame / Keyframe / Blank Keyframe: the timeline's own marks (a frame cell, a
-            // filled keyframe dot, a hollow blank-keyframe dot), each with a plus (AniCraft
+            // filled keyframe dot, a hollow blank-keyframe dot), each with a plus (ADD Ani
             // originals, on Lucide's grid).
             Icon::InsertFrame => ("anicraft-insert-frame", false),
             Icon::InsertKeyframe => ("anicraft-insert-keyframe", false),
             Icon::InsertBlankKeyframe => ("anicraft-insert-blank-keyframe", false),
-            // The stage with crop marks at its corners (AniCraft original, on Lucide's grid):
+            // The stage with crop marks at its corners (ADD Ani original, on Lucide's grid):
             // Clip Content Outside the Stage.
             Icon::ClipStage => ("anicraft-clip-stage", false),
             // New layer, Delete, Duplicate and a panel's options menu.
@@ -296,7 +296,7 @@ impl Icon {
             Icon::Trash => ("trash", false),
             Icon::Copy => ("copy", false),
             Icon::Ellipsis => ("ellipsis", false),
-            // The panels, as icons in a dock collapsed to icons (ADR 0087; AniCraft originals,
+            // The panels, as icons in a dock collapsed to icons (ADR 0087; ADD Ani originals,
             // on Lucide's grid): sliders, swatches, books, a tree, a clock turning back, a
             // console, code.
             Icon::PanelProperties => ("anicraft-panel-properties", false),

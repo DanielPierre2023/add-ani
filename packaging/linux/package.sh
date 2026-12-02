@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Build and package AniCraft for Linux (<arch> is x86_64, aarch64 or riscv64):
+# Build and package ADD Ani for Linux (<arch> is x86_64, aarch64 or riscv64):
 #
-#   $DIST/anicraft-<version>-linux-<arch>.AppImage        any distro with glibc >= the build host's
-#   $DIST/anicraft-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/anicraft-<version>-linux-<arch>.deb             Debian, Ubuntu, Mint, Pop!_OS, ...
-#   $DIST/anicraft-<version>-linux-<arch>.rpm             Fedora, openSUSE, RHEL, ...
-#   $DIST/anicraft-<version>-linux-<arch>.tar.gz          plain FHS-style tree (bin/, share/), portable
+#   $DIST/add-ani-<version>-linux-<arch>.AppImage        any distro with glibc >= the build host's
+#   $DIST/add-ani-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
+#   $DIST/add-ani-<version>-linux-<arch>.deb             Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/add-ani-<version>-linux-<arch>.rpm             Fedora, openSUSE, RHEL, ...
+#   $DIST/add-ani-<version>-linux-<arch>.tar.gz          plain FHS-style tree (bin/, share/), portable
 #
 # Every format installs the desktop entry, the AppStream metainfo, the hicolor icons and the
-# MIME types (.anicraft is AniCraft's; .fla and .xfl open as an untitled import).
+# MIME types (.anicraft is ADD Ani's; .fla and .xfl open as an untitled import).
 #
 # Usage: packaging/linux/package.sh [--skip-build] [--formats "appimage deb rpm tar"] [--arch-tar-dir DIRECTORY]
 #
@@ -50,33 +50,33 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export ANICRAFT_MAINTAINER="${ANICRAFT_MAINTAINER:-AniCraft maintainers <anicraft@storyteller.ai>}"
+export ADD_ANI_MAINTAINER="${ADD_ANI_MAINTAINER:-ADD Individual Solutions Ltd}"
 IS_NIGHTLY=0
 BASENAME_VERSION="$VERSION"
-if [[ "${ANICRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${ADD_ANI_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
-  export ANICRAFT_BUILD_CHANNEL=nightly-v1
-  export ANICRAFT_OVERRIDE_VERSION="$VERSION"
+  export ADD_ANI_BUILD_CHANNEL=nightly-v1
+  export ADD_ANI_OVERRIDE_VERSION="$VERSION"
   if [[ "$BASENAME_VERSION" != *-nightly* ]]; then
     BASENAME_VERSION="$VERSION-nightly"
   fi
 fi
-BASENAME="anicraft-$BASENAME_VERSION-linux-$ARCH"
+BASENAME="add-ani-$BASENAME_VERSION-linux-$ARCH"
 
 if [[ -n "$ARCH_TAR_DIR" && "$IS_NIGHTLY" != 1 ]]; then
   echo "error: --arch-tar-dir is only for Nightly builds" >&2
   exit 2
 fi
 
-echo "==> AniCraft $VERSION for Linux $ARCH ($FORMATS, channel=${ANICRAFT_BUILD_CHANNEL:-stable})"
+echo "==> ADD Ani $VERSION for Linux $ARCH ($FORMATS, channel=${ADD_ANI_BUILD_CHANNEL:-stable})"
 
 if [[ "$SKIP_BUILD" = 0 ]]; then
-  (cd "$ROOT" && cargo build --release --locked -p anicraft -p anicraft-cli --bins ${CROSS_TARGET:+--target "$CROSS_TARGET"})
-  # The man-and-completions example writes anicraft-cli's man pages and shell completions below.
+  (cd "$ROOT" && cargo build --release --locked -p add-ani -p add-ani-cli --bins ${CROSS_TARGET:+--target "$CROSS_TARGET"})
+  # The man-and-completions example writes add-ani-cli's man pages and shell completions below.
   # It is built in its own cargo run: built with the binaries, its dev-dependencies' features would
   # be unified into them. A cross build cannot run it, so it is built for the host.
   if [[ "$IS_NIGHTLY" != 1 ]]; then
-    (cd "$ROOT" && cargo build --release --locked -p anicraft-cli --example man-and-completions)
+    (cd "$ROOT" && cargo build --release --locked -p add-ani-cli --example man-and-completions)
   fi
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
@@ -87,40 +87,40 @@ STAGE="$WORK/root"
 rm -rf "$WORK"
 
 # ---- stage an FHS tree (shared by every format) -------------------------------------------------
-install -Dm755 "$BIN/anicraft" "$STAGE/usr/bin/anicraft"
-install -Dm755 "$BIN/anicraft-cli" "$STAGE/usr/bin/anicraft-cli"
-"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/anicraft" "$STAGE/usr/bin/anicraft-cli" 2>/dev/null || true
-# anicraft-cli's man pages and shell completions (RFC-0018 rule 1.9), from its clap definition,
+install -Dm755 "$BIN/add-ani" "$STAGE/usr/bin/add-ani"
+install -Dm755 "$BIN/add-ani-cli" "$STAGE/usr/bin/add-ani-cli"
+"${CROSS_COMPILE:-}strip" "$STAGE/usr/bin/add-ani" "$STAGE/usr/bin/add-ani-cli" 2>/dev/null || true
+# add-ani-cli's man pages and shell completions (RFC-0018 rule 1.9), from its clap definition,
 # written by the example built above (a --skip-build run needs it built too). zsh reads
 # site-functions on Fedora and openSUSE; the deb also links the completion into Debian's
-# vendor-completions (nfpm.yaml). A Nightly build renames the CLI to anicraft-nightly-cli, so it
-# ships none: pages and completions for anicraft-cli would document a command it lacks.
+# vendor-completions (nfpm.yaml). A Nightly build renames the CLI to add-ani-nightly-cli, so it
+# ships none: pages and completions for add-ani-cli would document a command it lacks.
 if [[ "$IS_NIGHTLY" != 1 ]]; then
   CLI_DOCS="$HOST_BIN/examples/man-and-completions"
   if [[ ! -x "$CLI_DOCS" ]]; then
-    echo "error: $CLI_DOCS is not built (cargo build --release -p anicraft-cli --example man-and-completions)" >&2
+    echo "error: $CLI_DOCS is not built (cargo build --release -p add-ani-cli --example man-and-completions)" >&2
     exit 1
   fi
   "$CLI_DOCS" "$WORK/cli-docs"
   install -Dm644 -t "$STAGE/usr/share/man/man1" "$WORK"/cli-docs/*.1
-  install -Dm644 "$WORK/cli-docs/anicraft-cli.bash" "$STAGE/usr/share/bash-completion/completions/anicraft-cli"
-  install -Dm644 "$WORK/cli-docs/_anicraft-cli" "$STAGE/usr/share/zsh/site-functions/_anicraft-cli"
-  install -Dm644 "$WORK/cli-docs/anicraft-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/anicraft-cli.fish"
+  install -Dm644 "$WORK/cli-docs/add-ani-cli.bash" "$STAGE/usr/share/bash-completion/completions/add-ani-cli"
+  install -Dm644 "$WORK/cli-docs/_add-ani-cli" "$STAGE/usr/share/zsh/site-functions/_add-ani-cli"
+  install -Dm644 "$WORK/cli-docs/add-ani-cli.fish" "$STAGE/usr/share/fish/vendor_completions.d/add-ani-cli.fish"
 fi
 install -Dm644 "$HERE/$APP_ID.desktop" "$STAGE/usr/share/applications/$APP_ID.desktop"
 if [[ "$IS_NIGHTLY" = 1 ]]; then
-  sed -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.anicraft.nightly-v1|' \
+  sed -e 's|^StartupWMClass=.*|StartupWMClass=com.addindividualsolutions.add-ani.nightly-v1|' \
       "$STAGE/usr/share/applications/$APP_ID.desktop" >"$STAGE/usr/share/applications/$APP_ID.desktop.tmp"
   mv "$STAGE/usr/share/applications/$APP_ID.desktop.tmp" "$STAGE/usr/share/applications/$APP_ID.desktop"
 fi
 install -Dm644 "$HERE/$APP_ID.mime.xml" "$STAGE/usr/share/mime/packages/$APP_ID.xml"
 mkdir -p "$STAGE/usr/share/metainfo"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$ANICRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$ADD_ANI_BUILD_DATE/g" \
   "$HERE/$APP_ID.metainfo.xml.in" >"$STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
 mkdir -p "$STAGE/usr/share/icons"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/usr/share/icons/"
-mkdir -p "$STAGE/usr/share/doc/anicraft"
-copy_docs "$STAGE/usr/share/doc/anicraft"
+mkdir -p "$STAGE/usr/share/doc/add-ani"
+copy_docs "$STAGE/usr/share/doc/add-ani"
 
 if command -v desktop-file-validate >/dev/null; then
   desktop-file-validate "$STAGE/usr/share/applications/$APP_ID.desktop"
@@ -132,15 +132,15 @@ fi
 has() { case " $FORMATS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # ---- .tar.gz ------------------------------------------------------------------------------------
-# Unpacks to anicraft-<version>-linux-<arch>/{bin,share}; the Flatpak and Arch packages are made
+# Unpacks to add-ani-<version>-linux-<arch>/{bin,share}; the Flatpak and Arch packages are made
 # from this tarball by the shared release workflow (they copy bin/ and share/ only). The
-# anicraft-portable marker at its top makes the unpacked folder a portable copy (ADR 0094):
+# add-ani-portable marker at its top makes the unpacked folder a portable copy (ADR 0094):
 # settings go to data/ beside bin/.
 if has tar; then
   mkdir -p "$WORK/tar"
   cp -R "$STAGE/usr" "$WORK/tar/$BASENAME"
-  printf '%s\n' "This copy of AniCraft is portable: it keeps its settings in the data folder here (ADR 0094)." \
-    "Delete this file to use ~/.config/anicraft instead." >"$WORK/tar/$BASENAME/anicraft-portable"
+  printf '%s\n' "This copy of ADD Ani is portable: it keeps its settings in the data folder here (ADR 0094)." \
+    "Delete this file to use ~/.config/add-ani instead." >"$WORK/tar/$BASENAME/add-ani-portable"
   tar -C "$WORK/tar" -czf "$DIST/$BASENAME.tar.gz" "$BASENAME"
   echo "wrote $DIST/$BASENAME.tar.gz"
 fi
@@ -162,55 +162,55 @@ if has deb || has rpm; then
   export VERSION
   export NFPM_ARCH="$DEB_ARCH"
   NFPM_STAGE="$STAGE"
-  export NFPM_NAME="anicraft"
-  export NFPM_BIN="anicraft"
-  export NFPM_CLI="anicraft-cli"
+  export NFPM_NAME="add-ani"
+  export NFPM_BIN="add-ani"
+  export NFPM_CLI="add-ani-cli"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     NIGHTLY_DESK_ID="$APP_ID.nightly-v1"
-    export NFPM_NAME="anicraft-nightly"
-    export NFPM_BIN="anicraft-nightly"
-    export NFPM_CLI="anicraft-nightly-cli"
+    export NFPM_NAME="add-ani-nightly"
+    export NFPM_BIN="add-ani-nightly"
+    export NFPM_CLI="add-ani-nightly-cli"
     NFPM_STAGE="$WORK/nfpm-root"
     rm -rf "$NFPM_STAGE"
     cp -R "$STAGE" "$NFPM_STAGE"
-    install -Dm755 "$NFPM_STAGE/usr/bin/anicraft" "$NFPM_STAGE/usr/lib/anicraft-nightly/anicraft"
+    install -Dm755 "$NFPM_STAGE/usr/bin/add-ani" "$NFPM_STAGE/usr/lib/add-ani-nightly/add-ani"
     # The nightly package launcher (packaging/linux/nightly-package-launch.sh): the real program in
-    # usr/lib/anicraft-nightly, started with --launch-profile nightly-v1 --profile-root <its own
+    # usr/lib/add-ani-nightly, started with --launch-profile nightly-v1 --profile-root <its own
     # profile> -- <arguments>, so no format can start it without a private profile.
     install -Dm755 "$HERE/nightly-package-launch.sh" "$NFPM_STAGE/usr/bin/$NFPM_BIN"
-    rm -f "$NFPM_STAGE/usr/bin/anicraft"
-    install -Dm755 "$NFPM_STAGE/usr/bin/anicraft-cli" "$NFPM_STAGE/usr/lib/anicraft-nightly/anicraft-cli"
+    rm -f "$NFPM_STAGE/usr/bin/add-ani"
+    install -Dm755 "$NFPM_STAGE/usr/bin/add-ani-cli" "$NFPM_STAGE/usr/lib/add-ani-nightly/add-ani-cli"
     cat >"$NFPM_STAGE/usr/bin/$NFPM_CLI" <<'CLI_WRAPPER'
 #!/bin/sh
 set -eu
 if [ "${1:-}" = "--version" ] || [ "${1:-}" = "-V" ]; then
-  exec /usr/lib/anicraft-nightly/anicraft-cli "$@"
+  exec /usr/lib/add-ani-nightly/add-ani-cli "$@"
 fi
 profile_base="${XDG_DATA_HOME:-${HOME:?HOME is required}/.local/share}"
-export XDG_CONFIG_HOME="$profile_base/anicraft-nightly"
-exec /usr/lib/anicraft-nightly/anicraft-cli "$@"
+export XDG_CONFIG_HOME="$profile_base/add-ani-nightly"
+exec /usr/lib/add-ani-nightly/add-ani-cli "$@"
 CLI_WRAPPER
     chmod 755 "$NFPM_STAGE/usr/bin/$NFPM_CLI"
-    rm -f "$NFPM_STAGE/usr/bin/anicraft-cli"
-    mv "$NFPM_STAGE/usr/share/doc/anicraft" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
-    sed -e "s#^Exec=anicraft\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
-        -e "s|^TryExec=anicraft$|TryExec=$NFPM_BIN|" \
+    rm -f "$NFPM_STAGE/usr/bin/add-ani-cli"
+    mv "$NFPM_STAGE/usr/share/doc/add-ani" "$NFPM_STAGE/usr/share/doc/$NFPM_NAME"
+    sed -e "s#^Exec=add-ani\([[:space:]]\|$\)#Exec=$NFPM_BIN\1#" \
+        -e "s|^TryExec=add-ani$|TryExec=$NFPM_BIN|" \
         -e "s|^Icon=$APP_ID$|Icon=$NIGHTLY_DESK_ID|" \
-        -e "s|^Name=AniCraft$|Name=AniCraft Nightly|" \
+        -e "s|^Name=ADD Ani$|Name=ADD Ani Nightly|" \
         -e '/^MimeType=/d' \
         "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop" >"$NFPM_STAGE/usr/share/applications/$NIGHTLY_DESK_ID.desktop"
     rm -f "$NFPM_STAGE/usr/share/applications/$APP_ID.desktop"
     sed -e "s|<id>$APP_ID</id>|<id>$NIGHTLY_DESK_ID</id>|g" \
-        -e "s|<name>AniCraft</name>|<name>AniCraft Nightly</name>|g" \
+        -e "s|<name>ADD Ani</name>|<name>ADD Ani Nightly</name>|g" \
         -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$NIGHTLY_DESK_ID.desktop</launchable>|g" \
         -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$NIGHTLY_DESK_ID</icon>|g" \
-        -e "s|<binary>anicraft</binary>|<binary>$NFPM_BIN</binary>|g" \
-        -e "s|<binary>anicraft-cli</binary>|<binary>$NFPM_CLI</binary>|g" \
+        -e "s|<binary>add-ani</binary>|<binary>$NFPM_BIN</binary>|g" \
+        -e "s|<binary>add-ani-cli</binary>|<binary>$NFPM_CLI</binary>|g" \
         -e '/<mediatype>/d' \
         "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml" >"$NFPM_STAGE/usr/share/metainfo/$NIGHTLY_DESK_ID.metainfo.xml"
     rm -f "$NFPM_STAGE/usr/share/metainfo/$APP_ID.metainfo.xml"
     rm -rf "$NFPM_STAGE/usr/share/mime"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/anicraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/add-ani-nightly.png"
     if [[ ! -f "$NIGHTLY_ICON" ]]; then
       NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     fi
@@ -225,7 +225,7 @@ CLI_WRAPPER
   # The zsh link into Debian's vendor-completions is for the stable CLI's completion; a Nightly has none.
   DROP_ZSH_LINK=
   # shellcheck disable=SC2016
-  [[ "$IS_NIGHTLY" != 1 ]] || DROP_ZSH_LINK='\|^  - src: /usr/share/zsh/site-functions/_anicraft-cli|,+3d;'
+  [[ "$IS_NIGHTLY" != 1 ]] || DROP_ZSH_LINK='\|^  - src: /usr/share/zsh/site-functions/_add-ani-cli|,+3d;'
   # shellcheck disable=SC2016
   sed "${DROP_LIB_TREE}${DROP_ZSH_LINK}s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g;s|@GLIBC_FLOOR@|${GLIBC_FLOOR:-2.35}|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   for fmt in deb rpm; do
@@ -235,20 +235,20 @@ fi
 
 # ---- AppImage -----------------------------------------------------------------------------------
 if has appimage; then
-  APPDIR="$WORK/AniCraft.AppDir"
+  APPDIR="$WORK/ADD Ani.AppDir"
   cp -R "$STAGE" "$APPDIR"
   if [[ "$IS_NIGHTLY" = 1 ]]; then
     APPIMAGE_ID="$APP_ID.nightly-v1"
-    # AppRun is the shared launcher (not a symlink): from $APPDIR it finds usr/bin/anicraft and
+    # AppRun is the shared launcher (not a symlink): from $APPDIR it finds usr/bin/add-ani and
     # starts it with the flavor's protocol and a profile of its own.
     install -Dm755 "$HERE/nightly-package-launch.sh" "$APPDIR/AppRun"
     sed -e "s|^Icon=$APP_ID$|Icon=$APPIMAGE_ID|" \
-        -e "s|^Name=AniCraft$|Name=AniCraft Nightly|" \
+        -e "s|^Name=ADD Ani$|Name=ADD Ani Nightly|" \
         -e '/^MimeType=/d' \
         "$APPDIR/usr/share/applications/$APP_ID.desktop" >"$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop"
     rm -f "$APPDIR/usr/share/applications/$APP_ID.desktop"
     cp "$APPDIR/usr/share/applications/$APPIMAGE_ID.desktop" "$APPDIR/$APPIMAGE_ID.desktop"
-    NIGHTLY_ICON="$ROOT/assets/app-icon/anicraft-nightly.png"
+    NIGHTLY_ICON="$ROOT/assets/app-icon/add-ani-nightly.png"
     if [[ ! -f "$NIGHTLY_ICON" ]]; then
       NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
     fi
@@ -258,7 +258,7 @@ if has appimage; then
     cp "$NIGHTLY_ICON" "$APPDIR/$APPIMAGE_ID.png"
     ln -s "$APPIMAGE_ID.png" "$APPDIR/.DirIcon"
   else
-    ln -s usr/bin/anicraft "$APPDIR/AppRun"
+    ln -s usr/bin/add-ani "$APPDIR/AppRun"
     cp "$HERE/$APP_ID.desktop" "$APPDIR/$APP_ID.desktop"
     cp "$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png" "$APPDIR/$APP_ID.png"
     ln -s "$APP_ID.png" "$APPDIR/.DirIcon"
@@ -304,15 +304,15 @@ if has appimage; then
   # Update information: AppImageUpdate and the like read it from the file and fetch only the
   # blocks that changed in a newer release, through the .zsync published next to each AppImage.
   # A fork's builds point at its own releases through GITHUB_REPOSITORY.
-  REPO="${GITHUB_REPOSITORY:-storytold/AniCraft}"
+  REPO="${GITHUB_REPOSITORY:-DanielPierre2023/add-ani}"
   UPDATE_ARGS=()
   if [[ "$IS_NIGHTLY" = 0 ]]; then
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|anicraft-*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest|add-ani-*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   else
     # Nightly releases are GitHub pre-releases (`latest` only selects stable releases), so point
     # zsync update metadata at pre-release tags matching `-nightly` rather than stable `latest`.
-    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|anicraft-*-nightly*-linux-$ARCH.AppImage.zsync"
+    UPDATE_INFO="gh-releases-zsync|${REPO%%/*}|${REPO#*/}|latest-pre|add-ani-*-nightly*-linux-$ARCH.AppImage.zsync"
     UPDATE_ARGS=(-u "$UPDATE_INFO")
   fi
   # Extract-and-run: works without FUSE (containers, CI). The output embeds the static runtime,
@@ -328,9 +328,9 @@ if has appimage; then
 fi
 
 if [[ -z "${CROSS_TARGET:-}" ]]; then
-  "$STAGE/usr/bin/anicraft-cli" --version
+  "$STAGE/usr/bin/add-ani-cli" --version
 elif [[ -n "${EMULATOR:-}" ]]; then
-  "$EMULATOR" "$STAGE/usr/bin/anicraft-cli" --version
+  "$EMULATOR" "$STAGE/usr/bin/add-ani-cli" --version
 fi
 echo "==> done"
 ls -lh "$DIST"

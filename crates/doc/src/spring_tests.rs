@@ -3,7 +3,7 @@
 use super::*;
 use crate::armature::{Bone, BoneId, Limits, Spring};
 use crate::{BlendMode, ColorEffect, Document, Element, ElementKind, Keyframe, LayerId, LayerKind, LoopMode, Paint, Rgba, Shape, Symbol, SymbolId, SymbolKind, Timeline, Tween, evaluate};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use std::sync::Arc;
 
 const ROOT: ElementId = ElementId(10);

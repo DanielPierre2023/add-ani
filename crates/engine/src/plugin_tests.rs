@@ -3,8 +3,8 @@
 
 use crate::cmds_plugin::{SessionHost, plugin_may_call};
 use crate::{Session, commands};
-use anicraft_doc::sample;
-use anicraft_plugins::Host;
+use add_ani_doc::sample;
+use add_ani_plugins::Host;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -67,7 +67,7 @@ fn stars() -> Vec<u8> {
 }
 
 pub(crate) fn temp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-engine-plugins-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("add-ani-engine-plugins-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp dir");
     d
@@ -125,7 +125,7 @@ fn a_failing_run_leaves_the_document_untouched() {
     assert!(s.doc == doc && s.history_len() == steps && s.state == state);
     // An endless loop: stopped by its budget, nothing changed, quickly.
     let spin = plugin_then(r#"{"id":"org.test.spin","name":"Spin","kind":"command"}"#, &[r#"{"op":"command","id":"draw.rect","params":{"x":0,"y":0,"w":5,"h":5}}"#], true, "(loop $l (br $l))", 0);
-    s.plugins.set_limits(anicraft_plugins::Limits { fuel: 50_000_000, ..Default::default() });
+    s.plugins.set_limits(add_ani_plugins::Limits { fuel: 50_000_000, ..Default::default() });
     install(&mut s, &dir, "spin.wasm", &spin);
     install(&mut s, &dir, "spin.wasm", &spin);
     let t = std::time::Instant::now();
@@ -192,7 +192,7 @@ fn every_command_namespace_has_a_plugin_policy() {
             // Data tables (ADR 0118): the document's tables and bindings yes, reading a file no.
             "data" => assert_eq!(verdict.is_ok(), c.id != "data.import_table", "{}", c.id),
             // Rulers, grid and guides (ADR 0076): a scene's guides yes, how you see and snap no.
-            // A reference video (ADR 0116) is a file read by a program AniCraft starts.
+            // A reference video (ADR 0116) is a file read by a program ADD Ani starts.
             "layer" if c.id == "layer.set_video" => assert!(verdict.is_err(), "{} must be refused", c.id),
             "view" => assert_eq!(verdict.is_ok(), matches!(c.id, "view.aids" | "view.guide_add" | "view.guide_move" | "view.guide_delete" | "view.guides_clear"), "{}", c.id),
             _ => assert!(verdict.is_ok() || matches!(c.id, "edit.undo" | "edit.redo") || c.id.contains("copy") || c.id.contains("cut") || c.id.contains("paste"), "{} has no plug-in policy (add its namespace to plugin_may_call)", c.id),
@@ -320,6 +320,6 @@ fn hostile_requests_through_the_host_never_panic() {
                 let _ = host.request(op, &json!({"op": op, "selected": p, "paths": p, "id": p}));
             }
         }
-        let _ = anicraft_render::render_frame(&s.doc, 0, 0.1);
+        let _ = add_ani_render::render_frame(&s.doc, 0, 0.1);
     }
 }

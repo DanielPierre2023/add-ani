@@ -2,8 +2,8 @@
 //! and the mixed soundtrack, checked sample for sample.
 
 use super::*;
-use anicraft_doc::audio;
-use anicraft_doc::{SoundId, SoundSync};
+use add_ani_doc::audio;
+use add_ani_doc::{SoundId, SoundSync};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -14,7 +14,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-sound-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-sound-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -200,7 +200,7 @@ fn settings_removal_deletion_and_import_to_stage() {
 
 #[test]
 fn video_export_carries_the_soundtrack() {
-    let program = std::env::var("ANICRAFT_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
+    let program = std::env::var("ADD_ANI_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
     let have = std::process::Command::new(&program).arg("-version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|st| st.success());
     if !have {
         eprintln!("no ffmpeg here: video soundtrack not tested");
@@ -227,7 +227,7 @@ fn right(p: &audio::Pcm) -> Vec<f32> {
 
 #[test]
 fn effects_shape_the_exported_soundtrack_and_custom_starts_from_the_preset() {
-    use anicraft_doc::SoundEffect;
+    use add_ani_doc::SoundEffect;
     use audio::mix::lerp;
     let dir = temp_dir("effects");
     let (mut s, id) = session_with_sound(&dir);
@@ -299,7 +299,7 @@ fn layer_volume_and_mute_reach_the_export_and_are_undoable() {
 
 #[test]
 fn sounds_inside_symbols_are_in_the_exported_soundtrack_at_their_offset_and_loops() {
-    use anicraft_doc::{Element, ElementId, ElementKind, FrameSound, Keyframe, Layer, LayerId, LoopMode, Symbol, SymbolId, SymbolKind, Timeline};
+    use add_ani_doc::{Element, ElementId, ElementKind, FrameSound, Keyframe, Layer, LayerId, LoopMode, Symbol, SymbolId, SymbolKind, Timeline};
     let dir = temp_dir("nested");
     let (mut s, id) = session_with_sound(&dir);
     // A 4-frame graphic with the sound (an event) on its frame 1, shown looping from frame 1 to
@@ -334,10 +334,10 @@ fn sounds_on_a_button_s_frames_play_in_test_movie_and_stay_out_of_the_soundtrack
     let dir = temp_dir("button");
     let wav = dir.join("click.wav");
     std::fs::write(&wav, crate::cmds_sound::test_wav(8000, &source())).unwrap();
-    let mut s = Session::new(anicraft_doc::sample::interactive());
+    let mut s = Session::new(add_ani_doc::sample::interactive());
     let id = run(&mut s, "file.import_to_library", json!({"path": wav.display().to_string()}))["sound"].as_u64().unwrap();
     // Inside the Play button, a click on its Over frame and another on its Down frame.
-    let button = s.doc.library.iter().find(|x| x.kind == anicraft_doc::SymbolKind::Button).map(|x| x.id).unwrap();
+    let button = s.doc.library.iter().find(|x| x.kind == add_ani_doc::SymbolKind::Button).map(|x| x.id).unwrap();
     run(&mut s, "symbol.edit", json!({"symbol": button.0}));
     run(&mut s, "sound.place", json!({"sound": id, "frame": 1}));
     run(&mut s, "sound.place", json!({"sound": id, "frame": 2, "sync": "stream"}));
@@ -387,12 +387,12 @@ fn hostile_envelopes_are_refused_or_tamed_and_always_mix() {
             accepted += 1;
         }
         let fs = s.timeline().layers.iter().find_map(|l| l.keyframe_at(0).and_then(|k| k.sound.clone()));
-        if let Some(anicraft_doc::SoundEffect::Custom(points)) = fs.as_ref().map(|f| &f.effect) {
+        if let Some(add_ani_doc::SoundEffect::Custom(points)) = fs.as_ref().map(|f| &f.effect) {
             assert!(points.len() <= 16, "at most 16 points kept");
             assert!(points.iter().all(|q| q.at.is_finite() && q.at >= 0.0 && (0.0..=1.0).contains(&q.left) && (0.0..=1.0).contains(&q.right)), "{points:?}");
         }
         for rate in [8000, 44_100, 192_000] {
-            let voices = anicraft_doc::sound::voices(&s.doc, rate);
+            let voices = add_ani_doc::sound::voices(&s.doc, rate);
             let mut out = vec![0.0; 2 * 4096];
             for start in [0, 1000, u64::from(rate)] {
                 audio::mix(&voices, rate, audio::MixOptions::default(), start, &mut out);

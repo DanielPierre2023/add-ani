@@ -1,8 +1,8 @@
 //! 9-slice scaling (ADR 0055) in the renderer and the exports that draw evaluated frames: the
 //! CPU oracle, SVG and Lottie all see the sliced outline, baked, with strokes at their width.
 
-use anicraft_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, Paint, Rgba, ScaleGrid, Shape, Stage, Stroke, Symbol, SymbolId, SymbolKind, Timeline, evaluate};
-use anicraft_geom::{Affine, Path};
+use add_ani_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, Paint, Rgba, ScaleGrid, Shape, Stage, Stroke, Symbol, SymbolId, SymbolKind, Timeline, evaluate};
+use add_ani_geom::{Affine, Path};
 use std::sync::Arc;
 
 /// A 100 × 40 rounded panel (radius 10, a 2-wide outline) with guides 10 in, one instance at

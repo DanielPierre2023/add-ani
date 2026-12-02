@@ -11,7 +11,7 @@
 //!   pasting the same thing twice doesn't fill the Library with copies.
 
 use crate::Session;
-use anicraft_doc::{Bitmap, BitmapId, Element, ElementKind, Keyframe, LibraryItem, Paint, Sound, SoundId, Symbol, SymbolId, Timeline};
+use add_ani_doc::{Bitmap, BitmapId, Element, ElementKind, Keyframe, LibraryItem, Paint, Sound, SoundId, Symbol, SymbolId, Timeline};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -55,7 +55,7 @@ fn element_refs(e: &Element, f: &mut impl FnMut(LibraryItem), depth: usize) {
                 f(LibraryItem::Bitmap(*bitmap));
             }
         }
-        ElementKind::Group { members } if depth < anicraft_doc::MAX_GROUP_DEPTH => {
+        ElementKind::Group { members } if depth < add_ani_doc::MAX_GROUP_DEPTH => {
             for k in members.layers.iter().flat_map(|l| l.keyframes.iter()) {
                 for m in &k.elements {
                     element_refs(m, f, depth + 1);
@@ -83,7 +83,7 @@ pub(crate) fn carry(s: &Session, roots: &[Element], sounds: impl IntoIterator<It
         match item {
             LibraryItem::Symbol(id) => {
                 let Some(sym) = s.doc.library.iter().find(|x| x.id == id) else { continue };
-                anicraft_doc::library::visit_refs(&sym.timeline, |i| items.push(i));
+                add_ani_doc::library::visit_refs(&sym.timeline, |i| items.push(i));
                 out.symbols.push(sym.clone());
             }
             LibraryItem::Bitmap(id) => out.bitmaps.extend(s.doc.bitmaps.iter().find(|b| b.id == id).cloned()),
@@ -130,7 +130,7 @@ impl IdMap {
                     *bitmap = *to;
                 }
             }
-            ElementKind::Group { members } if depth < anicraft_doc::MAX_GROUP_DEPTH => self.timeline_in(members, depth + 1),
+            ElementKind::Group { members } if depth < add_ani_doc::MAX_GROUP_DEPTH => self.timeline_in(members, depth + 1),
             ElementKind::Group { .. } | ElementKind::Text(_) | ElementKind::Camera => {}
         }
     }

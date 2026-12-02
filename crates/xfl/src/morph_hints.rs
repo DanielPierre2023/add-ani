@@ -13,7 +13,7 @@
 //! craft-xfl's `shape_hints` reads only the `<shapeHints>` spelling; this belongs there.
 
 use crate::xml::Element as X;
-use anicraft_geom::Vec2;
+use add_ani_geom::Vec2;
 
 /// One native unit is 256 twips.
 const TWIPS_PER_UNIT: f32 = 256.0;

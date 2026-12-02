@@ -2,8 +2,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session, TransformOrigin};
-use anicraft_doc::{Element, ElementId, ElementKind, Layer, LayerId, LayerKind};
-use anicraft_geom::{Affine, Rect, Vec2};
+use add_ani_doc::{Element, ElementId, ElementKind, Layer, LayerId, LayerKind};
+use add_ani_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -202,7 +202,7 @@ fn layer_targets(s: &mut Session, src: &[(LayerId, String)]) -> Result<Vec<Layer
 pub(crate) fn clipboard_nests(s: &Session) -> bool {
     // (Symbols from another document come in as new ones: they can't hold the open one.)
     s.clipboard.carried.origin == s.origin
-        && s.clipboard.layers.iter().flat_map(|c| &c.elements).any(|e| matches!(e.kind, anicraft_doc::ElementKind::Symbol { symbol, .. } if crate::editing::would_nest(s, symbol)))
+        && s.clipboard.layers.iter().flat_map(|c| &c.elements).any(|e| matches!(e.kind, add_ani_doc::ElementKind::Symbol { symbol, .. } if crate::editing::would_nest(s, symbol)))
 }
 
 fn paste_with(s: &mut Session, offset: Vec2, float: bool) -> Result<Value> {
@@ -412,7 +412,7 @@ fn change_transformation_point(s: &mut Session, at: Option<Vec2>) -> Result<usiz
                 Some(at) => {
                     let inv = e.transform.inverse().ok_or_else(|| EngineError::State("the instance is flattened to nothing: it has no point to place".into()))?;
                     let own = inv.apply(at);
-                    if !own.is_finite() || own.x.abs() > anicraft_doc::MAX_PIVOT || own.y.abs() > anicraft_doc::MAX_PIVOT {
+                    if !own.is_finite() || own.x.abs() > add_ani_doc::MAX_PIVOT || own.y.abs() > add_ani_doc::MAX_PIVOT {
                         return Err(EngineError::Param("the point is too far from the instance".into()));
                     }
                     Some(own)
@@ -458,7 +458,7 @@ impl Session {
         {
             let mut own = Rect::EMPTY;
             for item in self.display_list().items.iter().filter(|i| i.layer == *layer && i.element == e.id) {
-                let pad = item.stroke.as_ref().map_or(0.0, anicraft_doc::Stroke::reach);
+                let pad = item.stroke.as_ref().map_or(0.0, add_ani_doc::Stroke::reach);
                 own = own.union(&item.path.bounds().inflate(pad).transformed(&inv.mul(&item.transform)));
             }
             if !own.is_empty() && own.min.is_finite() && own.max.is_finite() {
@@ -631,9 +631,9 @@ fn distribute_to_layers(s: &mut Session, _: &Value) -> Result<Value> {
             new.video = None;
             let mut keys = Vec::new();
             if start > 0 {
-                keys.push(Arc::new(anicraft_doc::Keyframe::new(0, start)));
+                keys.push(Arc::new(add_ani_doc::Keyframe::new(0, start)));
             }
-            let mut k = anicraft_doc::Keyframe::new(start, duration);
+            let mut k = add_ani_doc::Keyframe::new(start, duration);
             k.elements.push(el.clone());
             keys.push(Arc::new(k));
             new.keyframes = keys;

@@ -1,7 +1,7 @@
 //! Filter presets (ADR 0091): named filter lists of the user's own, as Animate's Filters panel
 //! keeps them (Save as Preset, apply, rename, delete), and the built-in ones (ADR 0099).
 //!
-//! The built-in presets are AniCraft's own, written here from the filters' parameters (no
+//! The built-in presets are ADD Ani's own, written here from the filters' parameters (no
 //! other product's presets or values). They are always there: they can't be renamed, replaced
 //! or deleted, only hidden from the menu, and a hidden one still applies by name, so a script
 //! or a plug-in that names one works on every computer.
@@ -13,7 +13,7 @@
 //! instances: a preset edited or deleted later never changes artwork behind the artist's back.
 
 use crate::{EngineError, Result};
-use anicraft_doc::{Filter, FilterEntry, FilterSide, Rgba};
+use add_ani_doc::{Filter, FilterEntry, FilterSide, Rgba};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -62,7 +62,7 @@ fn same_name(a: &str, b: &str) -> bool {
 /// in the order the menu shows them.
 pub const BUILTIN_NAMES: [&str; 8] = ["Soft Shadow", "Hard Shadow", "Neon Glow", "Outline", "Emboss", "Engrave", "Soft Focus", "Greyscale"];
 
-/// The built-in presets (ADR 0099), in menu order. The values are AniCraft's own.
+/// The built-in presets (ADR 0099), in menu order. The values are ADD Ani's own.
 pub fn builtins() -> Vec<FilterPreset> {
     let shadow = |blur: f32, strength: f32, quality: u8, angle: f32, distance: f32| Filter::DropShadow { blur_x: blur, blur_y: blur, strength, quality, angle, distance, color: Rgba::BLACK, inner: false, knockout: false, hide_object: false };
     let glow = |blur: f32, strength: f32, color: u32| Filter::Glow { blur_x: blur, blur_y: blur, strength, quality: 3, color: Rgba::hex(color), inner: false, knockout: false };
@@ -282,7 +282,7 @@ impl FilterLibrary {
             return Err(EngineError::Param(format!("not a filter preset file (its format is '{}')", f.format.chars().take(40).collect::<String>())));
         }
         if f.version > FILE_VERSION {
-            return Err(EngineError::Param(format!("this filter preset file is version {}, newer than this AniCraft reads ({FILE_VERSION})", f.version)));
+            return Err(EngineError::Param(format!("this filter preset file is version {}, newer than this ADD Ani reads ({FILE_VERSION})", f.version)));
         }
         Ok(f.presets.into_iter().take(MAX_PRESETS * 4).filter_map(|v| serde_json::from_value::<FilterPreset>(v).ok()).filter_map(FilterPreset::sanitized).collect())
     }
@@ -291,7 +291,7 @@ impl FilterLibrary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::Filter;
+    use add_ani_doc::Filter;
 
     fn blur(b: f32) -> FilterEntry {
         Filter::Blur { blur_x: b, blur_y: b, quality: 1 }.into()
@@ -303,7 +303,7 @@ mod tests {
         assert_eq!(lib.save("  Soft \n glow ", &[blur(4.0)]).unwrap(), ("Soft   glow".to_string(), false));
         assert!(lib.save("soft   GLOW", &[blur(8.0), blur(1e9)]).unwrap().1, "same name, case aside, replaces");
         assert_eq!(lib.presets().len(), 1);
-        assert_eq!(lib.presets()[0].filters[1], blur(anicraft_doc::MAX_BLUR), "values clamped");
+        assert_eq!(lib.presets()[0].filters[1], blur(add_ani_doc::MAX_BLUR), "values clamped");
         assert!(lib.save(" ", &[blur(1.0)]).is_err());
         assert!(lib.save("Empty", &[]).is_err(), "nothing to save");
         assert_eq!(lib.add_unique(FilterPreset { name: "soft   glow".into(), filters: vec![blur(1.0)] }).unwrap(), "soft   glow 2");

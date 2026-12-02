@@ -1,76 +1,43 @@
-# AniCraft app icon
+# ADD Ani app icon
 
-**Creature:** an engraved rabbit, AniCraft's mascot.
+The ADD brand mark for ADD Ani, made by ADD Individual Solutions Ltd: the letters "ADD" in white
+over a gold bar, on a rounded navy tile, in the ADD brand colours (navy `#0504AA`, gold `#E8A731`
+fading to `#C48A18`), with the app's own label, **ANI**, in gold capitals under the bar so the ADD
+apps can be told apart in ADD Launcher. Every ADD app uses the same mark with its own label. It
+replaces AniCraft's engraved-rabbit icon, which is not part of this fork.
 
-**Style:** an engraving-style portrait in the Crafting Apps template: a head-and-shoulders portrait on a
-full-bleed field, no frame or roundel, with the body running off the tile.
+The letters ("ADD" and the label) are outlines of glyphs from **Fraunces** ExtraBold (800),
+converted to paths so no font is embedded or needed at runtime. Fraunces is Copyright 2020 The
+Fraunces Project Authors (github.com/undercasetype/Fraunces) and licensed under the SIL Open Font
+License 1.1, which allows its glyphs to be used in artwork such as logos and icons. The icon itself
+is covered by the repository's MIT OR Apache-2.0 license; the ADD name and mark are ADD Individual
+Solutions Ltd's.
 
-**Palette** (exactly three colours):
+## Label
 
-| Colour | Hex | Used for |
-|---|---|---|
-| Ink | `#0b0b0c` | line work and contour |
-| Paper | `#f2f1ee` | the figure (a neutral white, so the rabbit doesn't read as cream on the yellow) |
-| AniCraft colour | `#dac604` | the full-bleed field |
-
-**Tile:** `viewBox="0 0 512 512"`, a rounded square with `rx=112`, the same tile as every Crafting App.
-The art is clipped 6 units inside it (a concentric rounded square, `x=y=6`, `500×500`, `rx=106`), so a
-band of field colour runs round every edge where the rabbit runs off, as on the other icons. The padded files add Apple's transparent margin (tile = 824/1024 of the canvas); Windows
-and Linux use the tile edge to edge.
-
-**Provenance:** the owner's original ArtCraft drawing, vectorised with `trace.py`. `anicraft.svg` is the
-canonical artwork. Licence: see `LICENSE.txt`.
+The label is drawn from Fraunces ExtraBold outlines (overlaps removed with fontTools), cap height
+46 units, letter spacing 0.14 em, baseline at y = 374, fill `#E8A731`, centred on the glyphs'
+advance widths. A label whose advance width is over 300 units is scaled down to 300; ANI is not
+(145 units). The mark ("ADD" and the bar) is moved up 44 units so the whole group stays centred on
+the tile. At 16–24 px a label is unreadable, so those sizes use the plain mark. The 128 px render
+is pixel-identical to ADD Launcher's copy (`crates/core/assets/app-icons/add-ani.png` in
+DanielPierre2023/craft-launcher).
 
 ## Files
 
-| File | What | Used by |
-|---|---|---|
-| `anicraft.svg` | master vector (traced at 1600 px, about 275 KB) | source for everything below |
-| `anicraft-small.svg` | lighter vector (traced at 1000 px, about 170 KB) | `hicolor/scalable` |
-| `anicraft-1024.png` | full tile, 1024 px | docs, store listings |
-| `anicraft-padded-1024.png` | tile with Apple's margin, 1024 px | landing pages, store listings |
-| `anicraft-macos-512.png` | tile with Apple's margin, 512 px | runtime Dock icon on macOS (`src/main.rs`) |
-| `anicraft.ico` | Windows icon, 16 to 256 px | `build.rs` (embedded in `anicraft.exe`) |
-| `hicolor/<size>/apps/ai.storyteller.anicraft.png` | Linux theme icons, 16 to 512 px; the 256 one is also the runtime icon on Windows and Linux, the 128 one the mark in Help › About (`src/app.rs`) | Linux packaging, the Crafting Apps tables |
-| `hicolor/scalable/apps/ai.storyteller.anicraft.svg` | Linux scalable icon | as above |
-| `trace.py` | traces the 2000 px source drawing into the master SVG | regenerating the vectors |
-| `anicraft-nightly.png` | the Nightly tile, 256 px, deeper field | Windows and Linux runtime and taskbar icon (`src/platform.rs`) |
-| `anicraft-nightly-1024.png` | the Nightly tile on Apple's margin, 1024 px | macOS Dock icon of AniCraft Nightly |
-| `anicraft-nightly.ico` | Windows Nightly icon, 16 to 256 px | `build.rs` (`AniCraft Nightly.exe` resources) |
-| `anicraft-nightly.icns` | macOS Nightly bundle icon | `packaging/macos/nightly.sh` |
-| `nightly-provenance.json` | input and output hashes, the palette recipe, the container members | the Nightly art's record |
+- `add-ani.svg`: the master SVG with the ANI label (512 grid, corner radius 110).
+- `add-ani-small.svg`: the plain ADD mark without a label, rendered for the 16–24 px sizes, and
+  the hicolor scalable icon.
+- `add-ani-1024.png`, `add-ani.ico` (16–256 px, embedded in `add-ani.exe`): renders for the
+  platforms.
+- `add-ani-padded-1024.png`, `add-ani-macos-512.png`: the tile on Apple's icon grid (tile body 824
+  of 1024 px), the runtime macOS Dock icon and the source of the macOS `.icns` that
+  `packaging/macos/package.sh` makes.
+- `hicolor/<size>/apps/com.addindividualsolutions.add-ani.png`: Linux theme icons, 16–512 px; the
+  256 px one is also the runtime window icon on Windows and Linux, the 128 px one the mark in
+  Help › About.
+- `add-ani-nightly.png` (256 px), `add-ani-nightly-1024.png`, `add-ani-nightly.ico`,
+  `add-ani-nightly.icns`: the Nightly channel's variant, the same mark on a darker navy tile
+  (`#02015C`).
 
-## How it reaches each OS
-
-- **macOS:** the app sets the Dock / app-switcher icon at runtime (`ViewportBuilder::with_icon`).
-- **Windows:** `build.rs` embeds `anicraft.ico` with `winresource` (taskbar, Start menu, Explorer,
-  Alt-Tab); the runtime icon covers the title bar.
-- **Linux:** the runtime icon covers the window; install `hicolor/` to `share/icons/` for launchers.
-
-## Regenerate
-
-```sh
-# From the 2000 px source drawing (needs numpy, Pillow, SciPy and vtracer; svgo 3.3.2 shrinks the paths):
-python trace.py rabbit.webp master.svg 1600 4 1960 && npx svgo@3.3.2 -p 1 master.svg -o anicraft.svg
-python trace.py rabbit.webp small.svg 1000 4 1960 && npx svgo@3.3.2 -p 1 small.svg -o anicraft-small.svg
-# Every render (needs resvg on PATH and Python with Pillow):
-scripts/icons.sh
-```
-
-## Nightly channel
-
-The Nightly derivatives keep the foreground artwork, alpha and Mac padding unchanged. Only the
-background contribution changes, from the stable yellow (`#dac604`) to the deeper gold
-(`#8a7c03`); every pixel is unmixed into field, paper and ink and re-rendered with the new field,
-so line work and antialiasing stay sharp. There is no letter badge or crescent: the window title,
-About and the Launcher also name the channel.
-
-`anicraft-nightly.png` and the nine-frame ICO use the existing native sizes, each recoloured at
-its own resolution (the 20 and 40 px frames are averaged down from the 256 px master, which the
-theme folder has no render of). `anicraft-nightly-1024.png` and the eleven-slot ICNS come from the
-real padded Mac 1024 master, not an upscale. The stable files are never recoloured.
-
-`nightly-provenance.json` records the input and output hashes, the palette recipe, the generator's
-hash and the container members. The generator is not committed: it writes all four files from the
-committed masters in one pass (`python3 anicraft-nightly-icons.py <repo>`), and re-running it on
-unchanged inputs reproduces the recorded hashes byte for byte.
+All renders come from the two SVGs (`scripts/icons.sh`, rendered with librsvg's `rsvg-convert`).

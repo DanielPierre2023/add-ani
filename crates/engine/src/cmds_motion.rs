@@ -22,8 +22,8 @@
 use crate::cmds_timeline::target;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Channel, Element, ElementId, FilterColor, FilterEntry, FilterParam, FilterProp, Keyframe, Layer, LayerId, LayerKind, MAX_FILTER_SLOTS, MotionTween, Pin, PinError, Property, Props, Rgba, filter_properties, own_value};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_doc::{Channel, Element, ElementId, FilterColor, FilterEntry, FilterParam, FilterProp, Keyframe, Layer, LayerId, LayerKind, MAX_FILTER_SLOTS, MotionTween, Pin, PinError, Property, Props, Rgba, filter_properties, own_value};
+use add_ani_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -168,7 +168,7 @@ pub(crate) fn finish_edit(s: &mut Session, e: MotionEdit) {
 fn key_filters(m: &mut MotionTween, e: &MotionEdit, after: &Element) -> Option<Vec<FilterEntry>> {
     let list = |el: &Element| el.kind.filters().map(<[FilterEntry]>::to_vec);
     let (before, base, mut now) = (list(&e.before)?, list(&e.base)?, list(after)?);
-    if !anicraft_doc::filters_pair_up(&before, &now) {
+    if !add_ani_doc::filters_pair_up(&before, &now) {
         // Where each filter went: the first one left that holds the same.
         let mut taken = vec![false; now.len()];
         let map: Vec<Option<usize>> = before
@@ -194,9 +194,9 @@ fn key_filters(m: &mut MotionTween, e: &MotionEdit, after: &Element) -> Option<V
         }
         return Some(now);
     }
-    for (slot, (was, is)) in before.iter().zip(&now).enumerate().take(usize::from(anicraft_doc::MAX_FILTER_SLOTS)) {
+    for (slot, (was, is)) in before.iter().zip(&now).enumerate().take(usize::from(add_ani_doc::MAX_FILTER_SLOTS)) {
         for param in is.filter.params() {
-            let p = Property::Filter(anicraft_doc::FilterProp { slot: slot as u8, param });
+            let p = Property::Filter(add_ani_doc::FilterProp { slot: slot as u8, param });
             let (Some(v0), Some(v1)) = (was.filter.param(param), is.filter.param(param)) else { continue };
             if (v1 - v0).abs() > 1e-4 && !(e.offset == 0 && m.track(p).is_none()) {
                 let own = base.get(slot).and_then(|b| b.filter.param(param)).unwrap_or(v0);
@@ -235,7 +235,7 @@ fn move_on_path(m: &mut MotionTween, base: &Props, offset: u32, d: Vec2, last: u
                 return;
             }
             if offset > f1 {
-                let end = anicraft_doc::motion::path_ends(&path).map(|(_, b)| b).unwrap_or_default();
+                let end = add_ani_doc::motion::path_ends(&path).map(|(_, b)| b).unwrap_or_default();
                 if !m.extend_to(offset, end + d, base) {
                     m.move_anchor(path.cmds.len().saturating_sub(1), d, base, last);
                 }
@@ -276,7 +276,7 @@ fn set_path(s: &mut Session, p: &Value) -> Result<Value> {
     if d.len() > MAX_PATH_DATA {
         return Err(EngineError::Param("param 'd' is too long".into()));
     }
-    let path = anicraft_svg::parse_path_data(d).map_err(|e| EngineError::Param(format!("param 'd': {e}")))?;
+    let path = add_ani_svg::parse_path_data(d).map_err(|e| EngineError::Param(format!("param 'd': {e}")))?;
     let (kf, _) = motion_span(s, p)?;
     let base = base_of(kf)?;
     let (start, last) = (kf.start, kf.duration.saturating_sub(1));
@@ -293,8 +293,8 @@ fn set_path(s: &mut Session, p: &Value) -> Result<Value> {
 fn path_summary(m: &MotionTween, start: u32, base: &Props) -> Value {
     let pins = pins_json(m, start, base);
     let Some(path) = &m.path else { return json!({"path": null, "orient": m.orient, "pins": pins}) };
-    let len = anicraft_geom::walk::CurveWalk::new(path).map_or(0.0, |w| w.length());
-    let (a, b) = anicraft_doc::motion::path_ends(path).unwrap_or_default();
+    let len = add_ani_geom::walk::CurveWalk::new(path).map_or(0.0, |w| w.length());
+    let (a, b) = add_ani_doc::motion::path_ends(path).unwrap_or_default();
     // Anchor `i` is path command `i` (a motion path is a move and cubics).
     let anchors: Vec<[f32; 2]> = path.anchors().into_iter().map(|(_, q)| [q.x, q.y]).collect();
     json!({"path": path.to_svg(), "segments": path.cmds.len().saturating_sub(1), "length": len, "start": [a.x, a.y], "end": [b.x, b.y], "anchors": anchors, "orient": m.orient, "pins": pins})
@@ -310,7 +310,7 @@ fn pins_json(m: &MotionTween, start: u32, base: &Props) -> Value {
         .iter()
         .enumerate()
         .map(|(i, q)| {
-            let at = path.as_ref().and_then(|p| p.point(q.anchor as usize, anicraft_geom::edit::ANCHOR)).map(|v| json!([v.x, v.y]));
+            let at = path.as_ref().and_then(|p| p.point(q.anchor as usize, add_ani_geom::edit::ANCHOR)).map(|v| json!([v.x, v.y]));
             json!({"anchor": q.anchor, "frame": start + q.frame, "end": i == 0 || i + 1 == n, "at": at})
         })
         .collect();
@@ -340,12 +340,12 @@ fn edit_path<T>(s: &mut Session, p: &Value, edit: impl FnOnce(&mut MotionTween) 
 }
 
 /// The motion path being edited (there is one inside [`edit_path`]).
-fn path_mut(m: &mut MotionTween) -> Result<&mut anicraft_geom::Path> {
+fn path_mut(m: &mut MotionTween) -> Result<&mut add_ani_geom::Path> {
     m.path.as_mut().ok_or_else(|| EngineError::State("no motion path here".into()))
 }
 
 /// An anchor index param, checked against the path.
-fn anchor_index(p: &Value, key: &str, path: &anicraft_geom::Path) -> Result<usize> {
+fn anchor_index(p: &Value, key: &str, path: &add_ani_geom::Path) -> Result<usize> {
     let i = opt_u64(p, key)?.ok_or_else(|| EngineError::Param(format!("param '{key}' is required")))?;
     let n = path.cmds.len();
     usize::try_from(i).ok().filter(|i| *i < n).ok_or_else(|| EngineError::Param(format!("no anchor {i} on this motion path (it has {n}, from 0 at the start)")))
@@ -369,8 +369,8 @@ fn add_point(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let (anchor, mut v) = edit_path(s, p, |m| {
         let path = path_mut(m)?;
-        if path.cmds.len() > anicraft_doc::motion::MAX_PATH_SEGMENTS {
-            return Err(EngineError::State(format!("a motion path holds at most {} segments", anicraft_doc::motion::MAX_PATH_SEGMENTS)));
+        if path.cmds.len() > add_ani_doc::motion::MAX_PATH_SEGMENTS {
+            return Err(EngineError::State(format!("a motion path holds at most {} segments", add_ani_doc::motion::MAX_PATH_SEGMENTS)));
         }
         let (cmd, t) = match at {
             PointAt::Near(q) => {
@@ -519,7 +519,7 @@ fn pin_error(e: PinError, start: u32, frame: u32) -> EngineError {
         PinError::Outside(f0, f1) => EngineError::State(format!("frame {} is outside the motion (frames {} to {}): move the object there to carry the path on", shown(frame), shown(f0), shown(f1))),
         PinError::Order(q) => EngineError::State(format!("anchor {} is pinned to frame {}: pins keep the path's order, a later frame on a later anchor", q.anchor, shown(q.frame))),
         PinError::OffPath => EngineError::State(format!("at frame {} the object is beyond an end of the path (its ease overshoots): pin an anchor of the path instead", shown(frame))),
-        PinError::Full => EngineError::State(format!("a motion path holds at most {} segments", anicraft_doc::motion::MAX_PATH_SEGMENTS)),
+        PinError::Full => EngineError::State(format!("a motion path holds at most {} segments", add_ani_doc::motion::MAX_PATH_SEGMENTS)),
     }
 }
 
@@ -653,7 +653,7 @@ pub(crate) fn create(s: &mut Session, p: &Value) -> Result<Value> {
     };
     // A camera keyframe without a camera holds the camera at rest: that is what moves.
     if ids.is_empty() {
-        let el = anicraft_doc::Camera::rest(&s.doc.stage).to_element(ElementId(s.doc.alloc_id()));
+        let el = add_ani_doc::Camera::rest(&s.doc.stage).to_element(ElementId(s.doc.alloc_id()));
         let layer = s.layer_mut(Some(lid))?;
         if let Some(k) = layer.keyframe_starting_at(start).and_then(|i| layer.keyframe_mut(i)) {
             k.elements.push(Arc::new(el));
@@ -781,7 +781,7 @@ fn key_value(s: &mut Session, p: &Value, prop: Property, value: f32) -> Result<V
     // anchor (ADR 0049).
     let pinned = matches!(prop, Property::X | Property::Y).then(|| m.pinned_anchors(&base).into_iter().find(|q| q.frame == offset)).flatten().filter(|_| m.path.is_some());
     if let Some(pin) = pinned {
-        let at = m.path.as_ref().and_then(|p| p.point(pin.anchor as usize, anicraft_geom::edit::ANCHOR)).unwrap_or_default();
+        let at = m.path.as_ref().and_then(|p| p.point(pin.anchor as usize, add_ani_geom::edit::ANCHOR)).unwrap_or_default();
         let d = if prop == Property::X { Vec2::new(value - at.x, 0.0) } else { Vec2::new(0.0, value - at.y) };
         if d != Vec2::ZERO && !m.move_anchor(pin.anchor as usize, d, &base, last) {
             return Err(EngineError::Param(format!("{} must keep the motion path within ±1000000 px", prop.label())));

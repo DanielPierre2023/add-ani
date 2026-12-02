@@ -15,8 +15,8 @@
 //! place (ADR 0045) points are mapped there and back, so they line up with what the stage shows.
 
 use crate::Session;
-use anicraft_doc::GuideAxis;
-use anicraft_geom::Vec2;
+use add_ani_doc::GuideAxis;
+use add_ani_geom::Vec2;
 use serde::{Deserialize, Serialize};
 
 /// How near a point must come to a guide or a grid line to snap to it (Animate's Snap
@@ -70,7 +70,7 @@ impl Accuracy {
 /// Whether the rulers, grid and guides show and snap (View › Rulers, Grid, Guides, Snapping):
 /// the editor's working preferences, kept from session to session by the editor and never in
 /// the document or its undo history (ADR 0076). How the grid and guides look, and where the
-/// guides are, is the document's (`anicraft_doc::Aids`, `Scene::guides`).
+/// guides are, is the document's (`add_ani_doc::Aids`, `Scene::guides`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ViewAids {
@@ -155,7 +155,7 @@ impl Session {
     }
 
     /// The scene's guides (the main timeline's, also while a symbol is open).
-    pub fn guides(&self) -> &[anicraft_doc::Guide] {
+    pub fn guides(&self) -> &[add_ani_doc::Guide] {
         self.doc.scenes.get(self.scene).map_or(&[], |sc| &sc.guides[..])
     }
 }
@@ -225,7 +225,7 @@ pub(crate) fn resolve(s: &Session, p: Vec2, r: f32, objects: Option<&dyn ObjectT
 mod tests {
     use super::*;
     use crate::Session;
-    use anicraft_doc::{Document, Guide};
+    use add_ani_doc::{Document, Guide};
     use std::sync::Arc;
 
     fn session(guides: &[Guide]) -> Session {

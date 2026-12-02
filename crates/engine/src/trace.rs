@@ -12,7 +12,7 @@
 //!    shapes tile without gaps or overlaps.
 //! 4. **Curve fit and corner threshold.** Each chain is smoothed (edge midpoints, keeping real
 //!    corners), fitted with Béziers within the curve fit's tolerance, corners kept where the
-//!    outline turns more than the corner threshold's angle (`anicraft_geom::fit_curve_with`), and
+//!    outline turns more than the corner threshold's angle (`add_ani_geom::fit_curve_with`), and
 //!    written as quadratic curves and lines, as Animate's shapes are. **Pixels** follows the
 //!    pixel edges exactly.
 //!
@@ -20,8 +20,8 @@
 //! opposite ways (non-zero).
 
 use crate::{EngineError, Result};
-use anicraft_doc::{Pixels, Rgba};
-use anicraft_geom::{Path, PathCmd, Vec2};
+use add_ani_doc::{Pixels, Rgba};
+use add_ani_geom::{Path, PathCmd, Vec2};
 use std::collections::HashMap;
 
 /// Most pixels traced at once.
@@ -550,7 +550,7 @@ fn fit_chain(c: &Chain, set: &TraceSettings) -> Fitted {
     }
     let tol = set.curve_fit.tolerance();
     let window = (3.0 * tol).clamp(1.5, 6.0);
-    let path = anicraft_geom::fit_curve_with(&pts, tol, window, c.closed, set.corners.angle());
+    let path = add_ani_geom::fit_curve_with(&pts, tol, window, c.closed, set.corners.angle());
     let quad_tol = (tol * 0.1).max(0.02);
     let mut anchors = Vec::new();
     let mut ctrls = Vec::new();
@@ -604,7 +604,7 @@ fn cubic_to_quads(c: [Vec2; 4], tol: f32, anchors: &mut Vec<Vec2>, ctrls: &mut V
         let p3 = if i + 1 == pieces { c[3] } else { blossom(&c, [b, b, b]) };
         let q = (c1 + c2) * 0.75 - (p0 + p3) * 0.25;
         anchors.push(p3);
-        ctrls.push((anicraft_geom::segment_distance(q, p0, p3) > 0.01).then_some(q));
+        ctrls.push((add_ani_geom::segment_distance(q, p0, p3) > 0.01).then_some(q));
     }
 }
 

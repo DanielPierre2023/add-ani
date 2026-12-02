@@ -3,8 +3,8 @@
 //! (symbols opened in place through the instances that lead to them).
 
 use super::*;
-use anicraft_doc::{ColorEffect, Document, Element, ElementKind, FrameSound, GradientStop, Keyframe, Layer, LayerId, LoopMode, Paint, Rgba, Scene, Shape, SourceScript, Symbol, SymbolKind, TextAlign, TextBlock};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_doc::{ColorEffect, Document, Element, ElementKind, FrameSound, GradientStop, Keyframe, Layer, LayerId, LoopMode, Paint, Rgba, Scene, Shape, SourceScript, Symbol, SymbolKind, TextAlign, TextBlock};
+use add_ani_geom::{Affine, Path, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -205,9 +205,9 @@ fn colours_fonts_and_library_items_are_found() {
 fn sounds_and_bitmaps_are_found_and_replaced() {
     let (mut s, ..) = movie();
     let wav = crate::cmds_sound::test_wav(8000, &[0.25; 800]);
-    let (a, b) = (anicraft_doc::SoundId(s.doc.alloc_id()), anicraft_doc::SoundId(s.doc.alloc_id()));
+    let (a, b) = (add_ani_doc::SoundId(s.doc.alloc_id()), add_ani_doc::SoundId(s.doc.alloc_id()));
     for (id, n) in [(a, "a.wav"), (b, "b.wav")] {
-        s.doc.sounds.push(Arc::new(anicraft_doc::Sound::from_data(id, n, wav.clone()).unwrap()));
+        s.doc.sounds.push(Arc::new(add_ani_doc::Sound::from_data(id, n, wav.clone()).unwrap()));
     }
     let k = Arc::make_mut(&mut s.doc.timeline_mut(0).layers[0]).keyframe_mut(0).unwrap();
     k.sound = Some(FrameSound::new(a));
@@ -216,10 +216,10 @@ fn sounds_and_bitmaps_are_found_and_replaced() {
     run(&mut s, "find.replace", json!({"kind": "sound", "sound": a.0, "with": b.0}));
     assert_eq!(s.doc.timeline(0).layers[0].keyframes[0].sound.as_ref().map(|f| f.sound), Some(b));
     // A placed bitmap takes the new one's size.
-    let png = |w, h| anicraft_render::encode_png(w, h, &[0, 0, 255, 255].repeat((w * h) as usize)).unwrap();
-    let (p, q) = (anicraft_doc::BitmapId(s.doc.alloc_id()), anicraft_doc::BitmapId(s.doc.alloc_id()));
-    s.doc.bitmaps.push(Arc::new(anicraft_doc::Bitmap::from_png(p, "p.png", png(3, 2)).unwrap()));
-    s.doc.bitmaps.push(Arc::new(anicraft_doc::Bitmap::from_png(q, "q.png", png(5, 4)).unwrap()));
+    let png = |w, h| add_ani_render::encode_png(w, h, &[0, 0, 255, 255].repeat((w * h) as usize)).unwrap();
+    let (p, q) = (add_ani_doc::BitmapId(s.doc.alloc_id()), add_ani_doc::BitmapId(s.doc.alloc_id()));
+    s.doc.bitmaps.push(Arc::new(add_ani_doc::Bitmap::from_png(p, "p.png", png(3, 2)).unwrap()));
+    s.doc.bitmaps.push(Arc::new(add_ani_doc::Bitmap::from_png(q, "q.png", png(5, 4)).unwrap()));
     run(&mut s, "library.place", json!({"bitmap": p.0}));
     assert_eq!(hits(&mut s, json!({"kind": "bitmap", "bitmap": p.0})).len(), 1);
     run(&mut s, "find.replace", json!({"kind": "bitmap", "bitmap": p.0, "with": q.0}));
@@ -445,7 +445,7 @@ fn random_queries_never_panic() {
             let _ = s.execute("edit.undo", &json!({}));
         }
     }
-    let _ = anicraft_render::render_frame(&s.doc, 0, 0.1);
+    let _ = add_ani_render::render_frame(&s.doc, 0, 0.1);
 }
 
 #[test]

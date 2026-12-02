@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::{ColorEffect, Document, Keyframe, Symbol, SymbolId, SymbolKind, Tween};
-use anicraft_geom::Vec2;
+use add_ani_geom::Vec2;
 
 fn inst(transform: Affine, pivot: Option<Vec2>) -> Element {
     Element {

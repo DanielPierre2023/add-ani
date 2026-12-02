@@ -18,9 +18,9 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{SQUARE, T, Type, font, text, with_type};
-use anicraft_engine::cmds_ease::{ease_target, read, saved_name};
-use anicraft_engine::doc::{CustomEase, Document, EaseDir, EaseFamily, EaseGroup, Easing, Handle, Property, TweenKind};
-use anicraft_engine::params::easing_json;
+use add_ani_engine::cmds_ease::{ease_target, read, saved_name};
+use add_ani_engine::doc::{CustomEase, Document, EaseDir, EaseFamily, EaseGroup, Easing, Handle, Property, TweenKind};
+use add_ani_engine::params::easing_json;
 use egui::{Align2, Key, Modifiers, Pos2, Rect, Sense, Stroke, Role, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -212,7 +212,7 @@ pub fn picker(app: &App, ui: &mut egui::Ui, menu: &str, current: &Easing, width:
 
 /// The installed ease plug-ins' eases, as curves to click under each plug-in's name.
 fn plugin_eases(app: &App, ui: &mut egui::Ui, current: &Easing) -> Option<Picked> {
-    let eases = anicraft_engine::cmds_ease::plugin_eases(&app.s);
+    let eases = add_ani_engine::cmds_ease::plugin_eases(&app.s);
     if eases.is_empty() {
         return None;
     }
@@ -227,7 +227,7 @@ fn plugin_eases(app: &App, ui: &mut egui::Ui, current: &Easing) -> Option<Picked
         ui.label(text(Type::Caption, plugin.manifest().name.clone()));
         ui.horizontal_wrapped(|ui| {
             for (p, c) in group {
-                let e = Easing::Sampled(std::sync::Arc::new(anicraft_engine::doc::SampledEase::new(&c.name, p.id(), &c.id, c.values.clone())));
+                let e = Easing::Sampled(std::sync::Arc::new(add_ani_engine::doc::SampledEase::new(&c.name, p.id(), &c.id, c.values.clone())));
                 let on = current.sampled().is_some_and(|s| s.plugin() == p.id() && s.ease() == c.id);
                 ui.vertical(|ui| {
                     if thumb(ui, &e, on, &c.name).clicked() {
@@ -323,7 +323,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 fn heading(app: &App, ed: &EaseEditor) -> String {
     match &ed.target {
         EaseTarget::Tween { layer, frame } => {
-            let k = app.s.timeline().layer(anicraft_engine::doc::LayerId(*layer)).and_then(|l| l.keyframe_at(*frame).map(|k| (l.name.clone(), k.start, k.end())));
+            let k = app.s.timeline().layer(add_ani_engine::doc::LayerId(*layer)).and_then(|l| l.keyframe_at(*frame).map(|k| (l.name.clone(), k.start, k.end())));
             let (name, a, b) = k.unwrap_or_default();
             tr!("Tween on {layer}, frames {a}–{b}", layer = name, a = a + 1, b = b)
         }
@@ -337,7 +337,7 @@ fn body(app: &mut App, ed: &mut EaseEditor, ui: &mut egui::Ui, ease: &Easing) {
     ui.add_space(4.0);
     // ---- property groups (classic tweens) ----
     if let EaseTarget::Tween { layer, frame } = ed.target {
-        let tw = app.s.timeline().layer(anicraft_engine::doc::LayerId(layer)).and_then(|l| l.keyframe_at(frame)).and_then(|k| k.tween.clone());
+        let tw = app.s.timeline().layer(add_ani_engine::doc::LayerId(layer)).and_then(|l| l.keyframe_at(frame)).and_then(|k| k.tween.clone());
         if let Some(tw) = tw.filter(|t| t.kind == TweenKind::Classic) {
             let mut separate = !tw.groups.is_empty();
             ui.horizontal_wrapped(|ui| {
@@ -494,7 +494,7 @@ fn graph(app: &mut App, ed: &mut EaseEditor, ui: &mut egui::Ui, ease: &Easing) {
     if preset && ed.drag.is_none() {
         ed.selected = None;
     }
-    let pts: &[anicraft_engine::doc::EasePoint] = if preset { &[] } else { curve.points() };
+    let pts: &[add_ani_engine::doc::EasePoint] = if preset { &[] } else { curve.points() };
     let w = ui.available_width().max(320.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, GRAPH_H), Sense::click_and_drag());
     ed.graph = Some(resp.id);
@@ -702,8 +702,8 @@ pub fn consume_keys(app: &mut App, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::sample;
 
     fn app(ctx: &egui::Context) -> App {
         App::with_context(ctx, Session::new(sample::demo()), Some(std::path::PathBuf::from("unused.png")))

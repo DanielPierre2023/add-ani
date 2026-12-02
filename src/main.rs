@@ -1,9 +1,9 @@
-//! AniCraft desktop app.
+//! ADD Ani desktop app.
 //!
 //! ```text
-//! anicraft [file.anicraft] [--screenshot out.png] [--renderer wgpu|gl] [--open <panel>]
+//! add-ani [file.anicraft] [--screenshot out.png] [--renderer wgpu|gl] [--open <panel>]
 //!          [--theme dark|light|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo]
-//! anicraft --version
+//! add-ani --version
 //! ```
 //! `--screenshot` starts normally, draws ~120 frames, saves the window as PNG and exits.
 //!
@@ -12,7 +12,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 // Release builds are Windows GUI programs, so no console window opens beside the app (the
 // packaging checks the PE subsystem, ADR 0026). Debug builds keep the console for logs; the
-// headless front end is anicraft-cli.
+// headless front end is add-ani-cli.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 // The browser build leaves out what only the desktop has (screenshot runs, the recovery folder,
 // window chrome, `--open` panels); that code stays compiled for it but unused (ADR 0036).
@@ -123,7 +123,7 @@ mod xform;
 mod workspaces_window;
 
 #[cfg(not(target_arch = "wasm32"))]
-use anicraft_engine::Session;
+use add_ani_engine::Session;
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Write as _;
 #[cfg(not(target_arch = "wasm32"))]
@@ -133,7 +133,7 @@ use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, PartialEq)]
 enum Opened {
-    /// Nothing to report (no file, or an AniCraft document).
+    /// Nothing to report (no file, or an ADD Ani document).
     Quiet,
     /// The import report of an Animate document.
     Imported(String),
@@ -147,7 +147,7 @@ enum Opened {
 /// to go nowhere and a double-clicked document seemed to open as the sample).
 #[cfg(not(target_arch = "wasm32"))]
 fn open_session(file: Option<&Path>) -> (Session, Opened) {
-    let Some(p) = file else { return (Session::new(anicraft_engine::doc::sample::demo()), Opened::Quiet) };
+    let Some(p) = file else { return (Session::new(add_ani_engine::doc::sample::demo()), Opened::Quiet) };
     let mut s = Session::default();
     match s.execute("file.open", &serde_json::json!({"path": p.display().to_string()})) {
         Ok(v) => match v.get("report").and_then(|r| r.as_str()) {
@@ -159,7 +159,7 @@ fn open_session(file: Option<&Path>) -> (Session, Opened) {
         },
         Err(e) => {
             startup::line(&format!("could not open {}: {e}; starting with the sample", p.display()));
-            (Session::new(anicraft_engine::doc::sample::demo()), Opened::Failed(crate::recent::display_name(p), e.to_string()))
+            (Session::new(add_ani_engine::doc::sample::demo()), Opened::Failed(crate::recent::display_name(p), e.to_string()))
         }
     }
 }
@@ -204,7 +204,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
     });
     // The embedded interface font joins the text library before anything lays text out:
     // opening an Animate document from the command line lays its text out right here.
-    anicraft_engine::text::Fonts::register(theme::embedded_fonts());
+    add_ani_engine::text::Fonts::register(theme::embedded_fonts());
     // `--lang` before the window exists, so its first status line is in that language too.
     i18n::force(look.lang.as_deref());
     let (session, report) = open_session(file);
@@ -213,7 +213,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
         platform::name(),
         options,
         Box::new(move |cc| {
-            // A document the system hands over while AniCraft is idle wakes it (ADR 0062).
+            // A document the system hands over while ADD Ani is idle wakes it (ADR 0062).
             platform::wake_on_requests(&cc.egui_ctx);
             startup::log_adapter(cc.wgpu_render_state.as_ref());
             let starting_fresh = file_given.is_none() && shot.is_none();
@@ -221,7 +221,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             // The previous Nightly session did not finish, or this window cannot record its own:
             // said once, in the status bar, as the recovery notes are.
             if nightly.previous_unclean {
-                a.status_err(tr!("The previous AniCraft Nightly session did not finish normally. The start-up log in Preferences › About says what it did last; no report has been sent."));
+                a.status_err(tr!("The previous ADD Ani Nightly session did not finish normally. The start-up log in Preferences › About says what it did last; no report has been sent."));
                 // The status bar holds one line, and a document's own report below replaces this one
                 // before the first frame: only a start with nothing to add counts as having said it.
                 if matches!(report, Opened::Quiet) {
@@ -229,7 +229,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
                 }
             } else if nightly.health_warning {
                 a.status_err(tr!(
-                    "AniCraft Nightly could not record its session health in its profile. You can still edit, but an abnormal exit is not noticed."
+                    "ADD Ani Nightly could not record its session health in its profile. You can still edit, but an abnormal exit is not noticed."
                 ));
             }
             // macOS has no code path after `run_native`: a clean quit finishes here.
@@ -261,7 +261,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             a.open_panel(open.as_deref());
             match report {
                 // An imported document says what came across, as opening it from the menu does.
-                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an ADD Ani document.", report = r)),
                 Opened::Failed(name, e) => a.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
                 Opened::Quiet => {}
             }
@@ -278,7 +278,7 @@ fn main() {
 }
 
 /// What the command line asks for. A plain argument is the document to open: how Windows
-/// (`"%1"` in the MSI's file association) and Linux (`Exec=anicraft %f` in the desktop entry)
+/// (`"%1"` in the MSI's file association) and Linux (`Exec=add-ani %f` in the desktop entry)
 /// hand over a double-clicked document. macOS sends it as an Apple Event instead (ADR 0062).
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Default, PartialEq)]
@@ -314,7 +314,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             // i18n-exempt: a console message
             "--open" => out.open = Some(args.next().filter(|value| !value.starts_with('-')).ok_or("--open needs a panel name")?),
             // i18n-exempt: a console message
-            "--control" => out.control = Some(anicraft_cli::control::parse_port(&args.next().unwrap_or_default()).map_err(|e| format!("--control: {e}"))?),
+            "--control" => out.control = Some(add_ani_cli::control::parse_port(&args.next().unwrap_or_default()).map_err(|e| format!("--control: {e}"))?),
             // i18n-exempt: a console message
             "--renderer" => out.renderer = Some(args.next().filter(|value| !value.starts_with('-')).ok_or("--renderer needs a renderer name")?),
             "--shot-width" => match args.next().and_then(|s| s.parse::<u32>().ok()) {
@@ -366,24 +366,24 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
 /// `--help` (the console's text, in English).
 #[cfg(not(target_arch = "wasm32"))]
 // i18n-exempt: the --help console text
-const HELP: &str = "anicraft [file.anicraft|file.fla|file.xfl] [--version] [--screenshot out.png [--shot-width <px>]] [--renderer gl|wgpu|vulkan|dx12|metal] [--theme dark|light|high-contrast|<file>.json] [--check-theme <file>.json] [--scale <percent>] [--lang <code>|auto|pseudo] [--control <port>] [--open palette|shortcuts|helpbone|lastscene|start|drop|droplibrary|select|selectzoom|about|files|confirm|transform|shapecommands|expandfill|softenfill|tracebitmap|docsettings|origins|pivot|layeropacity|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|rulers|editguides|editgrid|symboledit|groups|combine|nineslice|nineslicedit|brush|brushing|polystar|paintinside|drawingedit|shapeenvelope|brushlibrary|brushcurve|paintbrush|eraser|erasing|erasemerge|tiltbrush|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|bones|springbones|shapebones|shapeweights|mixedbones|layerdepth|layerdepthview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testmovieinside|testscript|textfields|testtext|htmltext|embedfield|richtext|softmask|pathtext|pathedit|button|testhits|exporthtml|publish|publishreport|publishanim|sound|envelope|ease|easepreset|plugineases|pluginexport|pluginexportwindow|library|librarymenu|libraryfolders|colour|layerprops|frameview|layercolour|timelinepolish|layerselect|dock|dockicons|floattabs|docknarrow|workspaces|animator|designer|gradient|gradientbucket|swatches|swatchpanel|video|videoimport|datachart|datatable]\n\
-     --renderer   the window's graphics (also ANICRAFT_RENDERER); default automatic, falling back to OpenGL\n\
+const HELP: &str = "add-ani [file.anicraft|file.fla|file.xfl] [--version] [--screenshot out.png [--shot-width <px>]] [--renderer gl|wgpu|vulkan|dx12|metal] [--theme dark|light|high-contrast|<file>.json] [--check-theme <file>.json] [--scale <percent>] [--lang <code>|auto|pseudo] [--control <port>] [--open palette|shortcuts|helpbone|lastscene|start|drop|droplibrary|select|selectzoom|about|files|confirm|transform|shapecommands|expandfill|softenfill|tracebitmap|docsettings|origins|pivot|layeropacity|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|rulers|editguides|editgrid|symboledit|groups|combine|nineslice|nineslicedit|brush|brushing|polystar|paintinside|drawingedit|shapeenvelope|brushlibrary|brushcurve|paintbrush|eraser|erasing|erasemerge|tiltbrush|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|bones|springbones|shapebones|shapeweights|mixedbones|layerdepth|layerdepthview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testmovieinside|testscript|textfields|testtext|htmltext|embedfield|richtext|softmask|pathtext|pathedit|button|testhits|exporthtml|publish|publishreport|publishanim|sound|envelope|ease|easepreset|plugineases|pluginexport|pluginexportwindow|library|librarymenu|libraryfolders|colour|layerprops|frameview|layercolour|timelinepolish|layerselect|dock|dockicons|floattabs|docknarrow|workspaces|animator|designer|gradient|gradientbucket|swatches|swatchpanel|video|videoimport|datachart|datatable]\n\
+     --renderer   the window's graphics (also ADD_ANI_RENDERER); default automatic, falling back to OpenGL\n\
      --theme      a built-in look, or a theme file of your own, for this run only\n\
      --check-theme  says whether a theme file would be used (exit 0) or why it is refused (exit 1)\n\
      --open       shows a panel at start (handy with --screenshot for visual checks)\n\
      --shot-width scales the screenshot down to this width (the user guide's pictures)\n\
-     ANICRAFT_STAGE_RENDERER=gpu|cpu  stage renderer (default gpu, falling back to cpu; ADR 0032)\n\
+     ADD_ANI_STAGE_RENDERER=gpu|cpu  stage renderer (default gpu, falling back to cpu; ADR 0032)\n\
      --theme      the interface palette for this run (not saved)\n\
      --scale      the interface scale for this run, 75 to 200 (not saved)\n\
      --lang       the interface language for this run (not saved); pseudo tests the layout\n\
      --control    lets an assistant edit this window live through a port on this computer\n\
-                  (also ANICRAFT_CONTROL_PORT; 9878 by convention; see docs/control-protocol.md)\n\
-     Headless use: anicraft-cli --help";
+                  (also ADD_ANI_CONTROL_PORT; 9878 by convention; see docs/control-protocol.md)\n\
+     Headless use: add-ani-cli --help";
 
 /// The version `--version`, About and the Launcher's check print.
 #[cfg(not(target_arch = "wasm32"))]
 fn version_line() -> String {
-    let built = env!("ANICRAFT_BUILT_VERSION");
+    let built = env!("ADD_ANI_BUILT_VERSION");
     match build_flavor::COMPILED {
         build_flavor::BuildFlavor::NightlyV1 => build_flavor::version(build_flavor::BuildFlavor::NightlyV1, built),
         build_flavor::BuildFlavor::Stable => format!("{built} ({})", app::RELEASE_STAGE),
@@ -409,17 +409,17 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// show it on. macOS gets the console line only (`refusal_dialog`).
 #[cfg(not(target_arch = "wasm32"))]
 fn report_launch_profile_error(error: &str) {
-    eprintln!("AniCraft launch profile: {error}");
+    eprintln!("ADD Ani launch profile: {error}");
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("AniCraft launch profile: {error}");
+            eprintln!("ADD Ani launch profile: {error}");
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title(tr!("AniCraft Nightly"))
+            .set_title(tr!("ADD Ani Nightly"))
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -437,7 +437,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // --version`: answered before root validation, process identity, IPC or any window.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && (build_flavor::version_query(&argv) || launch_profile::version_query(&argv))
     {
-        let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
+        let _ = writeln!(std::io::stdout(), "ADD Ani {}", version_line()); // i18n-exempt: console text
         return None;
     }
     // Only a nightly build reads the wrapper's root, so a stable copy never sees the variable.
@@ -465,16 +465,16 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     Some(early.args)
 }
 
-/// `--control <port>` or `ANICRAFT_CONTROL_PORT`; a bad port stops the start, before a window.
+/// `--control <port>` or `ADD_ANI_CONTROL_PORT`; a bad port stops the start, before a window.
 #[cfg(not(target_arch = "wasm32"))]
 fn control_port(flag: Option<u16>) -> Option<u16> {
     match flag {
         Some(p) => Some(p),
-        None => match std::env::var(anicraft_cli::control::PORT_ENV).ok().filter(|v| !v.trim().is_empty()) {
-            Some(v) => match anicraft_cli::control::parse_port(&v) {
+        None => match std::env::var(add_ani_cli::control::PORT_ENV).ok().filter(|v| !v.trim().is_empty()) {
+            Some(v) => match add_ani_cli::control::parse_port(&v) {
                 Ok(p) => Some(p),
                 Err(e) => {
-                    eprintln!("{}: {e}", anicraft_cli::control::PORT_ENV);
+                    eprintln!("{}: {e}", add_ani_cli::control::PORT_ENV);
                     std::process::exit(2);
                 }
             },
@@ -486,7 +486,7 @@ fn control_port(flag: Option<u16>) -> Option<u16> {
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let Some(arguments) = prepare_launch() else { return Ok(()) };
-    // Nightly has no updater: the Launcher owns its version (`docs/nightly-release-preparation.md`).
+    // Nightly has no updater: the Launcher owns its version (`docs/nightly-builds.md`).
     if platform::stable_services_allowed()
         && let Some(result) = updates::finish_helper()
     {
@@ -507,11 +507,11 @@ fn main() -> eframe::Result {
                 words.push(word);
             }
             // After `--` every word is a file: one that is not Unicode is said and skipped.
-            Err(what) if after_delimiter => eprintln!("AniCraft could not read a file name on the command line: {what:?}"), // i18n-exempt: a console message
+            Err(what) if after_delimiter => eprintln!("ADD Ani could not read a file name on the command line: {what:?}"), // i18n-exempt: a console message
             // Before it the word could be an option or its value: dropping it would hand the next
             // word to the wrong option (a file name read as `--screenshot`'s output, say).
             Err(what) => {
-                eprintln!("AniCraft cannot read an option or its value that is not Unicode: {what:?}"); // i18n-exempt: a console message
+                eprintln!("ADD Ani cannot read an option or its value that is not Unicode: {what:?}"); // i18n-exempt: a console message
                 std::process::exit(2);
             }
         }
@@ -525,7 +525,7 @@ fn main() -> eframe::Result {
     };
     match args.print {
         Some(Print::Version) => {
-            println!("AniCraft {}", version_line());
+            println!("ADD Ani {}", version_line());
             return Ok(());
         }
         Some(Print::Help) => {
@@ -537,7 +537,7 @@ fn main() -> eframe::Result {
             // used, 1 with the reason when it is refused.
             match theme_file::read(&file) {
                 Ok(t) => {
-                    println!("{}: a theme AniCraft can use (base: {})", file.display(), theme_file::base_name(t.base)); // i18n-exempt: a console message
+                    println!("{}: a theme ADD Ani can use (base: {})", file.display(), theme_file::base_name(t.base)); // i18n-exempt: a console message
                     for n in &t.notes {
                         println!("  low contrast, not refused: {} is {:.2}:1 (3:1 or more reads better)", n.pair, n.ratio); // i18n-exempt: a console message
                     }
@@ -567,8 +567,8 @@ fn main() -> eframe::Result {
     // just whether the last session finished. Stable passes no root and touches nothing.
     let (nightly_record, health_warning) = match nightly_session::Session::begin_with_health(
         launch_profile::current().root(),
-        env!("ANICRAFT_BUILT_VERSION"),
-        Some(env!("ANICRAFT_BUILD_SHA")),
+        env!("ADD_ANI_BUILT_VERSION"),
+        Some(env!("ADD_ANI_BUILD_SHA")),
     ) {
         Ok(state) => state,
         Err(error) => {
@@ -724,10 +724,10 @@ mod args_tests {
             assert!(parse_args(bad.iter().map(|a| a.to_string())).is_err(), "{bad:?}");
         }
         // And the file opens: the session starts with it, not the sample.
-        let dir = std::env::temp_dir().join(format!("anicraft-shell-args-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-shell-args-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("walk cycle.anicraft");
-        let mut s = Session::new(anicraft_engine::doc::sample::interactive());
+        let mut s = Session::new(add_ani_engine::doc::sample::interactive());
         s.execute("file.save", &serde_json::json!({"path": path.display().to_string()})).unwrap();
         let file = parse(&[&path.display().to_string()]).file;
         let (opened, _) = open_session(file.as_deref());
@@ -738,7 +738,7 @@ mod args_tests {
         assert!(fallback.path.is_none());
         // #226: and the window says why (a release build has no console to print it on).
         assert!(matches!(&said, Opened::Failed(name, why) if name == "missing.anicraft" && !why.is_empty()), "{said:?}");
-        // An Animate document double-clicked or opened with AniCraft imports, with its report.
+        // An Animate document double-clicked or opened with ADD Ani imports, with its report.
         let xfl = Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/xfl/tests/corpus/shapes/shapes.xfl");
         let (imported, said) = open_session(Some(&xfl));
         assert!(matches!(said, Opened::Imported(_)), "{said:?}");

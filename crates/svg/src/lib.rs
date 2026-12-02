@@ -1,4 +1,4 @@
-//! AniCraft SVG import (layer L2): an SVG drawing into editable vector shapes and text.
+//! ADD Ani SVG import (layer L2): an SVG drawing into editable vector shapes and text.
 //!
 //! Written from the public W3C SVG 1.1 / SVG 2 and CSS Masking specifications. Supported: `svg`,
 //! `g`, `a`, `switch`, `use`, `path`, `rect` (rounded), `circle`, `ellipse`, `line`, `polyline`
@@ -12,24 +12,24 @@
 //! linear and radial gradients (both unit systems, `gradientTransform`, stops inherited through
 //! `href`).
 //!
-//! **Clip paths and masks** (`clip`, ADR 0015) become AniCraft mask layers: the drawing comes
+//! **Clip paths and masks** (`clip`, ADR 0015) become ADD Ani mask layers: the drawing comes
 //! out as layers, bottom first, and artwork under a clip is a masked layer under a mask layer
 //! holding the clip's shapes. A clip that cuts nothing is dropped, artwork it hides entirely is
 //! left out, and clips inside clips are intersected exactly when all but one are convex
 //! polygons. A `mask` comes across when its content is opaque (and white, for a luminance mask),
 //! so that it is the coverage of its shapes. **Text** (`text`) becomes text blocks laid out by
-//! `anicraft-text`, one per text chunk, with the missing-font reporting of Animate import
+//! `add-ani-text`, one per text chunk, with the missing-font reporting of Animate import
 //! (ADR 0014).
 //!
-//! What AniCraft cannot represent yet is reported, never guessed silently: images, filters,
+//! What ADD Ani cannot represent yet is reported, never guessed silently: images, filters,
 //! soft masks, patterns, style sheets, text on a path, reflected/repeated gradients and
 //! skewed gradient transforms (approximated).
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use anicraft_doc::{Cap, Dash, ElementKind, GradientStop, Join, MAX_FOCAL, Paint, Rgba, Shape, Spread, Stroke, StrokeStyle};
-use anicraft_geom::{Affine, FillRule, Path, Rect, Vec2};
-use anicraft_text::{FaceMatch, Fonts};
-use anicraft_xml::Element as X;
+use add_ani_doc::{Cap, Dash, ElementKind, GradientStop, Join, MAX_FOCAL, Paint, Rgba, Shape, Spread, Stroke, StrokeStyle};
+use add_ani_geom::{Affine, FillRule, Path, Rect, Vec2};
+use add_ani_text::{FaceMatch, Fonts};
+use add_ani_xml::Element as X;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -58,7 +58,7 @@ const MAX_VISITS: usize = 2_000_000;
 #[derive(Debug, thiserror::Error)]
 pub enum SvgError {
     #[error(transparent)]
-    Xml(#[from] anicraft_xml::XmlError),
+    Xml(#[from] add_ani_xml::XmlError),
     #[error("this is not an SVG drawing (its root element is <{0}>)")]
     NotSvg(String),
     /// The bytes could not be read as SVG text within the shared limits (SVGZ unpacking, text
@@ -122,7 +122,7 @@ pub struct ImportedMask {
     pub elements: Vec<ImportedElement>,
     /// How the mask layer reveals (ADR 0070): coverage for clip paths and opaque masks, else
     /// the `mask`'s `mask-type` (luminance by default, or alpha), its artwork as drawn.
-    pub mode: anicraft_doc::MaskMode,
+    pub mode: add_ani_doc::MaskMode,
 }
 
 /// Artwork drawn together on one layer, bottom first; masked by `mask` when there is one.
@@ -174,7 +174,7 @@ pub fn import_with_fonts(bytes: &[u8], fonts: &Fonts) -> Result<SvgImport, SvgEr
 
 fn import_from(bytes: &[u8], fonts: Option<&Fonts>) -> Result<SvgImport, SvgError> {
     let text = svg_text(bytes)?;
-    let root = anicraft_xml::parse_mixed(text.as_bytes(), TEXT_CONTENT)?;
+    let root = add_ani_xml::parse_mixed(text.as_bytes(), TEXT_CONTENT)?;
     if local(&root.name) != "svg" {
         return Err(SvgError::NotSvg(root.name.clone()));
     }
@@ -207,7 +207,7 @@ fn import_from(bytes: &[u8], fonts: Option<&Fonts>) -> Result<SvgImport, SvgErro
 
 /// The document as UTF-8 text: SVGZ unpacked and UTF-16 or Latin-1 decoded within the shared
 /// size limit, and hostile markup (entity bombs, very wide elements, deep nesting) refused before
-/// the XML reader builds a tree. The XML itself is left to `anicraft_xml`, which accepts what
+/// the XML reader builds a tree. The XML itself is left to `add_ani_xml`, which accepts what
 /// drawing tools write loosely (an undeclared `xlink:` prefix).
 fn svg_text(bytes: &[u8]) -> Result<std::borrow::Cow<'_, str>, SvgError> {
     use craft_svg::guard;
@@ -487,7 +487,7 @@ impl Default for Style {
             stroke: PaintSpec::None,
             stroke_opacity: 1.0,
             stroke_width: 1.0,
-            // SVG's initial values, not AniCraft's (round) defaults.
+            // SVG's initial values, not ADD Ani's (round) defaults.
             cap: Cap::Butt,
             join: Join::Miter,
             miter_limit: 4.0,
@@ -657,7 +657,7 @@ impl Style {
         }
         if let Some(v) = get(&d, "stroke-dasharray").filter(|v| *v != "inherit") {
             s.dash = dash_array(v);
-            if s.dash.as_ref().is_some_and(|l| l.len() > anicraft_doc::stroke_style::MAX_DASH_ENTRIES) {
+            if s.dash.as_ref().is_some_and(|l| l.len() > add_ani_doc::stroke_style::MAX_DASH_ENTRIES) {
                 report.skip("dash patterns of more than 16 lengths (shortened)");
             }
         }
@@ -724,7 +724,7 @@ impl<'a> Builder<'a> {
         match name {
             "defs" | "linearGradient" | "radialGradient" | "stop" | "symbol" | "metadata" | "title" | "desc" | "clipPath" | "mask" | "marker"
             | "pattern" | "filter" | "script" => return,
-            anicraft_xml::TEXT_NODE => return,
+            add_ani_xml::TEXT_NODE => return,
             "style" => {
                 self.report.skip("style sheets (inline styles are read)");
                 return;

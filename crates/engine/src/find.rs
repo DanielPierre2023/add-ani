@@ -14,7 +14,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Selection, Session};
-use anicraft_doc::{BitmapId, Document, ElementId, ElementKind, FrameScript, LayerId, Paint, Rgba, SoundId, SourceScript, Symbol, SymbolId, Timeline};
+use add_ani_doc::{BitmapId, Document, ElementId, ElementKind, FrameScript, LayerId, Paint, Rgba, SoundId, SourceScript, Symbol, SymbolId, Timeline};
 use regex::{Regex, RegexBuilder};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -848,7 +848,7 @@ fn apply(tl: &mut Timeline, hits: &[Hit], q: &Query, with: &With, only: Option<u
                 && let Some(FrameScript::Source(src)) = &k.script
                 && let Some(n) = new_text(&src.text)
             {
-                if n.len() > anicraft_doc::actions::MAX_SOURCE_BYTES {
+                if n.len() > add_ani_doc::actions::MAX_SOURCE_BYTES {
                     t.skipped += 1;
                     t.note("a script would be too long".into());
                 } else {
@@ -876,7 +876,7 @@ fn apply(tl: &mut Timeline, hits: &[Hit], q: &Query, with: &With, only: Option<u
 }
 
 /// Replaces field `f` of element `e`.
-fn apply_element(e: &mut anicraft_doc::Element, f: Field, q: &Query, with: &With, new_text: &dyn Fn(&str) -> Option<String>, sizes: &HashMap<BitmapId, (String, f32, f32)>, t: &mut Tally) -> Result<()> {
+fn apply_element(e: &mut add_ani_doc::Element, f: Field, q: &Query, with: &With, new_text: &dyn Fn(&str) -> Option<String>, sizes: &HashMap<BitmapId, (String, f32, f32)>, t: &mut Tally) -> Result<()> {
     match (f, &mut e.kind, with) {
         (Field::InstanceName, _, _) => {
             if let Some(n) = new_text(&e.name) {
@@ -894,7 +894,7 @@ fn apply_element(e: &mut anicraft_doc::Element, f: Field, q: &Query, with: &With
                     let (block, note, shift) = crate::cmds_text::relay_static(tb, &n)?;
                     t.note_opt(note);
                     *tb = Arc::new(block);
-                    e.transform = e.transform.mul(&anicraft_geom::Affine::translate(shift.x, shift.y));
+                    e.transform = e.transform.mul(&add_ani_geom::Affine::translate(shift.x, shift.y));
                     t.replaced += 1;
                 }
             }
@@ -903,14 +903,14 @@ fn apply_element(e: &mut anicraft_doc::Element, f: Field, q: &Query, with: &With
             let (block, note, shift) = crate::cmds_text::refont_static(tb, family)?;
             t.note_opt(note);
             *tb = Arc::new(block);
-            e.transform = e.transform.mul(&anicraft_geom::Affine::translate(shift.x, shift.y));
+            e.transform = e.transform.mul(&add_ani_geom::Affine::translate(shift.x, shift.y));
             t.replaced += 1;
         }
         (Field::TextColor, ElementKind::Text(tb), With::Color(c)) => {
             // Every run and colour piece takes the colour, keeping its own opacity (ADR 0085).
             let tb = Arc::make_mut(tb);
             let n = tb.char_count();
-            let runs = anicraft_doc::rich_text::restyle_runs(&tb.styled_runs(), 0, n, |st| st.color = Rgba { a: st.color.a, ..*c });
+            let runs = add_ani_doc::rich_text::restyle_runs(&tb.styled_runs(), 0, n, |st| st.color = Rgba { a: st.color.a, ..*c });
             let paras = tb.paragraph_styles();
             tb.set_styles(runs, paras);
             for f in &mut tb.fills {

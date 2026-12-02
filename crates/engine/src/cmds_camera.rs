@@ -8,9 +8,9 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::camera::{self, Camera, MAX_ZOOM, MIN_ZOOM};
-use anicraft_doc::{ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind};
-use anicraft_geom::Vec2;
+use add_ani_doc::camera::{self, Camera, MAX_ZOOM, MIN_ZOOM};
+use add_ani_doc::{ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind};
+use add_ani_geom::Vec2;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -73,7 +73,7 @@ fn add(s: &mut Session, _: &Value) -> Result<Value> {
     layer.kind = LayerKind::Camera;
     // The frame outline on the stage is drawn in the layer colour: an orange that reads on
     // light and dark artwork alike.
-    layer.color = anicraft_doc::Rgba::hex(0xe8833a);
+    layer.color = add_ani_doc::Rgba::hex(0xe8833a);
     let mut k = Keyframe::new(0, frames);
     k.elements.push(Arc::new(Camera::rest(&s.doc.stage).to_element(el)));
     layer.keyframes = vec![Arc::new(k)];
@@ -187,7 +187,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(camera_json(&c, &stage))
 }
 
-fn camera_json(c: &Camera, stage: &anicraft_doc::Stage) -> Value {
+fn camera_json(c: &Camera, stage: &add_ani_doc::Stage) -> Value {
     let f = c.frame(stage);
     json!({
         "x": c.center.x, "y": c.center.y, "zoom": c.zoom * 100.0, "rotation": c.rotation.to_degrees(),

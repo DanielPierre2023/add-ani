@@ -2,10 +2,10 @@
 //! drawing (ADR 0045), through the commands.
 
 use crate::Session;
-use anicraft_doc::{Element, ElementKind};
-use anicraft_geom::raw::{self as rawgeom};
-use anicraft_geom::walk::cubic_point;
-use anicraft_geom::Vec2;
+use add_ani_doc::{Element, ElementKind};
+use add_ani_geom::raw::{self as rawgeom};
+use add_ani_geom::walk::cubic_point;
+use add_ani_geom::Vec2;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -14,7 +14,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn raw_session() -> Session {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "draw.object_drawing", json!({"on": false}));
     s
 }
@@ -27,7 +27,7 @@ fn is_fill(e: &Element) -> bool {
     matches!(&e.kind, ElementKind::Shape(sh) if sh.fill.is_some())
 }
 
-fn all_ids(s: &Session) -> Vec<anicraft_doc::ElementId> {
+fn all_ids(s: &Session) -> Vec<add_ani_doc::ElementId> {
     raw(s).iter().map(|e| e.id).collect()
 }
 
@@ -71,7 +71,7 @@ fn an_added_point_is_shared_by_every_shape_on_the_edge_and_the_curve_keeps_its_s
     let c = arc(&mut s);
     let before = anchors(&s).len();
     // How far the outlines are from the drawn curve (flattening): adding may not change it.
-    let was: Vec<(anicraft_doc::ElementId, f32)> = raw(&s).iter().map(|e| (e.id, off_outline(e, &c))).collect();
+    let was: Vec<(add_ani_doc::ElementId, f32)> = raw(&s).iter().map(|e| (e.id, off_outline(e, &c))).collect();
     let top = cubic_point(&c, 0.5);
     let v = run(&mut s, "raw.add_point", json!({"x": top.x, "y": top.y + 1.0, "slop": 4}));
     let at = Vec2::new(v["x"].as_f64().unwrap_or(0.0) as f32, v["y"].as_f64().unwrap_or(0.0) as f32);
@@ -242,7 +242,7 @@ fn drawing_snaps_to_anchors_then_lines_while_snap_to_objects_is_on() {
 
 #[test]
 fn an_object_paths_smooth_anchor_keeps_its_handles_opposite() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     let v = run(&mut s, "draw.path", json!({"d": "M0 0 C0 -50 60 -50 100 0 C140 50 200 50 200 0", "stroke": "#000000", "fill": null}));
     let id = v["element"].as_u64().unwrap_or(0);
     let el = s.visible_elements().into_iter().find(|e| e.id.0 == id).unwrap_or_else(|| panic!("the path"));
@@ -319,7 +319,7 @@ fn point_edits_keep_a_dashed_lines_style() {
     run(&mut s, "draw.path", json!({"d": "M0 0 L50 40 L100 0 L150 40", "stroke": "#000000", "fill": null, "stroke_width": 2, "cap": "none", "join": "miter", "dash": [6, 3]}));
     let styled = |s: &Session| {
         raw(s).iter().all(|e| match &e.kind {
-            ElementKind::Shape(sh) => sh.stroke.as_ref().is_some_and(|st| st.style.dash == anicraft_doc::Dash::dashed(6.0, 3.0) && st.style.cap == anicraft_doc::Cap::Butt && st.style.join == anicraft_doc::Join::Miter),
+            ElementKind::Shape(sh) => sh.stroke.as_ref().is_some_and(|st| st.style.dash == add_ani_doc::Dash::dashed(6.0, 3.0) && st.style.cap == add_ani_doc::Cap::Butt && st.style.join == add_ani_doc::Join::Miter),
             _ => false,
         })
     };

@@ -9,8 +9,8 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::platform;
 use crate::theme::{self, FORM_LABEL_DOCK, T, TARGET, Type, form_row, text};
-use anicraft_engine::plugins::{ParamKind, Plugin, SelectionNeed};
-use anicraft_engine::{CommandSpec, Session};
+use add_ani_engine::plugins::{ParamKind, Plugin, SelectionNeed};
+use add_ani_engine::{CommandSpec, Session};
 use egui::Key;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
@@ -25,10 +25,10 @@ pub struct Dialog {
     error: Option<String>,
 }
 
-/// Loads the plug-ins at start-up: `ANICRAFT_PLUGINS` when set, otherwise the plug-ins folder
-/// in the settings folder (screenshot runs use only `ANICRAFT_PLUGINS`, to stay repeatable).
+/// Loads the plug-ins at start-up: `ADD_ANI_PLUGINS` when set, otherwise the plug-ins folder
+/// in the settings folder (screenshot runs use only `ADD_ANI_PLUGINS`, to stay repeatable).
 pub fn load_at_start(app: &mut App) {
-    let env = std::env::var("ANICRAFT_PLUGINS").ok().filter(|v| !v.trim().is_empty()).map(std::path::PathBuf::from);
+    let env = std::env::var("ADD_ANI_PLUGINS").ok().filter(|v| !v.trim().is_empty()).map(std::path::PathBuf::from);
     let folder = env.or_else(|| if app.shot.is_some() { None } else { platform::plugins_dir() });
     let Some(folder) = folder else { return };
     match app.s.execute("plugin.reload", &json!({"folder": folder.display().to_string()})) {
@@ -49,17 +49,17 @@ fn plugin(app: &App, id: &str) -> Option<Arc<Plugin>> {
 /// Why `p` can't run now (it works on the selection and nothing is selected).
 fn blocked(s: &Session, p: &Plugin) -> Option<&'static str> {
     match p.manifest().kind {
-        anicraft_engine::plugins::Kind::FrameScript => return Some(tr!("A frame script: it runs while the movie plays. Pick it for a keyframe in the Actions panel (F9)")),
-        anicraft_engine::plugins::Kind::Exporter => return Some(tr!("An export format: find it in File › Export")),
-        anicraft_engine::plugins::Kind::Ease => return Some(tr!("Eases: pick them in a tween's ease menu")),
-        anicraft_engine::plugins::Kind::Command => {}
+        add_ani_engine::plugins::Kind::FrameScript => return Some(tr!("A frame script: it runs while the movie plays. Pick it for a keyframe in the Actions panel (F9)")),
+        add_ani_engine::plugins::Kind::Exporter => return Some(tr!("An export format: find it in File › Export")),
+        add_ani_engine::plugins::Kind::Ease => return Some(tr!("Eases: pick them in a tween's ease menu")),
+        add_ani_engine::plugins::Kind::Command => {}
     }
     (p.manifest().selection == SelectionNeed::Required && s.selection.is_empty()).then(|| tr!("Select some artwork first"))
 }
 
 /// Plug-ins that run as commands (frame scripts run from keyframes instead).
 pub fn is_command(p: &Plugin) -> bool {
-    p.manifest().kind == anicraft_engine::plugins::Kind::Command
+    p.manifest().kind == add_ani_engine::plugins::Kind::Command
 }
 
 /// The menu label: an ellipsis when it asks for settings first.
@@ -305,12 +305,12 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                         action = Some(("plugin.remove", p.id().to_string()));
                     }
                     match m.kind {
-                        anicraft_engine::plugins::Kind::Exporter => {
+                        add_ani_engine::plugins::Kind::Exporter => {
                             if ui.button(tr!("Export…")).on_hover_text(tr!("Export the movie in this format")).clicked() {
                                 action = Some(("export", p.id().to_string()));
                             }
                         }
-                        anicraft_engine::plugins::Kind::Ease => {
+                        add_ani_engine::plugins::Kind::Ease => {
                             ui.label(text(Type::Caption, trn!("{n} ease, in the ease menus", "{n} eases, in the ease menus", p.eases().len())));
                         }
                         _ => {
@@ -356,7 +356,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                 action = Some(("show", f.display().to_string()));
             }
         });
-        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through AniCraft's commands, never your files. An export format only reads the frames; AniCraft writes its file.")));
+        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through ADD Ani's commands, never your files. An export format only reads the frames; ADD Ani writes its file.")));
     });
     a11y::name_title_bar(&shown, title);
     app.show_plugins = open;

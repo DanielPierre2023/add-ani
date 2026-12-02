@@ -1,8 +1,8 @@
 //! The Eyedropper's commands (ADR 0034).
 
 use crate::Session;
-use anicraft_doc::{ElementId, ElementKind, GradientStop, Paint, ProfilePreset, Rgba, Shape};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_doc::{ElementId, ElementKind, GradientStop, Paint, ProfilePreset, Rgba, Shape};
+use add_ani_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {

@@ -13,8 +13,8 @@
 use crate::a11y::{self, Named};
 use crate::app::{App, Tool};
 use crate::theme::{T, Type, text};
-use anicraft_engine::brush_library::{BUILTIN, BrushPreset, builtin, builtin_hint};
-use anicraft_engine::geom::pressure::{CURVE_PRESETS, PressureCurve};
+use add_ani_engine::brush_library::{BUILTIN, BrushPreset, builtin, builtin_hint};
+use add_ani_engine::geom::pressure::{CURVE_PRESETS, PressureCurve};
 use egui::{Rect, Sense, Stroke, Role, pos2, vec2};
 use serde_json::json;
 use std::collections::HashMap;
@@ -104,8 +104,8 @@ fn preview(app: &mut App, ctx: &egui::Context, p: &BrushPreset, as_stroke: bool,
     if let Some(t) = app.brush_lib.previews.get(&key) {
         return Some(t.clone());
     }
-    let color = anicraft_engine::doc::Rgba::new(f32::from(c.r()) / 255.0, f32::from(c.g()) / 255.0, f32::from(c.b()) / 255.0, 1.0);
-    let px = anicraft_engine::cmds_brush::preview(p, as_stroke, w, h, ppp, color).ok()?;
+    let color = add_ani_engine::doc::Rgba::new(f32::from(c.r()) / 255.0, f32::from(c.g()) / 255.0, f32::from(c.b()) / 255.0, 1.0);
+    let px = add_ani_engine::cmds_brush::preview(p, as_stroke, w, h, ppp, color).ok()?;
     let image = egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], &px.to_premul_rgba8());
     let tex = ctx.load_texture(format!("brush-preview-{key:x}"), image, egui::TextureOptions::LINEAR);
     if app.brush_lib.previews.len() >= MAX_PREVIEWS {

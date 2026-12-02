@@ -2,8 +2,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Selection, Session};
-use anicraft_doc::{ColorEffect, ColorStyle, Element, ElementId, ElementKind, Layer, LayerId, LibraryEntry, LibraryItem, LoopMode, Paint, ScaleGrid, Shape, Stroke, Symbol, SymbolId, SymbolKind, Timeline};
-use anicraft_geom::{Affine, Decomposed, Path, Vec2};
+use add_ani_doc::{ColorEffect, ColorStyle, Element, ElementId, ElementKind, Layer, LayerId, LibraryEntry, LibraryItem, LoopMode, Paint, ScaleGrid, Shape, Stroke, Symbol, SymbolId, SymbolKind, Timeline};
+use add_ani_geom::{Affine, Decomposed, Path, Vec2};
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -415,9 +415,9 @@ fn set_transform(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The selected raw drawings of two or more pieces on the active layer: raw pieces that touch,
 /// such as a fill and the strokes on its edges (ADR 0042), and their combined bounds.
-fn raw_drawings(s: &Session) -> Vec<(Vec<ElementId>, anicraft_geom::Rect)> {
+fn raw_drawings(s: &Session) -> Vec<(Vec<ElementId>, add_ani_geom::Rect)> {
     let layer = s.layer;
-    let (ids, boxes): (Vec<ElementId>, Vec<anicraft_geom::Rect>) = s
+    let (ids, boxes): (Vec<ElementId>, Vec<add_ani_geom::Rect>) = s
         .selected_elements()
         .into_iter()
         .filter(|(l, e)| *l == layer && crate::merge::mergeable(e).is_some())
@@ -429,7 +429,7 @@ fn raw_drawings(s: &Session) -> Vec<(Vec<ElementId>, anicraft_geom::Rect)> {
         .filter(|g| g.len() > 1)
         .map(|g| {
             let members: Vec<ElementId> = g.iter().filter_map(|&i| ids.get(i).copied()).collect();
-            let b = g.iter().filter_map(|&i| boxes.get(i)).fold(anicraft_geom::Rect::EMPTY, |r, b| r.union(b));
+            let b = g.iter().filter_map(|&i| boxes.get(i)).fold(add_ani_geom::Rect::EMPTY, |r, b| r.union(b));
             (members, b)
         })
         .collect()
@@ -487,7 +487,7 @@ fn set_fill_with(s: &mut Session, fill: &Switch, memory: &mut crate::PaintMemory
     // A raw outline's pieces are lines: a fill on each would have no area (#291). The fill
     // belongs to what they surround.
     let is_line = |sh: &Shape| sh.merge && sh.stroke.is_some() && sh.fill.is_none();
-    let (mut lines, mut shapes, mut filled) = (anicraft_geom::Rect::EMPTY, 0usize, 0usize);
+    let (mut lines, mut shapes, mut filled) = (add_ani_geom::Rect::EMPTY, 0usize, 0usize);
     for e in s.selected_elements_mut()? {
         let (id, m) = (e.id, e.transform);
         let ElementKind::Shape(sh) = &mut e.kind else { continue };
@@ -570,7 +570,7 @@ pub(crate) fn set_stroke(s: &mut Session, p: &Value) -> Result<Value> {
     result
 }
 
-type StrokeEdit = (Option<anicraft_doc::Rgba>, Option<f32>, Option<Option<anicraft_doc::WidthProfile>>);
+type StrokeEdit = (Option<add_ani_doc::Rgba>, Option<f32>, Option<Option<add_ani_doc::WidthProfile>>);
 
 fn set_stroke_with(s: &mut Session, p: &Value, (remove, restore): (bool, bool), (color, width, profile): StrokeEdit, default: &crate::ToolStyle, memory: &mut crate::PaintMemory) -> Result<Value> {
     let mut shapes = Vec::new();
@@ -649,7 +649,7 @@ const EFFECT_VALUES: [(&str, ColorStyle, f32, f32, f32); 11] = [
 /// a style, values in percent (or −255..255 for offsets), or both.
 pub(crate) struct EffectEdit {
     style: Option<ColorStyle>,
-    tint: Option<anicraft_doc::Rgba>,
+    tint: Option<add_ani_doc::Rgba>,
     values: Vec<(usize, f32)>,
 }
 
@@ -726,7 +726,7 @@ fn set_color_effect(s: &mut Session, p: &Value) -> Result<Value> {
         }
         e.color = edit.apply(&e.color);
         if matches!(e.kind, ElementKind::Camera) {
-            e.color = anicraft_doc::camera::camera_effect(&e.color);
+            e.color = add_ani_doc::camera::camera_effect(&e.color);
         }
         first.get_or_insert(e.color);
     }
@@ -736,8 +736,8 @@ fn set_color_effect(s: &mut Session, p: &Value) -> Result<Value> {
 /// Blending for the selected movie clip and button instances (Animate offers it on those only).
 fn set_blend(s: &mut Session, p: &Value) -> Result<Value> {
     let key = str_req(p, "mode")?;
-    let mode = anicraft_doc::BlendMode::from_key(key).ok_or_else(|| {
-        let all: Vec<&str> = anicraft_doc::BlendMode::ALL.iter().map(|m| m.key()).collect();
+    let mode = add_ani_doc::BlendMode::from_key(key).ok_or_else(|| {
+        let all: Vec<&str> = add_ani_doc::BlendMode::ALL.iter().map(|m| m.key()).collect();
         EngineError::Param(format!("unknown blend mode '{key}' ({})", all.join(", ")))
     })?;
     let kinds: std::collections::HashMap<SymbolId, SymbolKind> = s.doc.library.iter().map(|x| (x.id, x.kind)).collect();
@@ -867,8 +867,8 @@ fn set_scale_grid(s: &mut Session, p: &Value) -> Result<Value> {
     } else {
         // Switched on again, the guides come back where they were (ADR 0057).
         let start = sym.scale_grid.or(sym.scale_grid_kept).unwrap_or_else(|| {
-            let b = anicraft_doc::symbol_box(&s.doc, sym);
-            ScaleGrid::inset(&if b.is_empty() { anicraft_geom::Rect::new(0.0, 0.0, 100.0, 100.0) } else { b })
+            let b = add_ani_doc::symbol_box(&s.doc, sym);
+            ScaleGrid::inset(&if b.is_empty() { add_ani_geom::Rect::new(0.0, 0.0, 100.0, 100.0) } else { b })
         });
         let [l, r, t, b] = edges;
         let g = ScaleGrid { left: l.unwrap_or(start.left), right: r.unwrap_or(start.right), top: t.unwrap_or(start.top), bottom: b.unwrap_or(start.bottom) };
@@ -1001,7 +1001,7 @@ pub(crate) fn convert_to_symbol(s: &mut Session, p: &Value) -> Result<Value> {
         name: String::new(),
         transform: Affine::translate(center.x, center.y),
         color: ColorEffect::default(),
-        kind: ElementKind::Symbol { symbol: sym_id, loop_mode: LoopMode::Loop, first_frame: 0, blend: anicraft_doc::BlendMode::Normal, filters: Vec::new(), events: Vec::new(), pivot: None },
+        kind: ElementKind::Symbol { symbol: sym_id, loop_mode: LoopMode::Loop, first_frame: 0, blend: add_ani_doc::BlendMode::Normal, filters: Vec::new(), events: Vec::new(), pivot: None },
     };
     // Children are stored relative to the registration point (the selection centre).
     let to_local = Affine::translate(-center.x, -center.y);
@@ -1048,10 +1048,10 @@ pub(crate) fn convert_to_symbol(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The selected items as the stage draws them, and nothing else: masks from outside the
 /// selection let go of it, and outline-only layers show their artwork.
-fn selection_list(s: &Session) -> anicraft_doc::DisplayList {
+fn selection_list(s: &Session) -> add_ani_doc::DisplayList {
     let sel: HashSet<(LayerId, ElementId)> = s.selection.iter().collect();
     let full = s.display_list();
-    let items: Vec<anicraft_doc::DisplayItem> = full.items.iter().filter(|i| sel.contains(&(i.layer, i.element))).cloned().collect();
+    let items: Vec<add_ani_doc::DisplayItem> = full.items.iter().filter(|i| sel.contains(&(i.layer, i.element))).cloned().collect();
     let kept: HashSet<u32> = items.iter().filter_map(|i| i.masks).collect();
     let parents = &full.clip_parents;
     let nearest = |mut c: Option<u32>| {
@@ -1064,7 +1064,7 @@ fn selection_list(s: &Session) -> anicraft_doc::DisplayList {
         c.filter(|id| kept.contains(id))
     };
     let clip_parents = parents.iter().enumerate().map(|(i, p)| if kept.contains(&(i as u32)) { nearest(*p) } else { None }).collect();
-    let groups = full.groups.iter().map(|g| anicraft_doc::Group { clip: nearest(g.clip), ..g.clone() }).collect();
+    let groups = full.groups.iter().map(|g| add_ani_doc::Group { clip: nearest(g.clip), ..g.clone() }).collect();
     let items = items
         .into_iter()
         .map(|mut i| {
@@ -1073,7 +1073,7 @@ fn selection_list(s: &Session) -> anicraft_doc::DisplayList {
             i
         })
         .collect();
-    anicraft_doc::DisplayList { items, clip_parents, clip_modes: full.clip_modes.clone(), groups, links: Vec::new(), left_out: full.left_out }
+    add_ani_doc::DisplayList { items, clip_parents, clip_modes: full.clip_modes.clone(), groups, links: Vec::new(), left_out: full.left_out }
 }
 
 /// Convert to Bitmap (#463): the selection, drawn by the CPU renderer on whole pixels of the
@@ -1090,16 +1090,16 @@ fn convert_to_bitmap(s: &mut Session, _: &Value) -> Result<Value> {
     }
     let (x0, y0) = (b.min.x.floor(), b.min.y.floor());
     let (w, h) = ((b.max.x.ceil() - x0).max(1.0), (b.max.y.ceil() - y0).max(1.0));
-    let edge = anicraft_doc::MAX_BITMAP_EDGE as f32;
-    if w > edge || h > edge || f64::from(w) * f64::from(h) > anicraft_render::MAX_PIXELS as f64 {
+    let edge = add_ani_doc::MAX_BITMAP_EDGE as f32;
+    if w > edge || h > edge || f64::from(w) * f64::from(h) > add_ani_render::MAX_PIXELS as f64 {
         return Err(EngineError::State("the selection is too large to become a bitmap (at most 4096 × 4096 pixels)".into()));
     }
     let (w, h) = (w as u32, h as u32);
-    let view = anicraft_render::View { transform: Affine::translate(-x0, -y0), width: w, height: h, background: None };
-    let (pm, _) = anicraft_render::render(&selection_list(s), &view)?;
-    let id = anicraft_doc::BitmapId(s.doc.alloc_id());
+    let view = add_ani_render::View { transform: Affine::translate(-x0, -y0), width: w, height: h, background: None };
+    let (pm, _) = add_ani_render::render(&selection_list(s), &view)?;
+    let id = add_ani_doc::BitmapId(s.doc.alloc_id());
     let name = s.doc.numbered_name(None, "Bitmap", 1);
-    let bitmap = anicraft_doc::Bitmap::from_rgba(id, name.clone(), w, h, pm.to_rgba8())
+    let bitmap = add_ani_doc::Bitmap::from_rgba(id, name.clone(), w, h, pm.to_rgba8())
         .ok_or_else(|| EngineError::State("the bitmap couldn't be made".into()))?;
     let inst_id = ElementId(s.doc.alloc_id());
     let instance = Arc::new(Element {
@@ -1111,7 +1111,7 @@ fn convert_to_bitmap(s: &mut Session, _: &Value) -> Result<Value> {
             path: Arc::new(Path::rect(0.0, 0.0, w as f32, h as f32)),
             fill: Some(Paint::Bitmap { bitmap: id, repeat: false, matrix: Affine::IDENTITY }),
             stroke: None,
-            fill_rule: anicraft_geom::FillRule::NonZero,
+            fill_rule: add_ani_geom::FillRule::NonZero,
             merge: false,
             warp: None,
         }),
@@ -1162,14 +1162,14 @@ pub fn trace_settings(p: &Value) -> Result<crate::trace::TraceSettings> {
 
 /// A placed bitmap's pixels and its pixel → keyframe transform: a shape filled once with a
 /// bitmap (unwarped) whose outline is the image's rectangle, as a bitmap placed from the Library.
-fn traceable(doc: &anicraft_doc::Document, e: &Element) -> Option<(Affine, Arc<anicraft_doc::Pixels>)> {
+fn traceable(doc: &add_ani_doc::Document, e: &Element) -> Option<(Affine, Arc<add_ani_doc::Pixels>)> {
     let ElementKind::Shape(sh) = &e.kind else { return None };
     let Some(Paint::Bitmap { bitmap, repeat: false, matrix }) = &sh.fill else { return None };
     if sh.warp.is_some() {
         return None;
     }
     let b = doc.bitmap(*bitmap)?;
-    let image = anicraft_geom::Rect::new(0.0, 0.0, b.width as f32, b.height as f32).transformed(matrix);
+    let image = add_ani_geom::Rect::new(0.0, 0.0, b.width as f32, b.height as f32).transformed(matrix);
     let outline = sh.path.bounds();
     let near = |a: f32, b: f32| (a - b).abs() <= 0.5;
     if !(near(image.min.x, outline.min.x) && near(image.min.y, outline.min.y) && near(image.max.x, outline.max.x) && near(image.max.y, outline.max.y))
@@ -1186,7 +1186,7 @@ fn trace_bitmap(s: &mut Session, p: &Value) -> Result<Value> {
     let set = trace_settings(p)?;
     let sel = s.selection.on(s.layer);
     let els = s.editable_keyframe()?.elements.clone();
-    let targets: Vec<(ElementId, ColorEffect, Affine, Arc<anicraft_doc::Pixels>)> =
+    let targets: Vec<(ElementId, ColorEffect, Affine, Arc<add_ani_doc::Pixels>)> =
         els.iter().filter(|e| sel.contains(&e.id)).filter_map(|e| traceable(&s.doc, e).map(|(m, px)| (e.id, e.color, m, px))).collect();
     if targets.is_empty() {
         return Err(EngineError::State("select a bitmap on the stage to trace".into()));
@@ -1211,7 +1211,7 @@ fn trace_bitmap(s: &mut Session, p: &Value) -> Result<Value> {
                         path: Arc::new(path.transformed(&Affine::translate(-c.x, -c.y))),
                         fill: Some(Paint::Solid(t.color)),
                         stroke: None,
-                        fill_rule: anicraft_geom::FillRule::NonZero,
+                        fill_rule: add_ani_geom::FillRule::NonZero,
                         merge: true,
                         warp: None,
                     }),
@@ -1221,7 +1221,7 @@ fn trace_bitmap(s: &mut Session, p: &Value) -> Result<Value> {
         let area = pieces
             .iter()
             .filter_map(|e| crate::merge::mergeable(e).map(|sh| crate::merge::reach(sh, &e.transform)))
-            .fold(anicraft_geom::Rect::EMPTY, |r, b| r.union(&b));
+            .fold(add_ani_geom::Rect::EMPTY, |r, b| r.union(&b));
         let kf = s.editable_keyframe()?;
         let Some(at) = kf.elements.iter().position(|e| e.id == id) else { continue };
         kf.elements.remove(at);
@@ -1366,8 +1366,8 @@ pub(crate) fn place(s: &mut Session, p: &Value) -> Result<Value> {
         }
         None => match (opt_u64(p, "symbol")?, opt_u64(p, "bitmap")?, opt_u64(p, "sound")?) {
             (Some(i), None, None) => vec![LibraryItem::Symbol(SymbolId(i))],
-            (None, Some(i), None) => vec![LibraryItem::Bitmap(anicraft_doc::BitmapId(i))],
-            (None, None, Some(i)) => vec![LibraryItem::Sound(anicraft_doc::SoundId(i))],
+            (None, Some(i), None) => vec![LibraryItem::Bitmap(add_ani_doc::BitmapId(i))],
+            (None, None, Some(i)) => vec![LibraryItem::Sound(add_ani_doc::SoundId(i))],
             _ => return Err(EngineError::Param("name one item ('symbol', 'bitmap' or 'sound'), or a list in 'items'".into())),
         },
     };
@@ -1429,13 +1429,13 @@ fn place_symbol(s: &mut Session, sym: SymbolId, x: f32, y: f32) -> Result<Elemen
         name: String::new(),
         transform: Affine::translate(x, y),
         color: ColorEffect::default(),
-        kind: ElementKind::Symbol { symbol: sym, loop_mode: LoopMode::Loop, first_frame: 0, blend: anicraft_doc::BlendMode::Normal, filters: Vec::new(), events: Vec::new(), pivot: None },
+        kind: ElementKind::Symbol { symbol: sym, loop_mode: LoopMode::Loop, first_frame: 0, blend: add_ani_doc::BlendMode::Normal, filters: Vec::new(), events: Vec::new(), pivot: None },
     };
     s.editable_keyframe()?.elements.push(Arc::new(el));
     Ok(id)
 }
 
-fn place_bitmap(s: &mut Session, bitmap: anicraft_doc::BitmapId, x: f32, y: f32) -> Result<ElementId> {
+fn place_bitmap(s: &mut Session, bitmap: add_ani_doc::BitmapId, x: f32, y: f32) -> Result<ElementId> {
     let (name, w, h) = match s.doc.bitmap(bitmap) {
         Some(b) => (b.name.clone(), b.width as f32, b.height as f32),
         None => return Err(EngineError::State(format!("no bitmap with id {}", bitmap.0))),
@@ -1450,7 +1450,7 @@ fn place_bitmap(s: &mut Session, bitmap: anicraft_doc::BitmapId, x: f32, y: f32)
             path: Arc::new(Path::rect(0.0, 0.0, w, h)),
             fill: Some(Paint::Bitmap { bitmap, repeat: false, matrix: Affine::IDENTITY }),
             stroke: None,
-            fill_rule: anicraft_geom::FillRule::NonZero,
+            fill_rule: add_ani_geom::FillRule::NonZero,
             merge: false,
             warp: None,
         }),

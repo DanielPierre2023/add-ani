@@ -3,9 +3,9 @@
 //! golden renders of the same packages are in `crates/engine/tests/xfl_corpus.rs` (rendering
 //! is a layer this crate may not use).
 
-use anicraft_doc::{Document, Easing, ElementKind, LayerKind, LoopMode, SymbolKind, TweenKind, evaluate};
-use anicraft_text::Fonts;
-use anicraft_xfl::{Report, XflError, import_with_fonts};
+use add_ani_doc::{Document, Easing, ElementKind, LayerKind, LoopMode, SymbolKind, TweenKind, evaluate};
+use add_ani_text::Fonts;
+use add_ani_xfl::{Report, XflError, import_with_fonts};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -71,7 +71,7 @@ const REPORTS: &[(&str, &[(&str, usize)])] = &[
         &[
             ("missing sound files", 1),
             ("sound in and out points (played whole)", 1),
-            ("sounds in formats AniCraft can't decode", 2),
+            ("sounds in formats ADD Ani can't decode", 2),
             ("unknown sound effects (played without)", 1),
         ],
     ),
@@ -87,14 +87,14 @@ const REPORTS: &[(&str, &[(&str, usize)])] = &[
         "unknowns",
         &[
             ("fills in a style their shape doesn't have (left out)", 1),
-            ("fills of a kind AniCraft doesn't know (left out)", 1),
+            ("fills of a kind ADD Ani doesn't know (left out)", 1),
             ("fills with a gap in their outline (closed straight across)", 1),
-            ("outline parts AniCraft couldn't read (left out)", 1),
+            ("outline parts ADD Ani couldn't read (left out)", 1),
             ("strokes in a style their shape doesn't have (left out)", 1),
-            ("strokes of a kind AniCraft doesn't know (drawn solid)", 1),
+            ("strokes of a kind ADD Ani doesn't know (drawn solid)", 1),
         ],
     ),
-    ("video", &[("instances of videos AniCraft can't play", 1), ("videos (first frame kept as a still)", 1), ("videos AniCraft can't play", 2)]),
+    ("video", &[("instances of videos ADD Ani can't play", 1), ("videos (first frame kept as a still)", 1), ("videos ADD Ani can't play", 2)]),
 ];
 
 /// Items named under one kind of report line.
@@ -108,7 +108,7 @@ const NAMES: &[(&str, &[Named])] = &[
         &[
             ("missing sound files", &["lost.wav"]),
             (
-                "sounds in formats AniCraft can't decode",
+                "sounds in formats ADD Ani can't decode",
                 &["theme.aif: AIFF", "Sounds/loop: Animate's own sound data"],
             ),
         ],
@@ -117,7 +117,7 @@ const NAMES: &[(&str, &[Named])] = &[
         "video",
         &[
             ("videos (first frame kept as a still)", &["Clips/screen.flv: Screen Video, 2.0 s"]),
-            ("videos AniCraft can't play", &["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]),
+            ("videos ADD Ani can't play", &["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]),
         ],
     ),
 ];
@@ -168,11 +168,11 @@ fn each_package_reports_exactly_what_it_uses_that_does_not_come_across() {
 #[test]
 fn every_package_opens_from_its_folder() {
     for case in cases() {
-        let (doc, _) = anicraft_xfl::import_path(&corpus().join(&case)).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let (doc, _) = add_ani_xfl::import_path(&corpus().join(&case)).unwrap_or_else(|e| panic!("{case}: {e}"));
         let (mem, _) = import(&case);
         assert_eq!((doc.scenes.len(), doc.library.len(), doc.bitmaps.len(), doc.frame_count()), (mem.scenes.len(), mem.library.len(), mem.bitmaps.len(), mem.frame_count()), "{case}");
         // And through the .xfl file inside it, as Animate saves one.
-        let (doc, _) = anicraft_xfl::import_path(&corpus().join(&case).join(format!("{case}.xfl"))).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let (doc, _) = add_ani_xfl::import_path(&corpus().join(&case).join(format!("{case}.xfl"))).unwrap_or_else(|e| panic!("{case}: {e}"));
         assert_eq!(doc.scenes.len(), mem.scenes.len());
     }
 }
@@ -186,9 +186,9 @@ fn shapes_rebuild_every_fill_and_stroke() {
     let (doc, _) = import("shapes");
     assert_eq!((doc.stage.width, doc.stage.height, doc.stage.fps), (320, 180, 24.0));
     let fills = &doc.timeline(0).layers[1].keyframes[0].elements;
-    let shapes: Vec<&anicraft_doc::Shape> = fills.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect();
+    let shapes: Vec<&add_ani_doc::Shape> = fills.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect();
     assert_eq!(shapes.len(), 5, "four fills, then one stroke");
-    let loops = |s: &anicraft_doc::Shape| s.path.flatten(&anicraft_geom::Affine::IDENTITY, 0.1).iter().filter(|p| p.closed).count();
+    let loops = |s: &add_ani_doc::Shape| s.path.flatten(&add_ani_geom::Affine::IDENTITY, 0.1).iter().filter(|p| p.closed).count();
     // Red is one loop (it shares an edge with blue); blue is a loop and its hole.
     assert_eq!(shapes.iter().take(4).map(|s| loops(s)).collect::<Vec<_>>(), [1, 2, 1, 1]);
     let b = shapes[0].path.bounds();
@@ -200,11 +200,11 @@ fn shapes_rebuild_every_fill_and_stroke() {
     let strokes = &doc.timeline(0).layers[0].keyframes[0].elements;
     assert_eq!(strokes.len(), 6);
     let ElementKind::Shape(zig) = &strokes[0].kind else { panic!() };
-    assert_eq!(zig.path.flatten(&anicraft_geom::Affine::IDENTITY, 0.1).len(), 1, "an edge starting where the last ended continues it");
+    assert_eq!(zig.path.flatten(&add_ani_geom::Affine::IDENTITY, 0.1).len(), 1, "an edge starting where the last ended continues it");
     let ElementKind::Shape(gap) = &strokes[3].kind else { panic!() };
-    assert_eq!(gap.path.flatten(&anicraft_geom::Affine::IDENTITY, 0.1).len(), 2, "a move away leaves a gap");
+    assert_eq!(gap.path.flatten(&add_ani_geom::Affine::IDENTITY, 0.1).len(), 2, "a move away leaves a gap");
     // Caps, joints, the miter limit, dashes and dots come across (ADR 0046).
-    use anicraft_doc::{Cap, Dash, Join, StrokeStyle};
+    use add_ani_doc::{Cap, Dash, Join, StrokeStyle};
     let style = |i: usize| match &strokes[i].kind {
         ElementKind::Shape(s) => s.stroke.as_ref().map(|st| st.style.clone()).unwrap(),
         _ => panic!(),
@@ -228,7 +228,7 @@ fn symbols_keep_their_kinds_loop_modes_and_colour_effects() {
     let modes: Vec<(LoopMode, u32)> = loops.iter().filter_map(|e| if let ElementKind::Symbol { loop_mode, first_frame, .. } = &e.kind { Some((*loop_mode, *first_frame)) } else { None }).collect();
     assert_eq!(modes, [(LoopMode::Loop, 0), (LoopMode::PlayOnce, 1), (LoopMode::SingleFrame, 2), (LoopMode::PlayOnce, 3), (LoopMode::Loop, 0)]);
     let fx: Vec<ColorEffect> = doc.timeline(0).layers[0].keyframes[0].elements.iter().map(|e| e.color).collect();
-    use anicraft_doc::{ColorEffect, ColorTransform, Rgba};
+    use add_ani_doc::{ColorEffect, ColorTransform, Rgba};
     assert_eq!(fx[0], ColorEffect::Alpha(0.4));
     assert_eq!(fx[1], ColorEffect::Tint { color: Rgba::hex(0x0000ff), amount: 0.7 });
     assert_eq!(fx[2], ColorEffect::Brightness(0.6));
@@ -239,7 +239,7 @@ fn symbols_keep_their_kinds_loop_modes_and_colour_effects() {
 
 #[test]
 fn colour_effects_come_across_in_every_style() {
-    use anicraft_doc::{ColorEffect, ColorTransform, Rgba};
+    use add_ani_doc::{ColorEffect, ColorTransform, Rgba};
     let (doc, _) = import("colour");
     let fx: Vec<ColorEffect> = doc.timeline(0).layers[0].keyframes[0].elements.iter().map(|e| e.color).collect();
     assert_eq!(fx[0], ColorEffect::None);
@@ -251,7 +251,7 @@ fn colour_effects_come_across_in_every_style() {
     let pair = doc.library.iter().find(|s| s.name == "Pair").expect("Pair");
     assert_eq!(pair.timeline.layers[0].keyframes[0].elements[0].color, ColorEffect::Tint { color: Rgba::hex(0xFF0000), amount: 0.5 });
     let ends = |l: usize| (doc.timeline(0).layers[l].keyframes[0].elements[0].color.style(), doc.timeline(0).layers[l].keyframes[1].elements[0].color.style());
-    use anicraft_doc::ColorStyle;
+    use add_ani_doc::ColorStyle;
     assert_eq!(ends(1), (ColorStyle::Tint, ColorStyle::Advanced));
     assert_eq!(ends(2), (ColorStyle::Brightness, ColorStyle::Brightness));
 }
@@ -264,7 +264,7 @@ fn tweens_keep_their_kinds_eases_and_hints() {
     assert_eq!(t(1).easing, Easing::CubicBezier(0.7, 0.0, 0.3, 1.0), "a one-segment custom ease is a cubic Bézier");
     // Per-property custom eases (ADR 0081): position's of three segments, exactly, overshooting
     // and settling; scale's of one; the rest linear.
-    use anicraft_doc::EaseGroup;
+    use add_ani_doc::EaseGroup;
     let per = t(5);
     assert_eq!(per.easing, Easing::Linear);
     let Easing::Custom(pos) = per.ease(EaseGroup::Position) else { panic!("{per:?}") };
@@ -274,13 +274,13 @@ fn tweens_keep_their_kinds_eases_and_hints() {
     assert_eq!(per.ease(EaseGroup::Scale), &Easing::CubicBezier(0.8, 0.0, 0.9, 0.5));
     assert_eq!(per.ease(EaseGroup::Rotation), &Easing::Linear);
     // At the middle frame the ball is past its end (x 180), still at full size.
-    let el = anicraft_doc::evaluate_layer_elements(&doc.timeline(0).layers[5], 6).unwrap().1[0].clone();
+    let el = add_ani_doc::evaluate_layer_elements(&doc.timeline(0).layers[5], 6).unwrap().1[0].clone();
     let m = el.transform.decompose();
     assert!(m.tx > 180.0 && (m.sx - (1.0 + 0.5 * Easing::CubicBezier(0.8, 0.0, 0.9, 0.5).apply(0.5))).abs() < 1e-3, "{m:?}");
     assert_eq!((t(3).kind, t(3).easing), (TweenKind::Shape, Easing::Classic(50.0)));
     let hints = &doc.timeline(0).layers[3].keyframes[0].hints;
     assert_eq!(hints.len(), 1);
-    assert!(hints[0].start.distance(anicraft_geom::Vec2::new(20.0, 120.0)) < 0.01 && hints[0].end.distance(anicraft_geom::Vec2::new(270.0, 115.0)) < 0.01, "{hints:?}");
+    assert!(hints[0].start.distance(add_ani_geom::Vec2::new(20.0, 120.0)) < 0.01 && hints[0].end.distance(add_ani_geom::Vec2::new(270.0, 115.0)) < 0.01, "{hints:?}");
     assert!(doc.timeline(0).layers[4].keyframes[0].tween.is_none(), "a motion tween stays a keyframe");
     assert_eq!(doc.frame_count(), 13);
 }
@@ -289,7 +289,7 @@ fn tweens_keep_their_kinds_eases_and_hints() {
 fn nineslice_guides_come_across_in_the_symbols_space() {
     let (doc, _) = import("nineslice");
     let grid = |name: &str| doc.library.iter().find(|s| s.name == name).and_then(|s| s.scale_grid);
-    assert_eq!(grid("Panel"), Some(anicraft_doc::ScaleGrid { left: 10.0, right: 90.0, top: 10.0, bottom: 30.0 }));
+    assert_eq!(grid("Panel"), Some(add_ani_doc::ScaleGrid { left: 10.0, right: 90.0, top: 10.0, bottom: 30.0 }));
     assert_eq!(grid("Pip"), None);
     assert_eq!(grid("Half"), None, "one guide alone isn't a grid");
     assert_eq!(doc.library.iter().find(|s| s.name == "Panel").map(|s| s.kind), Some(SymbolKind::MovieClip));
@@ -343,9 +343,9 @@ fn scenes_labels_and_scripts() {
 #[test]
 fn scripts_linkage_and_the_document_class_come_across_verbatim() {
     let (doc, _) = import("scripts");
-    let source = |tl: &anicraft_doc::Timeline, key: usize| tl.layers[0].keyframes[key].script.as_ref().and_then(|s| s.source()).cloned();
+    let source = |tl: &add_ani_doc::Timeline, key: usize| tl.layers[0].keyframes[key].script.as_ref().and_then(|s| s.source()).cloned();
     let first = source(doc.timeline(0), 0).unwrap();
-    assert_eq!(first.language, anicraft_doc::Language::ActionScript3);
+    assert_eq!(first.language, add_ani_doc::Language::ActionScript3);
     // CDATA's payload, including tabs, blank lines, < & ' " and all. XML normalizes CRLF to LF;
     // the source fixture can be checked out with CRLF on Windows.
     let file = String::from_utf8(files("scripts")["DOMDocument.xml"].clone()).unwrap();
@@ -375,12 +375,12 @@ fn bitmaps_come_from_png_and_jpeg_files() {
     assert_eq!(evaluate(&doc, 0).items.iter().filter(|i| i.image.is_some()).count(), 5);
 }
 
-/// ADR 0086: the sounds AniCraft decodes come into the Library, in their folder, and every
+/// ADR 0086: the sounds ADD Ani decodes come into the Library, in their folder, and every
 /// frame keeps its sound's sync, repeats and effect.
 #[test]
 fn sounds_come_across_with_their_sync_repeats_and_effects() {
-    use anicraft_doc::sound::{EnvelopePoint, SoundEffect};
-    use anicraft_doc::{LibraryEntry, LibraryItem, SoundSync};
+    use add_ani_doc::sound::{EnvelopePoint, SoundEffect};
+    use add_ani_doc::{LibraryEntry, LibraryItem, SoundSync};
     let (doc, _) = import("sounds");
     let sounds: Vec<(&str, u32, u16)> = doc.sounds.iter().map(|s| (s.name.as_str(), s.rate, s.channels)).collect();
     assert_eq!(sounds, [("beep.wav", 11025, 1), ("tone.mp3", 22050, 1), ("voice.wav", 8000, 1)]);
@@ -399,7 +399,7 @@ fn sounds_come_across_with_their_sync_repeats_and_effects() {
             (4, Some((beep, SoundSync::Event, 1, SoundEffect::FadeRightToLeft))),
             (8, Some((beep, SoundSync::Event, 1, custom))),
             (12, Some((beep, SoundSync::Start, 2, SoundEffect::FadeOut))),
-            // An effect AniCraft doesn't know plays without one (reported).
+            // An effect ADD Ani doesn't know plays without one (reported).
             (16, Some((beep, SoundSync::Event, 1, SoundEffect::None))),
             (18, Some((beep, SoundSync::Stop, 1, SoundEffect::None))),
             // In and out points are reported; the sound plays whole.
@@ -409,7 +409,7 @@ fn sounds_come_across_with_their_sync_repeats_and_effects() {
         ]
     );
     // The soundtrack hears them: the stream across the movie and the beeps where they start.
-    let voices = anicraft_doc::sound::voices(&doc, 44_100);
+    let voices = add_ani_doc::sound::voices(&doc, 44_100);
     assert!(voices.len() >= 6, "{}", voices.len());
 }
 
@@ -417,7 +417,7 @@ fn sounds_come_across_with_their_sync_repeats_and_effects() {
 /// shows at the instance's frame size; the other videos are named, not shown.
 #[test]
 fn a_screen_video_comes_across_as_its_first_frame() {
-    use anicraft_doc::{LibraryEntry, LibraryItem};
+    use add_ani_doc::{LibraryEntry, LibraryItem};
     let (doc, _) = import("video");
     let b: Vec<(&str, u32, u32)> = doc.bitmaps.iter().map(|b| (b.name.as_str(), b.width, b.height)).collect();
     assert_eq!(b, [("screen.flv (first frame)", 64, 48)]);
@@ -464,12 +464,12 @@ self-authored, line two", 28.0, true), ("", "A fixed-width field wraps its words
     assert!(!report.skipped.contains_key("text fields (no fonts on this computer)"));
     // The text fields package: fields with their boxes, kinds and names, laid out in the box.
     let (doc, _) = import_files(&files("textfields"), fonts).unwrap();
-    let fields: Vec<(String, anicraft_doc::TextKind, f32, f32)> = doc.timeline(0).layers[1].keyframes[0]
+    let fields: Vec<(String, add_ani_doc::TextKind, f32, f32)> = doc.timeline(0).layers[1].keyframes[0]
         .elements
         .iter()
         .filter_map(|e| if let ElementKind::Text(t) = &e.kind { Some((e.name.clone(), t.kind(), t.box_width, t.box_height)) } else { None })
         .collect();
-    use anicraft_doc::TextKind::{Dynamic, Input};
+    use add_ani_doc::TextKind::{Dynamic, Input};
     assert_eq!(fields, [("score_txt".into(), Dynamic, 200.0, 28.0), ("name_txt".into(), Input, 200.0, 24.0), ("notes_txt".into(), Input, 140.0, 64.0), ("pw_txt".into(), Input, 120.0, 24.0)]);
 }
 
@@ -486,22 +486,22 @@ fn filters_on_text_fields_come_in_on_the_text() {
     // Without fonts no text comes in; the import still reads the package, and says only that.
     let (_, report) = import_files(&package, &Fonts::from_faces(Vec::new())).unwrap();
     assert!(!report.skipped.contains_key("filters on text"), "{:?}", report.skipped);
-    assert_eq!(report.skipped.get("unknown filters"), Some(&1), "a filter AniCraft doesn't know is reported: {:?}", report.skipped);
+    assert_eq!(report.skipped.get("unknown filters"), Some(&1), "a filter ADD Ani doesn't know is reported: {:?}", report.skipped);
     let fonts = Fonts::get();
     if fonts.resolve("").is_none() {
         return; // A computer without fonts: nothing to hold the filters.
     }
     let (doc, report) = import_files(&package, fonts).unwrap();
     assert!(!report.skipped.contains_key("filters on text"), "{:?}", report.skipped);
-    let texts: Vec<(String, Vec<anicraft_doc::FilterEntry>)> = doc.timeline(0).layers[1].keyframes[0].elements.iter().filter_map(|e| if let ElementKind::Text(t) = &e.kind { Some((e.name.clone(), t.filters.clone())) } else { None }).collect();
+    let texts: Vec<(String, Vec<add_ani_doc::FilterEntry>)> = doc.timeline(0).layers[1].keyframes[0].elements.iter().filter_map(|e| if let ElementKind::Text(t) = &e.kind { Some((e.name.clone(), t.filters.clone())) } else { None }).collect();
     let (name, list) = &texts[0];
     assert_eq!(name, "score_txt");
     assert_eq!(list.len(), 2, "{list:?}");
-    assert!(matches!(list[0], anicraft_doc::FilterEntry { filter: anicraft_doc::Filter::DropShadow { blur_x, distance, strength, color, .. }, enabled: true } if blur_x == 4.0 && distance == 6.0 && (strength - 0.6).abs() < 1e-6 && color == anicraft_doc::Rgba::hex(0x112233)), "{:?}", list[0]);
-    assert!(matches!(list[1], anicraft_doc::FilterEntry { filter: anicraft_doc::Filter::Glow { .. }, .. }), "{:?}", list[1]);
+    assert!(matches!(list[0], add_ani_doc::FilterEntry { filter: add_ani_doc::Filter::DropShadow { blur_x, distance, strength, color, .. }, enabled: true } if blur_x == 4.0 && distance == 6.0 && (strength - 0.6).abs() < 1e-6 && color == add_ani_doc::Rgba::hex(0x112233)), "{:?}", list[0]);
+    assert!(matches!(list[1], add_ani_doc::FilterEntry { filter: add_ani_doc::Filter::Glow { .. }, .. }), "{:?}", list[1]);
     assert!(texts.iter().skip(1).all(|(_, f)| f.is_empty()), "the other fields have none");
     // And the text draws through them: one filtered group, the field's items in it.
-    let dl = anicraft_doc::evaluate(&doc, 0);
+    let dl = add_ani_doc::evaluate(&doc, 0);
     let g = dl.groups.iter().position(|g| !g.filters.is_empty()).expect("a filtered group") as u32;
     assert!(dl.items.iter().filter(|i| i.group == Some(g)).count() >= 2);
 }
@@ -613,8 +613,8 @@ fn hostile_variants_of_every_package_never_panic() {
 
 #[test]
 fn interactive_scripts_run_in_the_player() {
-    use anicraft_doc::player::{Event, NoScripts, start, step};
-    use anicraft_geom::Vec2;
+    use add_ani_doc::player::{Event, NoScripts, start, step};
+    use add_ani_geom::Vec2;
     let (doc, report) = import("interactive");
     assert!(report.summary().contains("Runs in Test Movie: 4 frame scripts in ActionScript 3.0."), "{}", report.summary());
     let door = doc.timeline(0).layers[2].keyframes[0].elements[0].id;

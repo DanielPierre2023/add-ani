@@ -1,4 +1,4 @@
-//! Generated documents: the demo scene (first launch, tests, `anicraft-cli --sample`) and a
+//! Generated documents: the demo scene (first launch, tests, `add-ani-cli --sample`) and a
 //! deterministic stress document for benchmarks. All artwork is simple generated geometry
 //! (no third-party assets).
 
@@ -6,7 +6,7 @@ use crate::{
     ColorEffect, Document, Easing, Element, ElementId, ElementKind, GradientStop, Keyframe, Layer, LayerId, LoopMode, Paint, Rgba, Shape, Stage, Symbol,
     SymbolId, SymbolKind, Timeline, Tween,
 };
-use anicraft_geom::{Affine, Decomposed, Path, Vec2};
+use add_ani_geom::{Affine, Decomposed, Path, Vec2};
 use std::sync::Arc;
 
 fn stops(cs: &[(f32, u32)]) -> Vec<GradientStop> {
@@ -152,7 +152,7 @@ pub fn arm() -> Document {
     let limb = |len: f32, thick: f32, fill: u32, line: u32| {
         let mut p = Path::rounded_rect(-thick * 0.5, -thick * 0.5, len + thick, thick, thick * 0.5);
         p.cmds.extend(Path::ellipse(0.0, 0.0, thick * 0.18, thick * 0.18).cmds);
-        Shape { fill_rule: anicraft_geom::FillRule::EvenOdd, ..Shape::filled(p, Paint::Solid(Rgba::hex(fill))).with_stroke(Rgba::hex(line), 3.0) }
+        Shape { fill_rule: add_ani_geom::FillRule::EvenOdd, ..Shape::filled(p, Paint::Solid(Rgba::hex(fill))).with_stroke(Rgba::hex(line), 3.0) }
     };
     let (upper, fore, hand) = (LayerId(d.alloc_id()), LayerId(d.alloc_id()), LayerId(d.alloc_id()));
     // One object per layer, the same id on both keyframes: keyed at 0 and 24, tweened between.

@@ -3,9 +3,9 @@
 //! file format, analytic renders and plug-in policy.
 
 use super::*;
-use anicraft_doc::{ColorEffect, Document, ElementKind, Paint, Rgba, Shape, Stage};
-use anicraft_geom::{Affine, Path, PathCmd};
-use anicraft_render::render_frame;
+use add_ani_doc::{ColorEffect, Document, ElementKind, Paint, Rgba, Shape, Stage};
+use add_ani_geom::{Affine, Path, PathCmd};
+use add_ani_render::render_frame;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -69,7 +69,7 @@ fn shape_at(s: &Session, frame: u32) -> (Affine, Arc<Path>, bool) {
 /// The tail's anchors on the stage at `frame`.
 fn points(s: &Session, frame: u32) -> Vec<Vec2> {
     let (m, p, _) = shape_at(s, frame);
-    anicraft_doc::skin::anchors(&p).into_iter().map(|a| m.apply(a)).collect()
+    add_ani_doc::skin::anchors(&p).into_iter().map(|a| m.apply(a)).collect()
 }
 
 fn turned(p: Vec2, j: Vec2, a: f32) -> Vec2 {
@@ -160,7 +160,7 @@ fn dragging_a_shape_bone_bends_it_by_ik_in_one_undo_step() {
     assert!(shown[8].distance(Vec2::new(250.0, 60.0)) < 11.0, "{:?}", shown[8]);
     let k = &s.doc.timeline(0).layers[0].keyframes[0];
     let ElementKind::Shape(sh) = &k.elements[0].kind else { panic!("not a shape") };
-    assert_eq!(anicraft_doc::skin::anchors(&sh.path).iter().map(|p| Affine::translate(100.0, 150.0).apply(*p)).collect::<Vec<_>>(), shown);
+    assert_eq!(add_ani_doc::skin::anchors(&sh.path).iter().map(|p| Affine::translate(100.0, 150.0).apply(*p)).collect::<Vec<_>>(), shown);
     s.undo().unwrap();
     assert_eq!(points(&s, 0), points(&rigged().0, 0), "undo puts the rest pose back");
 }
@@ -252,7 +252,7 @@ fn removing_shape_bones_rebinds_and_the_last_frees_the_shape_as_it_looks() {
     let tl = s.doc.timeline(0);
     assert_eq!(tl.layers.len(), 2, "no layer for freed instances: a shape's bones move none");
     let arm = tl.layers[0].armature.as_ref().unwrap();
-    assert!(arm.skins.first().unwrap().points.iter().all(|p| p.bones == vec![anicraft_doc::skin::Influence(anicraft_doc::BoneId(b1), 1.0)]), "every point follows the bone that's left");
+    assert!(arm.skins.first().unwrap().points.iter().all(|p| p.bones == vec![add_ani_doc::skin::Influence(add_ani_doc::BoneId(b1), 1.0)]), "every point follows the bone that's left");
     let shown = points(&s, 0);
     run(&mut s, "bone.remove", json!({"bone": b1}));
     let tl = s.doc.timeline(0);

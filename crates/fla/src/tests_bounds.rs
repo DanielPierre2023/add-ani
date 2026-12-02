@@ -7,8 +7,8 @@ use super::cfb::{Compound, Error};
 use super::records;
 use super::shape::{Edge, Seg, ShapeRecord};
 use super::tests::{entry_record, write};
-use anicraft_doc::{Paint, Rgba, Stroke};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_doc::{Paint, Rgba, Stroke};
+use add_ani_geom::{Affine, Path, Vec2};
 use std::collections::HashMap;
 
 const ENDOFCHAIN: u32 = 0xFFFF_FFFE;

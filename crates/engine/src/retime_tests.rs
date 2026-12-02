@@ -2,7 +2,7 @@
 //! stretching, whole spans moved and copied, Split and Join Motion.
 
 use super::*;
-use anicraft_doc::Property;
+use add_ani_doc::Property;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -194,7 +194,7 @@ fn join_motion_refuses_what_it_cannot_keep() {
     run(&mut s, "motion.split", json!({"frame": 8}));
     // Actions on the second key would be dropped.
     let k = s.layer_mut(None).ok().and_then(|l| l.keyframe_mut(1)).map(|k| {
-        k.script = Some(anicraft_doc::FrameScript::Actions(Vec::new()));
+        k.script = Some(add_ani_doc::FrameScript::Actions(Vec::new()));
     });
     assert!(k.is_some());
     assert!(s.execute("motion.join", &json!({"frame": 0})).is_err());

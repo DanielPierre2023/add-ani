@@ -9,9 +9,9 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{self, FORM_LABEL_DOCK, T, TARGET, Type, form_row, text};
-use anicraft_engine::plugin_export::{self, Job};
-use anicraft_engine::plugins::Plugin;
-use anicraft_engine::publish::Control;
+use add_ani_engine::plugin_export::{self, Job};
+use add_ani_engine::plugins::Plugin;
+use add_ani_engine::publish::Control;
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
@@ -113,10 +113,10 @@ fn start(app: &mut App, confirm: bool) {
     }
 }
 
-fn spawn(plugin: Arc<Plugin>, doc: anicraft_engine::doc::Document, job: Job, control: Arc<Control>) -> Result<std::thread::JoinHandle<Outcome>, String> {
+fn spawn(plugin: Arc<Plugin>, doc: add_ani_engine::doc::Document, job: Job, control: Arc<Control>) -> Result<std::thread::JoinHandle<Outcome>, String> {
     std::thread::Builder::new()
-        .name("anicraft-plugin-export".into())
-        .spawn(move || plugin_export::run(&plugin, &doc, &job, Some(&control)).map_err(|e| (matches!(e, anicraft_engine::EngineError::Cancelled), e.to_string())))
+        .name("add-ani-plugin-export".into())
+        .spawn(move || plugin_export::run(&plugin, &doc, &job, Some(&control)).map_err(|e| (matches!(e, add_ani_engine::EngineError::Cancelled), e.to_string())))
         .map_err(|e| e.to_string())
 }
 
@@ -293,8 +293,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 mod tests {
     use super::*;
     use crate::plugin_fixture_tests::{EXPORTER, exporter, install, temp};
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::sample;
 
     fn app(ctx: &egui::Context) -> App {
         // Screenshot mode, as the other shell tests: no settings folder, no plug-ins folder.

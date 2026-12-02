@@ -71,7 +71,7 @@ fn exempt(l: &Literal, lines: &[&str]) -> bool {
     if after.starts_with("=>") || after.starts_with('|') || after.starts_with("if ") {
         return true;
     }
-    NOT_UI.iter().any(|m| l.line_before.contains(m)) || l.value == "AniCraft"
+    NOT_UI.iter().any(|m| l.line_before.contains(m)) || l.value == "ADD Ani"
 }
 
 #[test]
@@ -105,13 +105,13 @@ fn all_keys() -> BTreeSet<Key> {
     let mut add = |s: &str| {
         keys.insert(Key::Text { context: String::new(), source: s.to_string() });
     };
-    for c in anicraft_engine::commands() {
+    for c in add_ani_engine::commands() {
         add(c.label);
         c.menu.split('/').filter(|p| !p.is_empty()).for_each(&mut add);
     }
     // Labels from below the shell that it translates where it draws them (`i18n::t`).
-    use anicraft_engine::doc::{self, actions};
-    use anicraft_engine::{cmds_brush::PaintMode, cmds_erase::EraseMode};
+    use add_ani_engine::doc::{self, actions};
+    use add_ani_engine::{cmds_brush::PaintMode, cmds_erase::EraseMode};
     doc::BlendMode::ALL.iter().for_each(|m| add(m.label()));
     doc::Filter::KINDS.iter().for_each(|(_, l)| add(l));
     doc::FilterSide::ALL.iter().for_each(|s| add(s.label()));
@@ -124,7 +124,7 @@ fn all_keys() -> BTreeSet<Key> {
     doc::Property::ALL.iter().for_each(|p| add(p.label()));
     doc::FilterParam::all().iter().for_each(|p| add(p.label()));
     [doc::FilterColor::Color, doc::FilterColor::Shadow, doc::FilterColor::Highlight, doc::FilterColor::Stop(0)].iter().for_each(|c| add(c.label()));
-    anicraft_engine::filter_library::BUILTIN_NAMES.iter().for_each(|n| add(n));
+    add_ani_engine::filter_library::BUILTIN_NAMES.iter().for_each(|n| add(n));
     add("Filters");
     add("Filter");
     doc::ColorStyle::ALL.iter().for_each(|s| add(s.label()));
@@ -156,11 +156,11 @@ fn all_keys() -> BTreeSet<Key> {
         add(m.hint());
     }
     // The brush library (ADR 0068): built-in brushes, their hints and the pressure curves.
-    for (k, n) in anicraft_engine::brush_library::BUILTIN {
+    for (k, n) in add_ani_engine::brush_library::BUILTIN {
         add(n);
-        add(anicraft_engine::brush_library::builtin_hint(k));
+        add(add_ani_engine::brush_library::builtin_hint(k));
     }
-    anicraft_engine::geom::pressure::CURVE_PRESETS.iter().for_each(|(_, l)| add(l));
+    add_ani_engine::geom::pressure::CURVE_PRESETS.iter().for_each(|(_, l)| add(l));
     keys
 }
 
@@ -196,7 +196,7 @@ fn row(k: &Key) -> (String, String) {
 }
 
 const HEADER: &str = "\
-# <Language> (<locale>) interface catalog for AniCraft.
+# <Language> (<locale>) interface catalog for ADD Ani.
 # Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
 #   context  usually empty. `@plural`, `@id` and `@msg` mean something to the apps; any other
 #            word is a label that tells apart two meanings of the same English.
@@ -211,7 +211,7 @@ const HEADER: &str = "\
 ";
 
 /// A craft-i18n locale's merged catalog, read from a checkout on disk: the base language's
-/// files, then the locale's, shared before AniCraft's.
+/// files, then the locale's, shared before ADD Ani's.
 fn disk_catalog(locales: &Path, code: &str) -> (Catalog, Vec<catalog::Row>) {
     let read = |c: &str, f: &str| std::fs::read_to_string(locales.join(c).join(f)).map(|t| catalog::parse(&t).0).unwrap_or_default();
     let mut cat = Catalog::default();
@@ -221,9 +221,9 @@ fn disk_catalog(locales: &Path, code: &str) -> (Catalog, Vec<catalog::Row>) {
     }
     for c in &chain {
         cat.merge(read(c, "common.tsv"));
-        cat.merge(read(c, "anicraft.tsv"));
+        cat.merge(read(c, "add-ani.tsv"));
     }
-    (cat, read(code, "anicraft.tsv"))
+    (cat, read(code, "add-ani.tsv"))
 }
 
 fn translated(cat: &Catalog, k: &Key) -> bool {
@@ -237,18 +237,18 @@ fn translated(cat: &Catalog, k: &Key) -> bool {
 #[ignore = "a tool, run by scripts/i18n-extract.sh"]
 fn extract() {
     // Writes every interface string as a craft-i18n catalog template (each row commented out,
-    // as craft-i18n's starter files are) to $ANICRAFT_I18N_OUT, or prints it. With
-    // $CRAFT_I18N_DIR, prints how much of AniCraft each craft-i18n locale already translates
-    // (its shared catalog counts) and the stale rows of AniCraft's own catalogs; with
-    // $ANICRAFT_I18N_LOCALE too, the template lists only what that locale is missing.
+    // as craft-i18n's starter files are) to $ADD_ANI_I18N_OUT, or prints it. With
+    // $CRAFT_I18N_DIR, prints how much of ADD Ani each craft-i18n locale already translates
+    // (its shared catalog counts) and the stale rows of ADD Ani's own catalogs; with
+    // $ADD_ANI_I18N_LOCALE too, the template lists only what that locale is missing.
     let keys = all_keys();
     let checkout = std::env::var_os("CRAFT_I18N_DIR").map(|d| PathBuf::from(d).join("locales"));
-    let only = std::env::var("ANICRAFT_I18N_LOCALE").ok().map(|l| l.to_ascii_lowercase());
+    let only = std::env::var("ADD_ANI_I18N_LOCALE").ok().map(|l| l.to_ascii_lowercase());
     let mut missing_in: Option<Catalog> = None;
     if let Some(locales) = &checkout {
         let mut codes: Vec<String> = std::fs::read_dir(locales).map(|r| r.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
         codes.sort();
-        println!("locale     translated        stale  (of {} AniCraft strings; READY = offered once it has anicraft.tsv)", keys.len());
+        println!("locale     translated        stale  (of {} ADD Ani strings; READY = offered once it has add-ani.tsv)", keys.len());
         for code in &codes {
             let (cat, own) = disk_catalog(locales, code);
             let n = keys.iter().filter(|k| translated(&cat, k)).count();
@@ -271,7 +271,7 @@ fn extract() {
         text.push_str(&format!("#{context}\t{source}\t\n"));
         rows += 1;
     }
-    match std::env::var_os("ANICRAFT_I18N_OUT") {
+    match std::env::var_os("ADD_ANI_I18N_OUT") {
         Some(out) => {
             let out = PathBuf::from(out);
             if let Some(dir) = out.parent() {
@@ -328,8 +328,8 @@ fn georgian_is_offered_only_when_its_face_is_embedded() {
         return;
     };
     let letters: String = ('\u{10D0}'..='\u{10FA}').collect();
-    let fonts = anicraft_engine::text::Fonts::from_faces([face.to_vec()]);
-    let laid = fonts.layout(&letters, &anicraft_engine::text::Style::default()).expect("layout");
+    let fonts = add_ani_engine::text::Fonts::from_faces([face.to_vec()]);
+    let laid = fonts.layout(&letters, &add_ani_engine::text::Style::default()).expect("layout");
     assert_eq!(laid.missing, 0, "the face lacks some of U+10D0..U+10FA");
     // ... and through the Proportional family install_fonts builds. Not Monospace: epaint's
     // has_glyph is a false negative there (the Georgian face is that chain's replacement-glyph face).
@@ -360,8 +360,8 @@ fn hebrew_is_not_offered_yet_but_its_face_draws_hebrew_names() {
         return;
     };
     let letters: String = ('\u{05D0}'..='\u{05EA}').collect();
-    let fonts = anicraft_engine::text::Fonts::from_faces([face.to_vec()]);
-    let laid = fonts.layout(&letters, &anicraft_engine::text::Style::default()).expect("layout");
+    let fonts = add_ani_engine::text::Fonts::from_faces([face.to_vec()]);
+    let laid = fonts.layout(&letters, &add_ani_engine::text::Style::default()).expect("layout");
     assert_eq!(laid.missing, 0, "the face lacks some of U+05D0..U+05EA");
     // ... and through the Proportional family install_fonts builds (see the Georgian test).
     let ctx = egui::Context::default();
@@ -609,7 +609,7 @@ fn is_file_path(name: &str) -> bool {
 fn pseudo_app(setup: impl FnOnce(&mut crate::app::App, &egui::Context)) -> (crate::app::App, egui::Context) {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = crate::app::App::with_context(&ctx, session, Some(PathBuf::from("unused.png")));
     // In the preferences (unsaved in screenshot mode), so a setup that changes them keeps it.
     app.prefs.language = PSEUDO.into();
@@ -622,25 +622,25 @@ fn screen() -> egui::RawInput {
     egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 940.0))), ..Default::default() }
 }
 
-// AniCraft is a product identifier, not an untranslated English UI label. Keep the
-// exemption exact: a label like "AniCraft settings" must still be checked.
+// ADD Ani is a product identifier, not an untranslated English UI label. Keep the
+// exemption exact: a label like "ADD Ani settings" must still be checked.
 fn pseudo_name_is_translated_or_exempt(name: &str) -> bool {
-    name.chars().any(pseudo::is_accented) || EGUI_OWN.contains(&name) || name == "AniCraft"
+    name.chars().any(pseudo::is_accented) || EGUI_OWN.contains(&name) || name == "ADD Ani"
 }
 
 #[test]
 fn pseudo_a11y_name_exception_is_only_the_product_name() {
-    assert!(pseudo_name_is_translated_or_exempt("AniCraft"));
+    assert!(pseudo_name_is_translated_or_exempt("ADD Ani"));
     assert!(pseudo_name_is_translated_or_exempt("[Šàvé ~~]"));
     assert!(!pseudo_name_is_translated_or_exempt("Save"));
-    assert!(!pseudo_name_is_translated_or_exempt("AniCraft settings"));
-    assert!(!pseudo_name_is_translated_or_exempt("Save AniCraft"));
+    assert!(!pseudo_name_is_translated_or_exempt("ADD Ani settings"));
+    assert!(!pseudo_name_is_translated_or_exempt("Save ADD Ani"));
 }
 
 #[test]
 fn a_file_path_is_data_but_a_sentence_with_a_slash_is_not() {
     assert!(is_file_path("Characters/Walk cycle.anicraft"));
-    assert!(is_file_path("/tmp/AniCraft samples/Title card.anicraft"));
+    assert!(is_file_path("/tmp/ADD Ani samples/Title card.anicraft"));
     assert!(is_file_path(r"C:\Users\me\Walk cycle.fla"));
     assert!(!is_file_path("Import/Export…"));
     assert!(!is_file_path("Open an .fla or .xfl"));
@@ -852,9 +852,9 @@ fn tool_status_lines_are_translated() {
             plain.push(format!("{what}: {:?}", s.text));
         }
     };
-    let sun = anicraft_engine::geom::Vec2::new(1000.0, 160.0);
-    let hill = anicraft_engine::geom::Vec2::new(300.0, 600.0);
-    let empty = anicraft_engine::geom::Vec2::new(-500.0, -500.0);
+    let sun = add_ani_engine::geom::Vec2::new(1000.0, 160.0);
+    let hill = add_ani_engine::geom::Vec2::new(300.0, 600.0);
+    let empty = add_ani_engine::geom::Vec2::new(-500.0, -500.0);
     for (p, shift) in [(sun, false), (sun, true), (hill, false), (empty, false)] {
         crate::erasertool::eyedropper(&mut app, p, shift, 1.0);
         check(&mut app, "eyedropper");
@@ -877,7 +877,7 @@ fn every_menu_item_is_translated() {
     let mut found = Vec::new();
     for top in crate::menus::TOP_MENUS {
         let (mut app, ctx) = pseudo_app(|_, _| {});
-        let cmds = anicraft_engine::commands();
+        let cmds = add_ani_engine::commands();
         let mut update = None;
         for _ in 0..2 {
             let mut out = ctx.run_ui(screen(), |ui| crate::menus::menu_contents(&mut app, ui, top, &cmds));
@@ -946,7 +946,7 @@ fn screen_reader_names_are_translated_too() {
     }));
     found.extend(untranslated_names("button instance", |a, _| {
         a.perform("file.new_sample", serde_json::json!({"which": "interactive"}));
-        if let Some(button) = a.s.doc.library.iter().find(|s| s.kind == anicraft_engine::doc::SymbolKind::Button).map(|s| s.id.0) {
+        if let Some(button) = a.s.doc.library.iter().find(|s| s.kind == add_ani_engine::doc::SymbolKind::Button).map(|s| s.id.0) {
             a.run("library.place", serde_json::json!({"symbol": button, "x": 100.0, "y": 100.0}));
         }
         crate::actions_panel::open(a, crate::actions_panel::Tab::Instance);
@@ -973,9 +973,9 @@ fn screen_reader_names_are_translated_too() {
 
 #[test]
 fn the_selection_title_reads_like_the_engines_label_in_english() {
-    // panels.rs keeps a translated copy of `anicraft_engine::element_label`; in English the two
+    // panels.rs keeps a translated copy of `add_ani_engine::element_label`; in English the two
     // must say the same, so a change to one shows here.
-    let mut s = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let mut s = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     s.execute("edit.select_all", &serde_json::json!({})).ok();
     s.execute("modify.convert_to_symbol", &serde_json::json!({"name": "Clip"})).ok();
     s.execute("text.create", &serde_json::json!({"x": 10.0, "y": 10.0, "text": "A longer line of text than fits\nand a second"})).ok();
@@ -986,7 +986,7 @@ fn the_selection_title_reads_like_the_engines_label_in_english() {
         for layer in &scene.timeline.layers {
             for k in &layer.keyframes {
                 for e in &k.elements {
-                    assert_eq!(crate::panels::element_title(doc, e), anicraft_engine::element_label(doc, e));
+                    assert_eq!(crate::panels::element_title(doc, e), add_ani_engine::element_label(doc, e));
                     seen += 1;
                 }
             }

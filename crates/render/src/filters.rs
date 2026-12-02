@@ -16,7 +16,7 @@
 //! outside (under it), Full both; Knockout keeps only the effect. ADR 0025.
 
 use crate::paint::{Premul, premultiply};
-use anicraft_doc::{Filter, FilterSide, GradientStop, Rgba, ramp_at};
+use add_ani_doc::{Filter, FilterSide, GradientStop, Rgba, ramp_at};
 
 /// Box widths of a blur: `passes` times a horizontal box `nx` wide, then a vertical one `ny`
 /// tall (a width of 0 or 1 leaves the pixels as they are).

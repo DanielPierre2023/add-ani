@@ -16,7 +16,7 @@
 //! (`h: 1`) or travels to the next key's value along the cubic Bézier from (0, 0) to (1, 1)
 //! through `o` and `i` (time across, share of the value change up).
 
-use anicraft_doc::{Document, Easing, ElementKind, Timeline};
+use add_ani_doc::{Document, Easing, ElementKind, Timeline};
 
 /// A cubic ease piece in the unit box: start, two handles, end (absolute points).
 pub(crate) type Seg = [(f64, f64); 4];
@@ -109,9 +109,9 @@ impl Eases {
 /// 0081's exact custom forms), and custom curves. `None` for Quart, Quint, Sine, Circ and
 /// Elastic, which no cubic draws exactly.
 pub(crate) fn segments(e: &Easing) -> Option<Vec<Seg>> {
-    use anicraft_doc::EaseFamily as F;
+    use add_ani_doc::EaseFamily as F;
     let one = |(x1, y1, x2, y2): (f32, f32, f32, f32)| vec![[(0.0, 0.0), (f64::from(x1).clamp(0.0, 1.0), f64::from(y1)), (f64::from(x2).clamp(0.0, 1.0), f64::from(y2)), (1.0, 1.0)]];
-    let pieces = |c: &anicraft_doc::CustomEase| -> Vec<Seg> { (0..c.points().len().saturating_sub(1)).filter_map(|i| c.segment(i)).map(|s| s.map(|p| (f64::from(p.x), f64::from(p.y)))).collect() };
+    let pieces = |c: &add_ani_doc::CustomEase| -> Vec<Seg> { (0..c.points().len().saturating_sub(1)).filter_map(|i| c.segment(i)).map(|s| s.map(|p| (f64::from(p.x), f64::from(p.y)))).collect() };
     match e {
         Easing::Custom(c) => Some(pieces(c)),
         Easing::Linear | Easing::Classic(_) | Easing::CubicBezier(..) | Easing::QuadIn | Easing::QuadOut | Easing::CubicIn | Easing::CubicOut | Easing::BackIn | Easing::BackOut => e.as_bezier().map(one),
@@ -401,8 +401,8 @@ pub(crate) fn fit(s: &Series<'_>, eases: &Eases) -> (Vec<Key>, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::CustomEase;
-    use anicraft_geom::Vec2;
+    use add_ani_doc::CustomEase;
+    use add_ani_geom::Vec2;
     use std::sync::Arc;
 
     fn series(e: &Easing, from: f64, to: f64, frames: usize, hold_after: usize) -> Vec<Vec<f64>> {

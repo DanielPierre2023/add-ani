@@ -4,12 +4,12 @@
 
 use crate::app::App;
 use crate::timeline::{DropRow, LayerDrop, layer_drop};
-use anicraft_engine::doc::LayerId;
+use add_ani_engine::doc::LayerId;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 
 fn opened() -> (App, egui::Context) {
     let ctx = egui::Context::default();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
     settle(&ctx, &mut app);
     (app, ctx)
@@ -165,7 +165,7 @@ fn the_buttons_above_the_layers_act_on_every_layer() {
     let (first, cells) = row(&app, "Ball");
     // The header is the ruler's band above the first row; the buttons head their columns.
     let head = |k: f32| pos2(cells - 16.0 - k * 26.0, first.top() - 12.0);
-    let all = |app: &App, f: fn(&anicraft_engine::doc::Layer) -> bool| app.s.timeline().layers.iter().all(|l| f(l));
+    let all = |app: &App, f: fn(&add_ani_engine::doc::Layer) -> bool| app.s.timeline().layers.iter().all(|l| f(l));
     click(&ctx, &mut app, head(2.0));
     assert!(all(&app, |l| !l.visible), "the eye hides every layer");
     click(&ctx, &mut app, head(2.0));

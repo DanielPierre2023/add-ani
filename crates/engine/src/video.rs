@@ -1,6 +1,6 @@
 //! Video through the user's own ffmpeg (ADR 0116).
 //!
-//! AniCraft holds no video codec. Every picture and sound of a video comes out of an ffmpeg the
+//! ADD Ani holds no video codec. Every picture and sound of a video comes out of an ffmpeg the
 //! user installed, run as a separate program with an argument list (never a shell), found as
 //! Export Video finds it. ffmpeg writes uncompressed pictures (binary PPM, which says its own
 //! size) to a pipe; this module reads them with every size checked, so a broken or hostile
@@ -16,9 +16,9 @@
 
 use crate::publish::Control;
 use crate::{EngineError, Result};
-use anicraft_doc::video::VideoRef;
-use anicraft_doc::{Bitmap, BitmapId, DisplayList, Document, ElementId, LayerId, Paint, Pixels, Sound, SoundId};
-use anicraft_geom::Affine;
+use add_ani_doc::video::VideoRef;
+use add_ani_doc::{Bitmap, BitmapId, DisplayList, Document, ElementId, LayerId, Paint, Pixels, Sound, SoundId};
+use add_ani_geom::Affine;
 use rayon::prelude::*;
 use std::collections::{HashMap, VecDeque};
 use std::ffi::{OsStr, OsString};
@@ -52,17 +52,17 @@ pub const REFERENCE_EDGE: u32 = 1280;
 /// Memory the reference frames may take unless told otherwise.
 pub const DEFAULT_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 
-/// The ffmpeg to run: `given`, else `ANICRAFT_FFMPEG`, else `ffmpeg` on the PATH.
+/// The ffmpeg to run: `given`, else `ADD_ANI_FFMPEG`, else `ffmpeg` on the PATH.
 pub fn program(given: Option<&str>) -> OsString {
     if let Some(x) = given.filter(|x| !x.trim().is_empty()) {
         return x.into();
     }
-    std::env::var_os("ANICRAFT_FFMPEG").filter(|x| !x.is_empty()).unwrap_or_else(|| "ffmpeg".into())
+    std::env::var_os("ADD_ANI_FFMPEG").filter(|x| !x.is_empty()).unwrap_or_else(|| "ffmpeg".into())
 }
 
 /// ffmpeg isn't there (or can't run): what to do about it.
 fn not_started(e: &std::io::Error) -> EngineError {
-    EngineError::State(format!("AniCraft reads video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."))
+    EngineError::State(format!("ADD Ani reads video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ADD_ANI_FFMPEG at it."))
 }
 
 /// Starts `cmd`, retrying a few times while the system says the program file is busy
@@ -194,7 +194,7 @@ pub fn parse_probe(text: &str) -> Option<Probe> {
         }
     }
     let (width, height) = video?;
-    Some(Probe { width, height, duration: duration.map(|d| d.min(anicraft_doc::video::MAX_VIDEO_SECONDS)), fps, audio })
+    Some(Probe { width, height, duration: duration.map(|d| d.min(add_ani_doc::video::MAX_VIDEO_SECONDS)), fps, audio })
 }
 
 /// Asks `ffmpeg` what the file at `path` holds.
@@ -384,7 +384,7 @@ impl Stream {
         // ffmpeg's messages are read as they come, so a full pipe never stalls it.
         let log = child.stderr.take().and_then(|e| {
             std::thread::Builder::new()
-                .name("anicraft-ffmpeg-log".into())
+                .name("add-ani-ffmpeg-log".into())
                 .spawn(move || {
                     let mut text = Vec::new();
                     let mut e = e;
@@ -549,10 +549,10 @@ impl Drop for TempFile {
 }
 
 /// `seconds` of the video's first sound track from `start`, as a sound (id not yet given):
-/// ffmpeg writes it as a 44.1 kHz stereo 16-bit WAV, which AniCraft's own reader takes.
+/// ffmpeg writes it as a 44.1 kHz stereo 16-bit WAV, which ADD Ani's own reader takes.
 fn audio(ffmpeg: &OsStr, path: &Path, start: f64, seconds: f64) -> std::result::Result<Sound, String> {
     let path = &crate::access::for_program(path, crate::access::Access::Read).map_err(|e| e.to_string())?;
-    let tmp = TempFile(std::env::temp_dir().join(format!("anicraft-video-{}-{}.wav", std::process::id(), crate::vfs::random_suffix())));
+    let tmp = TempFile(std::env::temp_dir().join(format!("add-ani-video-{}-{}.wav", std::process::id(), crate::vfs::random_suffix())));
     let mut c = command(ffmpeg);
     c.args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y"]);
     if start > 0.0 {
@@ -802,7 +802,7 @@ impl Cache {
     fn start(&self, st: &mut State) -> bool {
         if !st.worker {
             let shared = self.shared.clone();
-            if std::thread::Builder::new().name("anicraft-video".into()).spawn(move || work(&shared)).is_err() {
+            if std::thread::Builder::new().name("add-ani-video".into()).spawn(move || work(&shared)).is_err() {
                 st.wanted.clear();
                 return false;
             }

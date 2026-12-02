@@ -14,7 +14,7 @@ Library to get a symbol, and drag a sound onto a frame of the timeline.
 
 ## Decision
 
-1. **Built-in templates are code, not files** (`anicraft_doc::templates`, beside the sample
+1. **Built-in templates are code, not files** (`add_ani_doc::templates`, beside the sample
    documents). Six, all original: Leaderboard banner 728 × 90 and Rectangle banner 300 × 250 (24 fps,
    15 s, the safe area a tenth of the short edge in), Social square 1080 × 1080 at 30 fps (safe
    margin, thirds), Storyboard 16:9 (six labelled 2-second panels on a Panels layer, action-safe
@@ -26,7 +26,7 @@ Library to get a symbol, and drag a sound onto a frame of the timeline.
    template opens, the first unlocked drawing layer is active, so drawing works at once.
 2. **User templates are plain `.anicraft` files with a picture**:
    `<Templates>/<category>/<name>.anicraft` and `<name>.png` in the settings folder (or
-   `ANICRAFT_TEMPLATES_DIR`). We chose folders over a manifest because they need no new format,
+   `ADD_ANI_TEMPLATES_DIR`). We chose folders over a manifest because they need no new format,
    survive a copy to another computer, and can be tidied in a file browser. Category and name must
    be valid file names everywhere: at most 64 characters, none of `/ \ : * ? " < > |`, no control
    characters, no leading or trailing dot, no Windows device names. They are refused with a reason,

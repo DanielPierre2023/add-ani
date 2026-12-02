@@ -3,13 +3,13 @@
 //!
 //! Everything here is pure data and pure functions, like the rest of the player: the same field,
 //! look and keys always give the same text, caret and selection. Laying text out needs the
-//! fonts, which live a layer above (`anicraft-text`), so the player asks its host for a
+//! fonts, which live a layer above (`add-ani-text`), so the player asks its host for a
 //! [`FieldLook`] whenever a field's text changes and keeps it in the state; drawing a state then
 //! needs nothing else.
 
 use crate::html_text::RichStyles;
 use crate::{FIELD_GUTTER, LineType, MAX_FIELD_CHARS, Rgba, TextBlock, TextField, TextKind};
-use anicraft_geom::{Path, Vec2};
+use add_ani_geom::{Path, Vec2};
 use std::sync::Arc;
 
 /// Where one cluster (a letter with its marks, or a ligature) stands on its line (ADR 0130).

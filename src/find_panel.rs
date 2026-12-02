@@ -7,8 +7,8 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{T, TARGET, Type, color, font, text};
-use anicraft_engine::StateId;
-use anicraft_engine::find::{self, Field, Hit, Kind, Query, TextOptions, Where};
+use add_ani_engine::StateId;
+use add_ani_engine::find::{self, Field, Hit, Kind, Query, TextOptions, Where};
 use egui::{Align2, Rect, Sense, Role, pos2, vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -275,7 +275,7 @@ fn query_rows(app: &mut App, ui: &mut egui::Ui) -> bool {
         }
         Kind::Font => {
             let used = doc_fonts(&app.s.doc);
-            let families = app.font_families.get_or_insert_with(|| anicraft_engine::text::Fonts::get().families().to_vec()).clone();
+            let families = app.font_families.get_or_insert_with(|| add_ani_engine::text::Fonts::get().families().to_vec()).clone();
             row(ui, tr!("Find"), &mut |ui| {
                 font_combo(ui, "find_font", &mut app.find.font, &used, tr!("Font to find"), w);
             });
@@ -303,9 +303,9 @@ fn query_rows(app: &mut App, ui: &mut egui::Ui) -> bool {
 }
 
 /// The fonts text in the document uses, A to Z.
-fn doc_fonts(doc: &anicraft_engine::doc::Document) -> Vec<String> {
+fn doc_fonts(doc: &add_ani_engine::doc::Document) -> Vec<String> {
     let mut v: Vec<String> = doc.timelines().flat_map(|t| &t.layers).flat_map(|l| &l.keyframes).flat_map(|k| &k.elements).filter_map(|e| match &e.kind {
-        anicraft_engine::doc::ElementKind::Text(t) => Some(t.font.clone()),
+        add_ani_engine::doc::ElementKind::Text(t) => Some(t.font.clone()),
         _ => None,
     }).collect();
     v.sort_unstable();

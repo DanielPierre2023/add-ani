@@ -4,7 +4,7 @@
 # env-gated tests (crates/fla/tests/corpus.rs, corpus_text.rs). scripts/fetch-fla-corpus.sh
 # downloads them, checks each sha256 and unpacks the zips:
 #   scripts/fetch-fla-corpus.sh <folder>
-#   ANICRAFT_FLA_CORPUS=<folder> cargo test -p anicraft-fla
+#   ADD_ANI_FLA_CORPUS=<folder> cargo test -p add-ani-fla
 # Source: https://flash-powertools.com/downloads/ (EDAP Tools), checked 2026-11-22.
 # Columns, tab-separated: sha256, file, download URL, folder to unpack into ("-": none),
 # licence, title.

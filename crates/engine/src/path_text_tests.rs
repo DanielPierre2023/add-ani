@@ -2,7 +2,7 @@
 //! moving it along, flipping and releasing it, edits keeping it on the path, undo, the file.
 
 use crate::Session;
-use anicraft_doc::{ElementId, ElementKind, TextBlock};
+use add_ani_doc::{ElementId, ElementKind, TextBlock};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -11,14 +11,14 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn fonts() -> bool {
-    let ok = !anicraft_text::Fonts::get().families().is_empty();
+    let ok = !add_ani_text::Fonts::get().families().is_empty();
     if !ok {
         eprintln!("no fonts on this computer: text on a path tests skipped");
     }
     ok
 }
 
-fn text_of(s: &Session, id: ElementId) -> (anicraft_geom::Affine, Arc<TextBlock>) {
+fn text_of(s: &Session, id: ElementId) -> (add_ani_geom::Affine, Arc<TextBlock>) {
     let e = s.visible_elements().into_iter().find(|e| e.id == id).unwrap();
     match &e.kind {
         ElementKind::Text(t) => (e.transform, t.clone()),
@@ -159,14 +159,14 @@ fn text_on_a_path_is_saved_and_older_files_open_without_it() {
     v.as_object_mut().unwrap().remove("on_path");
     assert!(serde_json::from_value::<TextBlock>(v).unwrap().on_path.is_none());
     // It renders from its outlines alone: the same pixels without the font.
-    let a = anicraft_render::render_frame(&s.doc, 0, 0.5).unwrap();
+    let a = add_ani_render::render_frame(&s.doc, 0, 0.5).unwrap();
     assert!(a.data.iter().any(|p| p[0] < 0.5), "the text draws");
 }
 
 /// The kinds of an outline's commands, in order: the same glyphs in the same order give the
 /// same list wherever they stand.
 fn kinds(t: &TextBlock) -> Vec<u8> {
-    use anicraft_geom::PathCmd as C;
+    use add_ani_geom::PathCmd as C;
     t.outline
         .cmds
         .iter()
@@ -202,7 +202,7 @@ fn the_point_commands_edit_the_path_a_text_follows() {
     // The path's ends in stage space: the start where it was, the end 100 lower.
     let stage = on.path.transformed(&xf);
     let (a, b) = (stage.point(0, 0).unwrap(), stage.point(1, 0).unwrap());
-    assert!((a - anicraft_geom::Vec2::new(100.0, 300.0)).length() < 1e-2 && (b - anicraft_geom::Vec2::new(500.0, 400.0)).length() < 1e-2, "{a:?} {b:?}");
+    assert!((a - add_ani_geom::Vec2::new(100.0, 300.0)).length() < 1e-2 && (b - add_ani_geom::Vec2::new(500.0, 400.0)).length() < 1e-2, "{a:?} {b:?}");
     // The glyphs follow: the same glyphs in the same order, now running downhill.
     assert_eq!(kinds(&t), kinds(&before), "glyph order kept");
     assert_eq!((t.text.as_str(), t.runs.len()), (before.text.as_str(), before.runs.len()));
@@ -249,8 +249,8 @@ fn line_breaks_set_further_lines_parallel_to_the_path() {
     let b1 = t1.outline.bounds().transformed(&xf);
     // The same block with a second line: the first line stays, the second is a line height
     // below the path, starting at the same place.
-    let fonts = anicraft_text::Fonts::get();
-    let lh = fonts.layout("First", &anicraft_text::Style { size: 24.0, family: t1.font.clone(), ..Default::default() }).unwrap().line_height;
+    let fonts = add_ani_text::Fonts::get();
+    let lh = fonts.layout("First", &add_ani_text::Style { size: 24.0, family: t1.font.clone(), ..Default::default() }).unwrap().line_height;
     run(&mut s, "text.edit", json!({"text": "First\nFloor"}));
     let (xf, t2) = text_of(&s, one);
     assert_eq!(t2.text, "First\nFloor", "the line break is kept");
@@ -314,12 +314,12 @@ fn hostile_point_edits_embeds_and_change_events_never_panic() {
     let (_, t) = text_of(&s, text);
     assert!(t.on_path.is_some());
     assert!(t.outline.cmds.iter().all(|c| match c {
-        anicraft_geom::PathCmd::MoveTo(p) | anicraft_geom::PathCmd::LineTo(p) => p.is_finite(),
+        add_ani_geom::PathCmd::MoveTo(p) | add_ani_geom::PathCmd::LineTo(p) => p.is_finite(),
         _ => true,
     }));
     let saved = crate::format::to_json(&s.doc).unwrap();
     assert_eq!(crate::format::from_json(&saved).unwrap(), s.doc);
-    assert!(anicraft_render::render_frame(&s.doc, 0, 0.25).is_ok());
+    assert!(add_ani_render::render_frame(&s.doc, 0, 0.25).is_ok());
     // Plug-ins may call what artists can: the namespaces already have their policy.
     for cmd in ["path.move_points", "text.field", "text.path", "actions.set"] {
         let _ = crate::cmds_plugin::plugin_may_call(cmd);

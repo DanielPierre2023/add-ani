@@ -2,8 +2,8 @@
 //! faded layer's artwork is drawn together, then shown at the layer's opacity.
 
 use crate::{View, render};
-use anicraft_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Paint, Rgba, Shape, Stage, evaluate};
-use anicraft_geom::{Affine, Path};
+use add_ani_doc::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Paint, Rgba, Shape, Stage, evaluate};
+use add_ani_geom::{Affine, Path};
 use std::sync::Arc;
 
 fn square(id: u64, x: f32, colour: Rgba) -> Arc<Element> {

@@ -17,8 +17,8 @@
 use crate::app::{App, Drag, Tool};
 use crate::pathtools::Xf;
 use crate::theme::T;
-use anicraft_engine::doc::{Element, ElementId, ElementKind, MAX_FOCAL, Paint};
-use anicraft_engine::geom::{Affine, Vec2};
+use add_ani_engine::doc::{Element, ElementId, ElementKind, MAX_FOCAL, Paint};
+use add_ani_engine::geom::{Affine, Vec2};
 use egui::{Color32, CursorIcon, Pos2, Stroke as Line, StrokeKind, pos2, vec2};
 use serde_json::json;
 
@@ -67,7 +67,7 @@ fn target_of(app: &App, e: &Element) -> Option<Target> {
         Paint::Bitmap { .. } => (Kind::Bitmap, 0.0),
         Paint::Solid(_) => return None,
     };
-    let frame = anicraft_engine::cmds_paint::fill_frame(&app.s.doc, e)?;
+    let frame = add_ani_engine::cmds_paint::fill_frame(&app.s.doc, e)?;
     frame.inverse()?;
     Some(Target { id: e.id, kind, frame, focal })
 }
@@ -301,16 +301,16 @@ mod tests {
     #[test]
     fn a_drag_on_a_handle_is_one_undo_step_on_every_kind_of_fill() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         let xf = Xf { origin: pos2(0.0, 0.0), zoom: 1.0 };
         app.tool = Tool::GradientTransform;
         // A solid fill has no handles: picking it says how to get a gradient.
         app.run("draw.rect", json!({"x": 100, "y": 100, "w": 200, "h": 100, "fill": "#ff0000", "stroke": null}));
         pick(&mut app, pos2(150.0, 150.0), xf);
         assert!(target(&app).is_none());
-        let png = anicraft_engine::render::encode_png(4, 2, &[200; 32]).unwrap_or_default();
+        let png = add_ani_engine::render::encode_png(4, 2, &[200; 32]).unwrap_or_default();
         let id = app.s.doc.alloc_id();
-        app.s.doc.bitmaps.push(std::sync::Arc::new(anicraft_engine::doc::Bitmap::from_png(anicraft_engine::doc::BitmapId(id), "tile.png", png).unwrap()));
+        app.s.doc.bitmaps.push(std::sync::Arc::new(add_ani_engine::doc::Bitmap::from_png(add_ani_engine::doc::BitmapId(id), "tile.png", png).unwrap()));
         for (kind, extra) in [("linear", json!({})), ("radial", json!({"focal": 0.3})), ("bitmap", json!({"bitmap": id}))] {
             let mut p = json!({"type": kind});
             if let (Some(o), Some(e)) = (p.as_object_mut(), extra.as_object()) {

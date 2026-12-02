@@ -7,7 +7,7 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, T, Type, form_row, text, to_color32};
-use anicraft_engine::doc::{LayerId, LayerKind, MAX_LAYER_HEIGHT, Rgba};
+use add_ani_engine::doc::{LayerId, LayerKind, MAX_LAYER_HEIGHT, Rgba};
 use egui::Key;
 use serde_json::{Value, json};
 
@@ -281,8 +281,8 @@ fn accept(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::sample;
 
     #[test]
     fn ok_sets_what_changed_as_one_step_and_cancel_nothing() {
@@ -315,7 +315,7 @@ mod tests {
         d.mask = "alpha".into();
         assert_eq!(changes(d), json!({"layer": id.0, "mask": "alpha"}));
         accept(&mut app);
-        assert_eq!(app.s.timeline().layer(id).unwrap().mask_mode, anicraft_engine::doc::MaskMode::Alpha);
+        assert_eq!(app.s.timeline().layer(id).unwrap().mask_mode, add_ani_engine::doc::MaskMode::Alpha);
         // The menu command opens it too.
         app.invoke("layer.set_properties");
         assert!(app.layer_props.is_some());
@@ -325,8 +325,8 @@ mod tests {
     fn opening_layer_properties_selects_entire_name() {
         let ctx = egui::Context::default();
 
-        // Start with a real new AniCraft document.
-        let document = anicraft_engine::doc::Document::default();
+        // Start with a real new ADD Ani document.
+        let document = add_ani_engine::doc::Document::default();
         let session = Session::new(document);
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
 
@@ -338,7 +338,7 @@ mod tests {
         // Invoke the real Layer Properties command.
         app.invoke("layer.set_properties");
 
-        // Confirm AniCraft populated the dialog correctly.
+        // Confirm ADD Ani populated the dialog correctly.
         let dialog = app.layer_props.as_ref().expect("Layer Properties should open");
 
         assert_eq!(dialog.name, original);

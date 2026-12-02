@@ -33,7 +33,7 @@
 
 use crate::skin::{self, Skin};
 use crate::{Element, ElementId, Keyframe, Layer};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_geom::{Affine, Vec2};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
@@ -532,7 +532,7 @@ impl Pose {
                 .iter()
                 .map(|b| {
                     let s = b.allow_slide(self.slide(b.id).lerp(o.slide(b.id), t));
-                    JointAngle { bone: b.id, angle: b.allow(anicraft_geom::lerp(self.angle(b.id), o.angle(b.id), t)), x: s.x, y: s.y }
+                    JointAngle { bone: b.id, angle: b.allow(add_ani_geom::lerp(self.angle(b.id), o.angle(b.id), t)), x: s.x, y: s.y }
                 })
                 .collect(),
         )

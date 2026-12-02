@@ -8,7 +8,7 @@
 ## Context
 
 Issue #498: an Animate document opened from its XFL folder "with all of the layers", but "many
-lines are entirely missing or filled in". The report came with a screen recording of AniCraft
+lines are entirely missing or filled in". The report came with a screen recording of ADD Ani
 and no file. In the recording whole outlines are absent (a head without its contour, an arm
 whose fill is there and whose line is not) while short strokes and fills beside them are
 drawn, and the status bar is not shown.
@@ -46,7 +46,7 @@ Which of these, if any, the reporter's file runs into is not known.
    every other count (so the CLI and MCP see them too).
 2. **Drawn the nearest way where there is one.**
    * A stroke of an unknown kind is drawn **solid**, with the weight, colour, caps and joints
-     its element gives ("strokes of a kind AniCraft doesn't know (drawn solid)"), as ragged,
+     its element gives ("strokes of a kind ADD Ani doesn't know (drawn solid)"), as ragged,
      stipple and hatched strokes already are. A plainer line is nearer the drawing than no
      line.
    * A fill of an unknown kind is **left out**: nothing says what colour it is, and a guess
@@ -57,7 +57,7 @@ Which of these, if any, the reporter's file runs into is not known.
 3. **An unreadable command costs its own run only.** The importer hands the shared reader one
    run at a time (`edges::parse_runs`: the attribute cut at each `!`), so the runs after a
    damaged one are read as usual. A run that yields fewer segments than it has drawing
-   commands is counted as "outline parts AniCraft couldn't read (left out)". This is the
+   commands is counted as "outline parts ADD Ani couldn't read (left out)". This is the
    app's side of it; the same recovery belongs in the shared reader
    (storytold/craft-libs#3282), and `parse_runs` goes back to one call when it is there.
 4. **A corpus package for it** (`crates/xfl/tests/corpus/unknowns/`, ADR 0035): a stroke and a
@@ -68,7 +68,7 @@ Which of these, if any, the reporter's file runs into is not known.
 
 ### Issue #347, a `.fla` refused on macOS
 
-The message in the report ("AniCraft cannot open files in the “Animation Document” format") is
+The message in the report ("ADD Ani cannot open files in the “Animation Document” format") is
 the system's own, shown when an app declares a document type and does not take the open
 request. v0.2.1, the latest release when it was reported, did not: the handler of ADR 0062 is
 not in the commit that release was built from, and no release has carried it since. On
@@ -79,7 +79,7 @@ Nothing more is changed here; it needs a Mac and a build from `main` to confirm.
 ## Consequences
 
 * A file that used to open with lines missing and a clean report now either shows them (kinds
-  AniCraft doesn't know, runs after a damaged one) or says what it left out.
+  ADD Ani doesn't know, runs after a damaged one) or says what it left out.
 * Reports get longer on files with unknown content. That is the point: the next report of
   missing lines comes with the line that names the cause.
 * An unknown stroke kind drawn solid may be heavier or plainer than the original (a tapered or

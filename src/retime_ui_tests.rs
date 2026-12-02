@@ -4,12 +4,12 @@
 
 use crate::app::App;
 use crate::timeline::{self, FrameSel, TlDrag};
-use anicraft_engine::doc::Property;
+use add_ani_engine::doc::Property;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 
 fn opened(open: &str) -> (App, egui::Context) {
     let ctx = egui::Context::default();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
     app.open_panel(Some(open));
     settle(&ctx, &mut app);

@@ -25,7 +25,7 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{SQUARE, T, TARGET, Type, color, font, text, with_type};
-use anicraft_engine::doc::{Channel, ColorStyle, Easing, Element, FilterColor, FilterParam, FilterProp, MotionTween, Pin, Property, Props, Rgba, Track, filter_properties, own_value};
+use add_ani_engine::doc::{Channel, ColorStyle, Easing, Element, FilterColor, FilterParam, FilterProp, MotionTween, Pin, Property, Props, Rgba, Track, filter_properties, own_value};
 use egui::{Align2, Color32, Pos2, Rect, Sense, Stroke, Role, pos2, vec2};
 use serde_json::json;
 
@@ -940,7 +940,7 @@ fn footer(app: &mut App, ui: &mut egui::Ui, body: Rect, track: Option<&Track>, s
                 crate::ease_editor::open_motion(app, start + f, p);
             }
             if ui.button(tr!("Same for all")).on_hover_text(tr!("Give every property's segment at this frame this ease")).clicked() {
-                app.run("motion.set_ease", json!({"frame": start + f, "easing": anicraft_engine::params::easing_json(&ease)}));
+                app.run("motion.set_ease", json!({"frame": start + f, "easing": add_ani_engine::params::easing_json(&ease)}));
             }
         }
         None => {
@@ -1002,8 +1002,8 @@ mod tests {
     /// colour effect.
     #[test]
     fn filters_list_their_numbers_under_their_names() {
-        use anicraft_engine::doc::{ColorEffect, ElementId, ElementKind, Filter, FilterEntry, SymbolId};
-        use anicraft_engine::geom::Affine;
+        use add_ani_engine::doc::{ColorEffect, ElementId, ElementKind, Filter, FilterEntry, SymbolId};
+        use add_ani_engine::geom::Affine;
         let filters = vec![FilterEntry::from(Filter::new("blur").unwrap()), FilterEntry { filter: Filter::new("adjust_color").unwrap(), enabled: false }];
         let clip = Element { id: ElementId(1), name: String::new(), transform: Affine::IDENTITY, color: ColorEffect::default(), kind: ElementKind::Symbol { symbol: SymbolId(1), loop_mode: Default::default(), first_frame: 0, blend: Default::default(), filters, events: Vec::new(), pivot: None } };
         let names = |rows: Vec<Row>| -> Vec<String> {
@@ -1044,7 +1044,7 @@ mod tests {
 
     #[test]
     fn the_view_holds_the_curve_its_keys_and_handles() {
-        use anicraft_engine::doc::PropertyKey;
+        use add_ani_engine::doc::PropertyKey;
         let t = Track { property: Property::Y, keys: vec![PropertyKey { frame: 0, value: 0.0, ease: Easing::CubicBezier(0.3, 1.8, 0.7, 1.0) }, PropertyKey { frame: 10, value: 100.0, ease: Easing::Linear }] };
         let (lo, hi) = value_range(Some(&t), 0.0, 11, Property::Y);
         // The overshooting handle (180 % of the rise) is inside the view, with a margin.

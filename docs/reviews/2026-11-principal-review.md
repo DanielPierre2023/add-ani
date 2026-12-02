@@ -1,4 +1,4 @@
-# Principal-engineer review of AniCraft's own decisions (November 2026)
+# Principal-engineer review of ADD Ani's own decisions (November 2026)
 
 Reviewed at `main` 17626339 (2026-11-20): 205,000 lines of Rust in 14 crates and the shell, 115
 ADRs, 2,257 tests. The question asked of every decision, ours included: is this how a principal
@@ -72,7 +72,7 @@ Sizes: **S** a day or less, **M** a few days, **L** a design and more than a wee
   opens read-only, with a message naming it. That keeps ADR 0098's good property (a document
   that uses nothing new still opens everywhere) for every feature, not one. Cheaper stopgap
   (S): compare the envelope's `generator` version with this build's and warn before saving
-  over a file a newer AniCraft wrote. Needs an ADR and a change in `craft-anicraft-format`.
+  over a file a newer ADD Ani wrote. Needs an ADR and a change in `craft-anicraft-format`.
 
 ### 2. A saved document was not flushed before it replaced the old one (S, fixed)
 
@@ -196,11 +196,11 @@ Sizes: **S** a day or less, **M** a few days, **L** a design and more than a wee
   (`crates/gpu/src/tests.rs:791`), about 30 text tests when no font is found, three video
   tests without ffmpeg, the guide's search test without node. Each prints at most a line and
   counts as passed. Only two honour `CRAFT_FONTS_REQUIRED=1`; the sample plug-ins have the
-  right pattern (`ANICRAFT_EXAMPLE_PLUGINS` set turns a missing module into a failure).
+  right pattern (`ADD_ANI_EXAMPLE_PLUGINS` set turns a missing module into a failure).
 * **Risk.** The GPU-against-oracle guarantee, the project's second principle, holds in CI
   only while lavapipe keeps installing. If it stops, CI stays green and checks nothing.
 * **Better.** One variable, set in CI, that turns every "skipped" into a failure
-  (`ANICRAFT_TESTS_REQUIRE=gpu,fonts,ffmpeg,node`), read by one shared helper.
+  (`ADD_ANI_TESTS_REQUIRE=gpu,fonts,ffmpeg,node`), read by one shared helper.
 
 ### 10. Undo memory is budgeted without the media (S, R-09)
 
@@ -296,7 +296,7 @@ Sizes: **S** a day or less, **M** a few days, **L** a design and more than a wee
 
 ### 19. Temporary folders and helpers are re-invented per test (S, R-17)
 
-* **Evidence [agent].** About 100 tests make `temp_dir()/anicraft-<tag>-<pid>`; three add a
+* **Evidence [agent].** About 100 tests make `temp_dir()/add-ani-<tag>-<pid>`; three add a
   random suffix. A recycled process id finds another run's leftovers, and a panicking test
   leaves its folder. `fn run` is defined in about 80 engine test files; the font lookup four
   times. The golden self-test writes to one fixed path, so two `cargo test` runs sharing a
@@ -357,7 +357,7 @@ Worth saying, because a review that only lists faults misleads:
 | R-03 | M–L | Per-document UI state in one struct owned by the tab; first a test for unlisted `App` fields |
 | R-04 | S–M | Remote commands that open documents go through tabs; remote edits wait for modals |
 | R-07 | S | Replace wall-clock assertions with relations (own PR, lists each) |
-| R-08 | S | `ANICRAFT_TESTS_REQUIRE` in CI: a skipped GPU, font, ffmpeg or node test fails |
+| R-08 | S | `ADD_ANI_TESTS_REQUIRE` in CI: a skipped GPU, font, ffmpeg or node test fails |
 | R-09 | S | Undo budget counts bitmaps and sounds; one budget for all tabs |
 | R-10 | S, then L | Deny `std::fs` in the engine by lint; later an explicit file capability |
 | R-12 | S–M | Deadlines and bounded output for every external program |

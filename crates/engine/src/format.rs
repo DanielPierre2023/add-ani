@@ -1,8 +1,8 @@
 //! The `.anicraft` native format: a versioned JSON envelope around the document.
 
 use crate::EngineError;
-use anicraft_doc::{Document, path_table};
-use anicraft_geom::Path;
+use add_ani_doc::{Document, path_table};
+use add_ani_geom::Path;
 use craft_anicraft_format::PayloadDecoder;
 pub use craft_anicraft_format::{FORMAT_NAME, MAX_FILE_BYTES};
 use serde::{Deserialize, Serialize};
@@ -24,7 +24,7 @@ pub fn version_for(doc: &Document) -> u32 {
     if doc.has_mixed_armatures() { MIXED_ARMATURES_VERSION } else { BASE_VERSION }
 }
 
-/// AniCraft document deserialization uses its own path-table scope while the shared format crate
+/// ADD Ani document deserialization uses its own path-table scope while the shared format crate
 /// controls when a payload is decoded in the envelope stream.
 struct DocumentDecoder;
 
@@ -41,7 +41,7 @@ impl PayloadDecoder<Arc<Path>> for DocumentDecoder {
 }
 
 /// Whether `e` has a transform JSON cannot hold (it would write `null`, which no longer loads).
-fn bad_transform(e: &Arc<anicraft_doc::Element>) -> bool {
+fn bad_transform(e: &Arc<add_ani_doc::Element>) -> bool {
     !e.transform.is_finite()
 }
 
@@ -49,16 +49,16 @@ fn bad_transform(e: &Arc<anicraft_doc::Element>) -> bool {
 /// collapse the element to a point. Returns `None`, without copying, when nothing needs repair;
 /// otherwise only the scenes, items, layers, keyframes and elements that contain one are cloned.
 fn repaired_for_save(doc: &Document) -> Option<Document> {
-    let layer_bad = |l: &Arc<anicraft_doc::Layer>| l.keyframes.iter().any(|k| k.elements.iter().any(bad_transform));
-    let tl_bad = |t: &anicraft_doc::Timeline| t.layers.iter().any(layer_bad);
+    let layer_bad = |l: &Arc<add_ani_doc::Layer>| l.keyframes.iter().any(|k| k.elements.iter().any(bad_transform));
+    let tl_bad = |t: &add_ani_doc::Timeline| t.layers.iter().any(layer_bad);
     if !doc.timelines().any(tl_bad) {
         return None;
     }
-    let fix = |t: &mut anicraft_doc::Timeline| {
+    let fix = |t: &mut add_ani_doc::Timeline| {
         for l in t.layers.iter_mut().filter(|l| layer_bad(l)) {
             for k in Arc::make_mut(l).keyframes.iter_mut().filter(|k| k.elements.iter().any(bad_transform)) {
                 for e in Arc::make_mut(k).elements.iter_mut().filter(|e| bad_transform(e)) {
-                    Arc::make_mut(e).transform = anicraft_geom::Affine::IDENTITY;
+                    Arc::make_mut(e).transform = add_ani_geom::Affine::IDENTITY;
                 }
             }
         }
@@ -281,7 +281,7 @@ pub fn to_json(doc: &Document) -> Result<String, EngineError> {
     let repaired = repaired_for_save(doc);
     let doc = repaired.as_ref().unwrap_or(doc);
     let paths = path_table::build_table(doc);
-    let generator = format!("AniCraft {}", env!("CARGO_PKG_VERSION"));
+    let generator = format!("ADD Ani {}", env!("CARGO_PKG_VERSION"));
     let version = version_for(doc);
     path_table::write_with_paths(&paths, || craft_anicraft_format::write_version(version, &generator, &paths, &Val(doc))).map_err(|e| EngineError::Format(e.to_string()))
 }
@@ -293,7 +293,7 @@ pub fn from_json(text: &str) -> Result<Document, EngineError> {
         return Err(EngineError::Format(format!("unexpected format '{}'", env.format)));
     }
     if env.version > FORMAT_VERSION {
-        return Err(EngineError::Format(format!("file version {} is newer than this AniCraft (supports {FORMAT_VERSION}): open it with the AniCraft that saved it, or a newer one", env.version)));
+        return Err(EngineError::Format(format!("file version {} is newer than this ADD Ani (supports {FORMAT_VERSION}): open it with the ADD Ani that saved it, or a newer one", env.version)));
     }
     let mut doc = env.document.ok_or_else(|| EngineError::Format("the file has no document".into()))?;
     doc.sanitize();
@@ -324,7 +324,7 @@ pub fn save(doc: &Document, path: &std::path::Path) -> Result<(), EngineError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::sample;
+    use add_ani_doc::sample;
 
     #[test]
     fn non_finite_element_transform_still_reopens() {
@@ -335,7 +335,7 @@ mod tests {
             Arc::make_mut(&mut k.elements[0]).transform.m[4] = bad;
             let back = from_json(&to_json(&d).unwrap()).unwrap();
             let e = &back.timeline(0).layers[0].keyframes[0].elements[0];
-            assert_eq!(e.transform, anicraft_geom::Affine::IDENTITY);
+            assert_eq!(e.transform, add_ani_geom::Affine::IDENTITY);
         }
     }
 
@@ -368,7 +368,7 @@ mod tests {
 
     #[test]
     fn shared_paths_are_written_once_and_shared_again_on_load() {
-        let d = anicraft_doc::sample::stress(2, 40, 48); // 4 keyframes per element share a path
+        let d = add_ani_doc::sample::stress(2, 40, 48); // 4 keyframes per element share a path
         let json = to_json(&d).unwrap();
         let env: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(env["version"], 3);
@@ -376,7 +376,7 @@ mod tests {
         let back = from_json(&json).unwrap();
         assert_eq!(d, back);
         let l = &back.timeline(0).layers[0];
-        let (anicraft_doc::ElementKind::Shape(a), anicraft_doc::ElementKind::Shape(b)) =
+        let (add_ani_doc::ElementKind::Shape(a), add_ani_doc::ElementKind::Shape(b)) =
             (&l.keyframes[0].elements[0].kind, &l.keyframes[3].elements[0].kind)
         else {
             panic!()
@@ -424,7 +424,7 @@ mod tests {
             {"id":2,"kind":{"Shape":{"path":{"cmds":[{"MoveTo":{"x":0.0,"y":0.0}},{"LineTo":{"x":10.0,"y":0.0}},{"LineTo":{"x":10.0,"y":10.0}},"Close"]},"fill":{"Solid":{"r":1.0,"g":0.0,"b":0.0,"a":1.0}}}}}]}]}]},"next_id":3}}"#;
         let d = from_json(v1).unwrap();
         assert_eq!(d.frame_count(), 2);
-        assert_eq!(anicraft_doc::evaluate(&d, 1).items.len(), 1);
+        assert_eq!(add_ani_doc::evaluate(&d, 1).items.len(), 1);
     }
 
     #[test]

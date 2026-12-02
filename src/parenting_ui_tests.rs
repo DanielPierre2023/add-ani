@@ -3,7 +3,7 @@
 //! named button whose menu picks the parent without a pointer.
 
 use crate::app::App;
-use anicraft_engine::doc::LayerId;
+use add_ani_engine::doc::LayerId;
 use egui::accesskit::{Action, ActionRequest, Node, Role, TreeId};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::json;
@@ -12,7 +12,7 @@ use serde_json::json;
 fn opened() -> (App, egui::Context) {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let mut session = anicraft_engine::Session::new(anicraft_engine::doc::sample::arm());
+    let mut session = add_ani_engine::Session::new(add_ani_engine::doc::sample::arm());
     let ids: Vec<u64> = session.timeline().layers.iter().map(|l| l.id.0).collect();
     session.execute("layer.remove_parent", &json!({"layers": ids})).expect("unparented");
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
@@ -75,7 +75,7 @@ fn on_row(app: &App, name: &str) -> Pos2 {
 }
 
 /// Where the layer's object shows on stage at the playhead.
-fn shown(app: &App, name: &str) -> anicraft_engine::geom::Affine {
+fn shown(app: &App, name: &str) -> add_ani_engine::geom::Affine {
     let id = layer(app, name);
     app.s.display_list().items.iter().find(|i| i.layer == id).map(|i| i.transform).expect("it shows")
 }

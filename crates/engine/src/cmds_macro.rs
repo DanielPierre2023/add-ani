@@ -10,7 +10,7 @@
 //!
 //! A saved command is a file `<folder>/<name>.json`: `{"format": "anicraft-command",
 //! "version": 1, "steps": [{"cmd", "params", "label"}]}`. The file's name is the command's
-//! name, so a shared file keeps whatever name it is given. `anicraft-cli run` scripts (a bare
+//! name, so a shared file keeps whatever name it is given. `add-ani-cli run` scripts (a bare
 //! JSON array of `{cmd, params}`) run the same way. Their order in the Commands menu is kept
 //! in `<folder>/.order.json`. The shell passes the folder (its settings folder's `Commands`);
 //! the engine never looks for it, as with templates.
@@ -95,7 +95,7 @@ impl Macro {
     }
 
     /// Reads a saved command named `name`: a file's object, or a bare array of steps (an
-    /// `anicraft-cli run` script). Every step is checked: a known command a saved command may
+    /// `add-ani-cli run` script). Every step is checked: a known command a saved command may
     /// call, with object params.
     pub fn from_json(v: &Value, name: &str) -> Result<Macro> {
         let steps = match v {
@@ -109,7 +109,7 @@ impl Macro {
                 if let Some(v) = o.get("version") {
                     let v = v.as_u64().ok_or_else(|| EngineError::Format("a saved command's version is a whole number".into()))?;
                     if v > VERSION {
-                        return Err(EngineError::Format(format!("this saved command was made by a newer AniCraft (version {v}); update AniCraft to run it")));
+                        return Err(EngineError::Format(format!("this saved command was made by a newer ADD Ani (version {v}); update ADD Ani to run it")));
                     }
                 }
                 o.get("steps").and_then(Value::as_array).ok_or_else(|| EngineError::Format("a saved command has a \"steps\" list".into()))?

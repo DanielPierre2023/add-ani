@@ -64,7 +64,7 @@ impl Refusal {
             Refusal::TooLarge => tr!("The file is larger than {size} KB, so it is not a theme.", size = MAX_BYTES / 1024),
             Refusal::NotJson(e) => tr!("The file is not valid JSON: {e}", e = e),
             Refusal::NotATheme => tr!("The file has no \"anicraft_theme\" number, so it is not a theme.").into(),
-            Refusal::Newer(v) => tr!("The theme is in format {theirs}; this AniCraft reads format {ours}. Update AniCraft to use it.", theirs = v, ours = FORMAT),
+            Refusal::Newer(v) => tr!("The theme is in format {theirs}; this ADD Ani reads format {ours}. Update ADD Ani to use it.", theirs = v, ours = FORMAT),
             Refusal::UnknownKey(k) => tr!("\"{key}\" is not part of a theme file.", key = k),
             Refusal::BadText(k) => tr!("\"{key}\" must be a short line of text, up to {max} characters.", key = k, max = MAX_NAME),
             Refusal::BadBase(b) => tr!("The base \"{base}\" is not one of \"dark\", \"light\" or \"high-contrast\".", base = b),
@@ -423,7 +423,7 @@ mod tests {
 
     #[test]
     fn the_folder_lists_good_and_refused_themes_and_ignores_the_rest() {
-        let dir = std::env::temp_dir().join(format!("anicraft-themes-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-themes-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(Library::scan(&dir), Library::default(), "no folder: no themes");
         std::fs::create_dir_all(dir.join("sub.json")).expect("folder");
@@ -446,7 +446,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The sample theme in the user guide is one AniCraft uses, with its two-tone icons and its
+    /// The sample theme in the user guide is one ADD Ani uses, with its two-tone icons and its
     /// gradient accent bars, and nothing about it is noted as low in contrast.
     #[test]
     fn the_guides_sample_theme_is_a_good_theme() {

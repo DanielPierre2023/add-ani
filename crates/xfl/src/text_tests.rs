@@ -2,8 +2,8 @@
 
 use crate::import::{Report, XflError, import_with, import_with_fonts};
 use crate::text::GUTTER;
-use anicraft_doc::{BaselineShift, Document, Element, ElementKind, LineType, Paint, Rgba, TextAlign, TextBlock, TextKind, evaluate};
-use anicraft_text::Fonts;
+use add_ani_doc::{BaselineShift, Document, Element, ElementKind, LineType, Paint, Rgba, TextAlign, TextBlock, TextKind, evaluate};
+use add_ani_text::Fonts;
 use std::sync::Arc;
 
 /// The computer's fonts and an installed family, or `None` (and the test passes) on a computer
@@ -49,7 +49,7 @@ fn static_text_keeps_its_style_matrix_and_lines() {
     // The matrix places the field; its text sits inside the gutter.
     assert_eq!(el.transform.m, [2.0, 0.0, 0.0, 2.0, 100.0 + 2.0 * GUTTER, 50.0 + 2.0 * GUTTER]);
     // Two lines, laid out by the text engine and stored as outlines.
-    let one = fonts.layout("Hello", &anicraft_text::Style { family: family.clone(), size: 24.0, line_spacing: 4.0, ..Default::default() }).unwrap();
+    let one = fonts.layout("Hello", &add_ani_text::Style { family: family.clone(), size: 24.0, line_spacing: 4.0, ..Default::default() }).unwrap();
     assert!(b.box_height > one.height + one.line_height - 0.5, "{} vs {}", b.box_height, one.height);
     assert!(!b.outline.cmds.is_empty());
     assert!(report.skipped.is_empty() && report.missing_fonts.is_empty(), "{report:?}");
@@ -186,7 +186,7 @@ fn dynamic_and_input_text_become_fields_with_their_names() {
     // The box is the field's; the text sits in the gutter, the element at the field's matrix.
     let (score, sb) = &t[0];
     assert_eq!((sb.box_width, sb.box_height), (100.0, 22.0));
-    assert_eq!(score.transform.translation(), anicraft_geom::Vec2::new(10.0, 20.0));
+    assert_eq!(score.transform.translation(), add_ani_geom::Vec2::new(10.0, 20.0));
     assert!(sb.outline.bounds().min.x >= GUTTER - 0.5, "{:?}", sb.outline.bounds());
     let f = sb.field.as_ref().unwrap();
     assert!(f.border && f.background && !f.selectable);
@@ -204,7 +204,7 @@ fn dynamic_and_input_text_become_fields_with_their_names() {
     assert!(report.missing_fonts.is_empty(), "no face asks for the default family");
     // Indents and superscripts are kept now (ADR 0085).
     let st = &t[3].1;
-    assert_eq!((st.indent, st.shift), (5.0, anicraft_doc::BaselineShift::Superscript));
+    assert_eq!((st.indent, st.shift), (5.0, add_ani_doc::BaselineShift::Superscript));
     // Every non-interactive render draws the authored text in its box, with its border.
     let dl = evaluate(&doc, 0);
     assert!(dl.items.iter().any(|i| i.stroke.is_some()), "the border");
@@ -239,7 +239,7 @@ fn hostile_text_fields_import_without_panicking() {
     let (doc, report) = import_doc(&doc_with(&field), fonts);
     let t = texts(&doc);
     assert!(!t.is_empty());
-    assert!(t.iter().all(|(_, b)| b.text.chars().count() <= anicraft_text::MAX_CHARS && b.size.is_finite()));
+    assert!(t.iter().all(|(_, b)| b.text.chars().count() <= add_ani_text::MAX_CHARS && b.size.is_finite()));
     assert!(t.iter().any(|(_, b)| b.text.chars().count() > 99_000 && !b.outline.cmds.is_empty()), "the long field is laid out, cut to the limit");
     assert!(report.skipped.contains_key("text cut to 100,000 characters per field"), "{report:?}");
     assert!(start.elapsed().as_secs() < 30, "bounded work: {:?}", start.elapsed());

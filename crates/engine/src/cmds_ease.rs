@@ -17,8 +17,8 @@
 use crate::cmds_timeline::target;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{CustomEase, EaseGroup, Easing, Handle, LayerId, MAX_SAVED_EASES, Property, SavedEase, Tween, TweenKind, ease_name};
-use anicraft_geom::Vec2;
+use add_ani_doc::{CustomEase, EaseGroup, Easing, Handle, LayerId, MAX_SAVED_EASES, Property, SavedEase, Tween, TweenKind, ease_name};
+use add_ani_geom::Vec2;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -169,7 +169,7 @@ fn kind(e: &Easing) -> &'static str {
 }
 
 /// The name a saved ease with exactly this curve goes by, if any.
-pub fn saved_name<'a>(doc: &'a anicraft_doc::Document, e: &Easing) -> Option<&'a str> {
+pub fn saved_name<'a>(doc: &'a add_ani_doc::Document, e: &Easing) -> Option<&'a str> {
     doc.eases.iter().find(|x| x.ease == *e).map(|x| x.name.as_str())
 }
 
@@ -177,7 +177,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     let at = ease_target(s, p)?;
     let e = read(s, &at)?;
     let curve = e.to_custom();
-    let exact = !matches!(e.family(), Some((f, _)) if !matches!(f, anicraft_doc::EaseFamily::Quad | anicraft_doc::EaseFamily::Cubic | anicraft_doc::EaseFamily::Back | anicraft_doc::EaseFamily::Bounce));
+    let exact = !matches!(e.family(), Some((f, _)) if !matches!(f, add_ani_doc::EaseFamily::Quad | add_ani_doc::EaseFamily::Cubic | add_ani_doc::EaseFamily::Back | add_ani_doc::EaseFamily::Bounce));
     let mut out = json!({"easing": easing_json(&e), "label": e.label(), "kind": kind(&e), "saved_as": saved_name(&s.doc, &e), "points": points_json(&curve), "exact": exact});
     if let EaseAt::Tween { layer, frame, .. } = at
         && let Some(t) = s.timeline().layer(layer).and_then(|l| l.keyframe_at(frame)).and_then(|k| k.tween.as_ref())
@@ -327,8 +327,8 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
 }
 
 /// The eases of every installed ease plug-in, by plug-in id then in declaration order.
-pub fn plugin_eases(s: &Session) -> Vec<(Arc<anicraft_plugins::Plugin>, anicraft_plugins::SampledCurve)> {
-    s.plugins.list().filter(|p| p.manifest().kind == anicraft_plugins::Kind::Ease).flat_map(|p| p.eases().iter().map(|c| (p.clone(), c.clone())).collect::<Vec<_>>()).collect()
+pub fn plugin_eases(s: &Session) -> Vec<(Arc<add_ani_plugins::Plugin>, add_ani_plugins::SampledCurve)> {
+    s.plugins.list().filter(|p| p.manifest().kind == add_ani_plugins::Kind::Ease).flat_map(|p| p.eases().iter().map(|c| (p.clone(), c.clone())).collect::<Vec<_>>()).collect()
 }
 
 fn copy(s: &mut Session, p: &Value) -> Result<Value> {

@@ -268,7 +268,7 @@ fn motion_guides_steer_tweens_and_their_artwork_is_marked() {
     let mut g = Layer::new(LayerId(1), "Guide");
     g.kind = LayerKind::Guide;
     let mut l = Path::new();
-    l.move_to(anicraft_geom::Vec2::new(0.0, 0.0)).line_to(anicraft_geom::Vec2::new(100.0, 0.0)).line_to(anicraft_geom::Vec2::new(100.0, 100.0));
+    l.move_to(add_ani_geom::Vec2::new(0.0, 0.0)).line_to(add_ani_geom::Vec2::new(100.0, 0.0)).line_to(add_ani_geom::Vec2::new(100.0, 100.0));
     let mut line = Shape::filled(l, Paint::Solid(Rgba::BLACK)).with_stroke(Rgba::BLACK, 1.0);
     line.fill = None;
     g.keyframe_mut(0).unwrap().duration = 11;
@@ -292,7 +292,7 @@ fn motion_guides_steer_tweens_and_their_artwork_is_marked() {
     let q = at(&d, 2).translation();
     assert!((q.x - 40.0).abs() < 1e-3 && q.y.abs() < 1e-3, "{q:?}");
     // Keyframes stay where they were drawn.
-    assert_eq!(at(&d, 0).translation(), anicraft_geom::Vec2::new(0.0, 0.0));
+    assert_eq!(at(&d, 0).translation(), add_ani_geom::Vec2::new(0.0, 0.0));
     // Orient to path: on the downward leg the box has turned a quarter turn.
     Arc::make_mut(&mut Arc::make_mut(&mut d.timeline_mut(0).layers[1]).keyframes[0]).tween.as_mut().unwrap().orient = true;
     let m = at(&d, 8);
@@ -430,16 +430,16 @@ fn square_to_circle(hints: Vec<crate::ShapeHint>) -> Document {
     d
 }
 
-fn has_anchor(p: &Path, m: &Affine, q: anicraft_geom::Vec2) -> bool {
+fn has_anchor(p: &Path, m: &Affine, q: add_ani_geom::Vec2) -> bool {
     p.cmds.iter().any(|c| match *c {
-        anicraft_geom::PathCmd::MoveTo(a) | anicraft_geom::PathCmd::CubicTo(_, _, a) => m.apply(a).distance(q) < 1e-2,
+        add_ani_geom::PathCmd::MoveTo(a) | add_ani_geom::PathCmd::CubicTo(_, _, a) => m.apply(a).distance(q) < 1e-2,
         _ => false,
     })
 }
 
 #[test]
 fn shape_hints_carry_the_hinted_corner_where_asked() {
-    use anicraft_geom::Vec2;
+    use add_ani_geom::Vec2;
     let (corner, bottom) = (Vec2::new(0.0, 0.0), Vec2::new(250.0, 100.0));
     let hinted = square_to_circle(vec![crate::ShapeHint { start: corner, end: bottom }]);
     let at = |d: &Document, f| {
@@ -472,7 +472,7 @@ fn shape_hints_carry_the_hinted_corner_where_asked() {
 
 #[test]
 fn shape_hints_survive_a_round_trip_and_old_files_have_none() {
-    let d = square_to_circle(vec![crate::ShapeHint { start: anicraft_geom::Vec2::new(0.0, 0.0), end: anicraft_geom::Vec2::new(250.0, 100.0) }]);
+    let d = square_to_circle(vec![crate::ShapeHint { start: add_ani_geom::Vec2::new(0.0, 0.0), end: add_ani_geom::Vec2::new(250.0, 100.0) }]);
     let k = &d.timeline(0).layers[0].keyframes[0];
     let json = serde_json::to_string(&**k).unwrap();
     assert!(json.contains("\"hints\""));
@@ -544,7 +544,7 @@ fn classic_tweens_ease_each_property_group_its_own_way() {
 
 #[test]
 fn a_custom_ease_drives_a_classic_tween() {
-    let c = crate::CustomEase::from_flat(&[(0.0, 0.0), (0.2, 1.5), (0.4, 1.5), (0.5, 1.2), (0.6, 0.9), (0.8, 1.0), (1.0, 1.0)].map(|(x, y)| anicraft_geom::Vec2::new(x, y))).unwrap();
+    let c = crate::CustomEase::from_flat(&[(0.0, 0.0), (0.2, 1.5), (0.4, 1.5), (0.5, 1.2), (0.6, 0.9), (0.8, 1.0), (1.0, 1.0)].map(|(x, y)| add_ani_geom::Vec2::new(x, y))).unwrap();
     let e = Easing::Custom(Arc::new(c.clone()));
     let d = tween_doc(e);
     for f in 0..10 {
@@ -713,7 +713,7 @@ fn text_filters_tween_between_keyframes() {
 /// run that the tween shrinks away keeps its own colour effect.
 #[test]
 fn raw_stroke_runs_with_different_colour_effects_keep_them_in_a_shape_tween() {
-    let v = anicraft_geom::Vec2::new;
+    let v = add_ani_geom::Vec2::new;
     let run = |id, y: f32, color| {
         let mut p = Path::new();
         p.move_to(v(0.0, y)).line_to(v(50.0, y));
@@ -747,8 +747,8 @@ fn solid_stroke() -> crate::Stroke {
 /// A shape tween from a triangle's raw stroke runs (ids 1-3) to a square's (ids 11-14), all in
 /// `stroke`: different run counts, so the runs are joined into outlines that morph.
 fn polygon_runs_doc(stroke: &crate::Stroke) -> Document {
-    let v = anicraft_geom::Vec2::new;
-    let runs = |first: u64, pts: &[anicraft_geom::Vec2]| -> Vec<Arc<Element>> {
+    let v = add_ani_geom::Vec2::new;
+    let runs = |first: u64, pts: &[add_ani_geom::Vec2]| -> Vec<Arc<Element>> {
         (0..pts.len())
             .map(|k| {
                 let mut p = Path::new();
@@ -790,7 +790,7 @@ fn joined_stroke_runs_keep_their_identities_in_a_shape_tween() {
     assert_eq!(list.items.iter().filter(|i| i.stroke.is_some() || i.fill.is_some()).count(), 1, "nothing is drawn twice");
     // Horizontal and vertical outlines have zero height or width before stroke padding: undrawn
     // members still keep non-empty bounds.
-    let v = anicraft_geom::Vec2::new;
+    let v = add_ani_geom::Vec2::new;
     let seg = |id: u64, a, b| {
         let mut p = Path::new();
         p.move_to(a).line_to(b);
@@ -825,7 +825,7 @@ fn joined_stroke_runs_keep_their_identities_in_a_shape_tween() {
 fn dashed_or_profiled_stroke_runs_stay_apart_in_a_shape_tween() {
     let subpaths = |d: &Document| {
         let list = evaluate(d, 1);
-        list.items.iter().filter(|i| i.stroke.is_some()).map(|i| i.path.cmds.iter().filter(|c| matches!(c, anicraft_geom::PathCmd::MoveTo(_))).count()).sum::<usize>()
+        list.items.iter().filter(|i| i.stroke.is_some()).map(|i| i.path.cmds.iter().filter(|c| matches!(c, add_ani_geom::PathCmd::MoveTo(_))).count()).sum::<usize>()
     };
     let solid = solid_stroke();
     assert_eq!(subpaths(&polygon_runs_doc(&solid)), 1, "solid runs join into one outline");
@@ -842,12 +842,12 @@ fn dashed_or_profiled_stroke_runs_stay_apart_in_a_shape_tween() {
 
 /// A raw regular polygon centred on `at` as the merge stores it: its fill element (id `first`),
 /// then one stroke run per side (ids `first + 1`…), each with its own origin.
-fn polygon_at(first: u64, at: anicraft_geom::Vec2, radius: f32, sides: usize, stroke: &crate::Stroke) -> Vec<Arc<Element>> {
+fn polygon_at(first: u64, at: add_ani_geom::Vec2, radius: f32, sides: usize, stroke: &crate::Stroke) -> Vec<Arc<Element>> {
     use std::f32::consts::{PI, TAU};
-    let pts: Vec<anicraft_geom::Vec2> = (0..sides)
+    let pts: Vec<add_ani_geom::Vec2> = (0..sides)
         .map(|k| {
             let a = -PI / 2.0 + k as f32 * TAU / sides as f32;
-            at + anicraft_geom::Vec2::new(radius * a.cos(), radius * a.sin())
+            at + add_ani_geom::Vec2::new(radius * a.cos(), radius * a.sin())
         })
         .collect();
     let mut outline = Path::new();
@@ -858,7 +858,7 @@ fn polygon_at(first: u64, at: anicraft_geom::Vec2, radius: f32, sides: usize, st
         outline.line_to(p);
     }
     outline.close();
-    let piece = |id: u64, path: &Path, centre: anicraft_geom::Vec2, fill: bool| {
+    let piece = |id: u64, path: &Path, centre: add_ani_geom::Vec2, fill: bool| {
         let mut s = Shape::filled(path.transformed(&Affine::translate(-centre.x, -centre.y)), Paint::Solid(Rgba::BLACK));
         s.fill = fill.then_some(Paint::Solid(Rgba::BLACK));
         s.stroke = (!fill).then(|| stroke.clone());
@@ -886,7 +886,7 @@ fn polygon_at(first: u64, at: anicraft_geom::Vec2, radius: f32, sides: usize, st
 /// with the other key's loose runs.
 #[test]
 fn a_solid_outline_morphs_against_a_dashed_one() {
-    let v = anicraft_geom::Vec2::new;
+    let v = add_ani_geom::Vec2::new;
     let solid = solid_stroke();
     let mut dashed = solid.clone();
     dashed.style.dash = crate::Dash::dashed(6.0, 3.0);
@@ -924,7 +924,7 @@ fn a_solid_outline_morphs_against_a_dashed_one() {
 /// rather than following the first region's guide path.
 #[test]
 fn a_guided_shape_tween_keeps_each_stroke_with_its_own_fill() {
-    let v = anicraft_geom::Vec2::new;
+    let v = add_ani_geom::Vec2::new;
     let black = solid_stroke();
     let mut blue = black.clone();
     blue.color = Rgba::hex(0x0000ff);
@@ -942,8 +942,8 @@ fn a_guided_shape_tween_keeps_each_stroke_with_its_own_fill() {
         layer0(&mut d).keyframes = vec![Arc::new(k0), Arc::new(k1)];
         // A straight guide from the first region's start to the second's end: each element travels
         // the stretch of it between its own start and end origins.
-        let pts: Vec<anicraft_geom::Vec2> = (0..=20).map(|k| v(300.0 * k as f32 / 20.0, 100.0 * k as f32 / 20.0)).collect();
-        let walk = anicraft_geom::walk::PathWalk::new(&pts).expect("the guide");
+        let pts: Vec<add_ani_geom::Vec2> = (0..=20).map(|k| v(300.0 * k as f32 / 20.0, 100.0 * k as f32 / 20.0)).collect();
+        let walk = add_ani_geom::walk::PathWalk::new(&pts).expect("the guide");
         let layer = d.timeline(0).layers[0].clone();
         let of = |els: &[Arc<Element>], id: u64| els.iter().find(|e| e.id == ElementId(id)).cloned();
         for frame in [1u32, 3, 5, 7, 9] {
@@ -970,7 +970,7 @@ fn a_guided_shape_tween_keeps_each_stroke_with_its_own_fill() {
 fn squash_doc(a: (f32, f32), b: (f32, f32), easing: Easing, keep_area: bool) -> Document {
     let at = |s: (f32, f32), rot: f32, skew: f32, x: f32| {
         let mut e = shape_el(10, 0.0);
-        e.transform = anicraft_geom::Decomposed { tx: x, ty: 5.0, sx: s.0, sy: s.1, rotation: rot, skew }.compose();
+        e.transform = add_ani_geom::Decomposed { tx: x, ty: 5.0, sx: s.0, sy: s.1, rotation: rot, skew }.compose();
         e
     };
     let mut d = Document::default();

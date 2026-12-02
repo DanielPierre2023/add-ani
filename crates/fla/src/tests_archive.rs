@@ -6,7 +6,7 @@
 
 use crate::tests::{one_frame_stream, properties, rectangle_body, scene, synthetic_contents, write, Ar, FrameSpec, InstSpec};
 use crate::text_tests::{record, units, Head, Style};
-use anicraft_doc::{Element, ElementKind};
+use add_ani_doc::{Element, ElementKind};
 use std::sync::Arc;
 
 fn utf16(s: &str) -> Vec<u8> {
@@ -20,7 +20,7 @@ fn frame_spec(duration: u16) -> FrameSpec {
 }
 
 /// A document of the synthetic `Contents`, the scene page and the symbol its instances place.
-fn open(page: Vec<u8>) -> (anicraft_doc::Document, crate::Report) {
+fn open(page: Vec<u8>) -> (add_ani_doc::Document, crate::Report) {
     let payloads = vec![("Contents", synthetic_contents()), ("P 1 1", page), ("Symbol 9", one_frame_stream(&rectangle_body()))];
     crate::doc::import(&write(&payloads)).expect("opens")
 }
@@ -544,6 +544,6 @@ fn a_document_without_stage_properties_says_the_defaults_are_used() {
     let at = contents.windows(name.len()).position(|w| w == name.as_slice()).expect("the property");
     contents[at] ^= 0x20; // no longer that property's name
     let (doc, report) = crate::doc::import(&write(&[("Contents", contents), ("P 1 1", page_with(|_| {})), ("Symbol 9", one_frame_stream(&[]))])).expect("opens");
-    assert_eq!(doc.stage, anicraft_doc::Stage::default());
+    assert_eq!(doc.stage, add_ani_doc::Stage::default());
     assert_eq!(skipped(&report, "the stage's size, colour and frame rate (not found: the defaults are used)"), 1, "{:?}", report.skipped);
 }

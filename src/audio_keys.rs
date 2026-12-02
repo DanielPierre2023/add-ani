@@ -13,9 +13,9 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{self, FORM_LABEL_DIALOG, T, TARGET, Type, font, form_row, text, with_type};
-use anicraft_engine::cmds_audio_keys::{self as keys, DEFAULT_SMOOTHING, DEFAULT_THRESHOLD, KeyProperty, LevelSettings, MAX_STEP, Output, Source};
-use anicraft_engine::doc::audio::analysis::{Channel, LipOptions, MAX_HOLD, MAX_SMOOTHING, Viseme};
-use anicraft_engine::doc::{Element, ElementKind, LayerKind, Symbol, SymbolKind};
+use add_ani_engine::cmds_audio_keys::{self as keys, DEFAULT_SMOOTHING, DEFAULT_THRESHOLD, KeyProperty, LevelSettings, MAX_STEP, Output, Source};
+use add_ani_engine::doc::audio::analysis::{Channel, LipOptions, MAX_HOLD, MAX_SMOOTHING, Viseme};
+use add_ani_engine::doc::{Element, ElementKind, LayerKind, Symbol, SymbolKind};
 use egui::{Align2, Key, Rect, Sense, Stroke, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -142,7 +142,7 @@ fn objects(app: &App, id: u64, frame: u32, kind: Kind) -> Vec<(u64, String)> {
         return Vec::new();
     }
     let k = layer.keyframe_at(frame).or_else(|| layer.keyframes.iter().rev().find(|k| k.start <= frame).map(|k| &**k));
-    k.map_or_else(Vec::new, |k| k.elements.iter().filter(|e| kind == Kind::Keys || is_graphic(app, e)).map(|e| (e.id.0, anicraft_engine::element_label(&app.s.doc, e))).collect())
+    k.map_or_else(Vec::new, |k| k.elements.iter().filter(|e| kind == Kind::Keys || is_graphic(app, e)).map(|e| (e.id.0, add_ani_engine::element_label(&app.s.doc, e))).collect())
 }
 
 /// The layers with something the keys could go on.
@@ -156,7 +156,7 @@ fn sounds(app: &App) -> Vec<((u64, u32), String)> {
     let mut out = Vec::new();
     for l in &app.s.timeline().layers {
         for k in &l.keyframes {
-            let Some(fs) = k.sound.as_ref().filter(|f| f.sync != anicraft_engine::doc::SoundSync::Stop) else { continue };
+            let Some(fs) = k.sound.as_ref().filter(|f| f.sync != add_ani_engine::doc::SoundSync::Stop) else { continue };
             let name = doc.sound(fs.sound).map_or_else(String::new, |s| s.name.clone());
             out.push(((l.id.0, k.start), tr!("{sound} on {layer}, frame {frame}", sound = name, layer = l.name, frame = k.start + 1)));
         }
@@ -168,7 +168,7 @@ fn sounds(app: &App) -> Vec<((u64, u32), String)> {
 /// frames only while the movie plays straight through, so the dialog says so.
 fn can_drift(app: &App, sound: (u64, u32)) -> bool {
     let key = app.s.timeline().layers.iter().find(|l| l.id.0 == sound.0).and_then(|l| l.keyframes.iter().find(|k| k.start == sound.1));
-    key.and_then(|k| k.sound.as_ref()).is_some_and(|f| f.sync != anicraft_engine::doc::SoundSync::Stream)
+    key.and_then(|k| k.sound.as_ref()).is_some_and(|f| f.sync != add_ani_engine::doc::SoundSync::Stream)
 }
 
 /// The sound the dialog reads, as the engine finds it.
@@ -780,8 +780,8 @@ pub fn cancel(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::{Document, LoopMode};
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::{Document, LoopMode};
 
     /// A second of sound at 24 kHz: twelve silent frames, six of a 480 Hz tone, six silent.
     fn burst() -> Vec<f32> {
@@ -789,8 +789,8 @@ mod tests {
     }
 
     fn import(app: &mut App, tag: &str, samples: &[f32]) {
-        let path = std::env::temp_dir().join(format!("anicraft-audio-keys-ui-{tag}-{}.wav", std::process::id()));
-        std::fs::write(&path, anicraft_audio::wav::encode(24_000, 1, samples, anicraft_audio::wav::Bits::Int16)).expect("the test sound is written");
+        let path = std::env::temp_dir().join(format!("add-ani-audio-keys-ui-{tag}-{}.wav", std::process::id()));
+        std::fs::write(&path, add_ani_audio::wav::encode(24_000, 1, samples, add_ani_audio::wav::Bits::Int16)).expect("the test sound is written");
         app.run("file.import", json!({"path": path.display().to_string()}));
         app.run("sound.set", json!({"frame": 0, "sync": "stream"}));
         let _ = std::fs::remove_file(&path);

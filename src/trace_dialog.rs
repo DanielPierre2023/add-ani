@@ -5,7 +5,7 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, Type, form_row, text, with_type};
-use anicraft_engine::trace::{Corners, CurveFit, TraceSettings};
+use add_ani_engine::trace::{Corners, CurveFit, TraceSettings};
 use egui::Key;
 use serde_json::json;
 
@@ -27,7 +27,7 @@ pub fn open(app: &mut App) {
 
 /// Whether a placed bitmap (or a shape filled with one) is selected.
 pub fn has_bitmap(app: &App) -> bool {
-    use anicraft_engine::doc::{ElementKind, Paint};
+    use add_ani_engine::doc::{ElementKind, Paint};
     app.s.selected_elements().iter().any(|(_, e)| matches!(&e.kind, ElementKind::Shape(sh) if matches!(sh.fill, Some(Paint::Bitmap { .. }))))
 }
 
@@ -147,8 +147,8 @@ fn accept(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::{Bitmap, BitmapId, Document, ElementKind, Paint};
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::{Bitmap, BitmapId, Document, ElementKind, Paint};
     use std::sync::Arc;
 
     fn app(ctx: &egui::Context) -> App {

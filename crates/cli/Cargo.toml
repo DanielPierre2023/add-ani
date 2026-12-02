@@ -1,6 +1,6 @@
 [package]
-name = "anicraft-cli"
-description = "AniCraft L4: headless CLI, MCP server and the desktop app's live control channel"
+name = "add-ani-cli"
+description = "ADD Ani L4: headless CLI, MCP server and the desktop app's live control channel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,20 +8,20 @@ publish.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "anicraft-cli"
+name = "add-ani-cli"
 path = "src/main.rs"
 
 [lib]
 path = "src/lib.rs"
 
 [dependencies]
-anicraft-doc.workspace = true
-anicraft-engine.workspace = true
-anicraft-render.workspace = true
-anicraft-geom.workspace = true
-anicraft-guide.workspace = true
+add-ani-doc.workspace = true
+add-ani-engine.workspace = true
+add-ani-render.workspace = true
+add-ani-geom.workspace = true
+add-ani-guide.workspace = true
 # The legacy Flash container, for `fla-dump` (ADR 0120).
-anicraft-fla.workspace = true
+add-ani-fla.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 clap.workspace = true

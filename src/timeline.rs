@@ -4,7 +4,7 @@ use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::menus;
 use crate::theme::{SQUARE, T, TARGET, Type, color, font, text, to_color32, with_type};
-use anicraft_engine::doc::{Layer, LayerId, LayerKind, TweenKind};
+use add_ani_engine::doc::{Layer, LayerId, LayerKind, TweenKind};
 use crate::a11y::{self, Named};
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::json;
@@ -1061,7 +1061,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 }
             });
             ui.menu_button(tr!("Layer Height"), |ui| {
-                for h in 1..=anicraft_engine::doc::MAX_LAYER_HEIGHT {
+                for h in 1..=add_ani_engine::doc::MAX_LAYER_HEIGHT {
                     if menus::check_item(ui, &format!("{} %", u32::from(h) * 100), layer.height() == h, true) {
                         app.run("layer.set_height", json!({"layer": layer.id.0, "height": u32::from(h) * 100}));
                     }
@@ -1809,14 +1809,14 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
 /// The layer colour popup (a click on a layer's colour chip, ADR 0061): the layer colours as
 /// swatches, and a picker for any other (a drag in it is one undo step).
-fn color_menu(app: &mut App, ui: &mut egui::Ui, layer: LayerId, color: anicraft_engine::doc::Rgba) {
-    use anicraft_engine::doc::Rgba;
+fn color_menu(app: &mut App, ui: &mut egui::Ui, layer: LayerId, color: add_ani_engine::doc::Rgba) {
+    use add_ani_engine::doc::Rgba;
     ui.set_min_width(200.0);
     ui.label(text(Type::Caption, tr!("Layer colour")));
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
         ui.set_max_width(6.0 * 24.0);
-        for hex in anicraft_engine::LAYER_COLORS {
+        for hex in add_ani_engine::LAYER_COLORS {
             let c = Rgba::hex(hex);
             let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
             ui.painter().rect_filled(r, T.rc(), to_color32(c));
@@ -1915,7 +1915,7 @@ pub const MAX_SPAN_NODES: usize = 1_000;
 
 /// What a span is, as a screen reader hears it: "Frames 1–24: keyframe · motion tween · label
 /// “walk”". `next_adjacent`: the next keyframe starts where this one ends (a tween reaches it).
-pub fn span_text(k: &anicraft_engine::doc::Keyframe, next_adjacent: bool) -> String {
+pub fn span_text(k: &add_ani_engine::doc::Keyframe, next_adjacent: bool) -> String {
     let (a, b) = (k.start + 1, k.end());
     let frames = if k.duration <= 1 { tr!("Frame {a}", a = a) } else { tr!("Frames {a}–{b}", a = a, b = b) };
     let mut parts: Vec<String> = vec![if k.elements.is_empty() { tr!("blank keyframe").to_string() } else { tr!("keyframe").to_string() }];
@@ -2005,7 +2005,7 @@ fn frame_nodes(app: &mut App, ui: &mut egui::Ui, grid: &egui::Response, layer: &
 /// column, from the lowest to the highest sample under it. `false` while the sound is still
 /// being decoded.
 #[allow(clippy::too_many_arguments)]
-fn waveform(p: &egui::Painter, doc: &anicraft_engine::doc::Document, fs: &anicraft_engine::doc::FrameSound, k: &anicraft_engine::doc::Keyframe, span: Rect, x0: f32, cell_w: f32, color: Color32) -> bool {
+fn waveform(p: &egui::Painter, doc: &add_ani_engine::doc::Document, fs: &add_ani_engine::doc::FrameSound, k: &add_ani_engine::doc::Keyframe, span: Rect, x0: f32, cell_w: f32, color: Color32) -> bool {
     let Some(snd) = doc.sound(fs.sound) else { return true };
     let Some(dec) = snd.decoded_if_ready() else { return false };
     let len = dec.peaks.frames() as u64;
@@ -2056,7 +2056,7 @@ fn waveform(p: &egui::Painter, doc: &anicraft_engine::doc::Document, fs: &anicra
 /// The names of a button's four state frames, while a button is open for editing (ADR 0057).
 pub fn button_states(app: &App) -> Option<[&'static str; 4]> {
     let open = app.s.editing_symbol().and_then(|id| app.s.doc.symbol(id))?;
-    (open.kind == anicraft_engine::doc::SymbolKind::Button).then(|| [trc!("button state", "Up"), trc!("button state", "Over"), trc!("button state", "Down"), trc!("button state", "Hit")])
+    (open.kind == add_ani_engine::doc::SymbolKind::Button).then(|| [trc!("button state", "Up"), trc!("button state", "Over"), trc!("button state", "Down"), trc!("button state", "Hit")])
 }
 
 /// The timeline header, left to right: transport, readouts, frame and tween buttons.
@@ -2217,7 +2217,7 @@ mod tests {
     #[test]
     fn shift_f5_and_shift_f6_follow_f5_onto_every_layer() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         let a = app.s.layer;
         app.run("layer.new", json!({}));
         let len = |app: &App, l: LayerId| app.s.timeline().layer(l).map_or(0, |l| l.end_frame());
@@ -2305,7 +2305,7 @@ mod tests {
     /// sample has: a classic tween at the playhead (Ease and tween-kind menus both shown).
     fn header_spill(width: f32) -> f32 {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         assert!(app.s.active_layer().and_then(|l| l.keyframe_at(app.s.frame)).is_some_and(|k| k.tween.is_some()), "the widest header: a classic tween");
         let input = || egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(width, 940.0))), ..Default::default() };
         for _ in 0..4 {
@@ -2365,7 +2365,7 @@ mod tests {
     #[test]
     fn f5_f6_f7_from_the_editor_extend_at_the_playhead_and_move_on() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         let a = app.s.layer;
         app.run("timeline.insert_frame", json!({"layer": a.0, "frame": 0, "count": 7}));
         let b = LayerId(app.run("layer.new", json!({})).and_then(|v| v["layer"].as_u64()).unwrap_or(0));
@@ -2430,7 +2430,7 @@ mod tests {
     fn a_click_on_the_playhead_makes_frame_keys_act_on_every_layer() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 940.0) / app.prefs.ui_scale);
         let frame = |app: &mut App, events: Vec<egui::Event>| {
             let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), events, ..Default::default() }, |ui| app.frame(ui));
@@ -2551,7 +2551,7 @@ mod tests {
     #[test]
     fn the_frame_and_the_frame_rate_are_typed_in_the_timeline_header() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         settle(&ctx, &mut app);
         let frames = app.s.frame_count();
         assert!(frames > 12, "the sample has frames to go to: {frames}");
@@ -2584,7 +2584,7 @@ mod tests {
     #[test]
     fn a_selected_keyframe_shows_the_hand_and_drags_away() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         let layer = app.s.layer;
         app.run("timeline.insert_frame", json!({"layer": layer.0, "frame": 0, "count": 11}));
@@ -2627,7 +2627,7 @@ mod tests {
     #[test]
     fn a_press_selects_at_once_and_the_playhead_follows_a_drag() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         let layer = app.s.layer;
         app.run("timeline.insert_frame", json!({"layer": layer.0, "frame": 0, "count": 11}));
@@ -2653,7 +2653,7 @@ mod tests {
     #[test]
     fn a_click_on_an_empty_cell_selects_it() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         let layer = app.s.layer;
         app.run("timeline.insert_frame", json!({"layer": layer.0, "frame": 0, "count": 7}));
@@ -2673,7 +2673,7 @@ mod tests {
     fn the_timeline_can_show_only_the_active_layer() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         let first = app.s.layer;
         app.run("layer.rename", json!({"layer": first.0, "name": "Ground"}));
@@ -2707,7 +2707,7 @@ mod tests {
         assert_eq!(playhead_target(3, 8), 3);
         assert_eq!(playhead_target(0, 0), 0);
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         let layer = app.s.layer;
         app.run("timeline.insert_frame", json!({"layer": layer.0, "frame": 0, "count": 7}));

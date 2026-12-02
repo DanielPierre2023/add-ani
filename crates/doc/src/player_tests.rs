@@ -1,7 +1,7 @@
 use super::*;
 use crate::actions::{Action, ButtonEvent, EventHandler, FrameRef, FrameScript, PluginScript, Property, Target};
 use crate::{ColorEffect, Keyframe, Layer, LayerId, Paint, Rgba, Shape, Symbol, SymbolId, SymbolKind, evaluate, evaluate_player, sample};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use std::sync::Arc;
 
 fn rect(id: u64, x: f32, y: f32, w: f32, h: f32) -> Arc<Element> {
@@ -357,7 +357,7 @@ fn sounding_button() -> Document {
     Arc::make_mut(&mut d.timeline_mut(0).layers[1]).volume = 0.5;
     let tone: Vec<f32> = (0..800).map(|i| (i as f32 * 0.1).sin() * 0.5).collect();
     for id in 10..14 {
-        let data = anicraft_audio::wav::encode(8000, 1, &tone, anicraft_audio::wav::Bits::Float32);
+        let data = add_ani_audio::wav::encode(8000, 1, &tone, add_ani_audio::wav::Bits::Float32);
         d.sounds.push(Arc::new(crate::Sound::from_data(crate::SoundId(id), format!("s{id}.wav"), data).expect("a WAV")));
     }
     d

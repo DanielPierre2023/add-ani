@@ -12,16 +12,16 @@ version_schema: semver
 release: 1
 section: graphics
 priority: optional
-maintainer: ${ANICRAFT_MAINTAINER}
-vendor: ArtCraft Team
-homepage: https://getartcraft.com/apps/anicraft
+maintainer: ${ADD_ANI_MAINTAINER}
+vendor: ADD Individual Solutions Ltd
+homepage: https://github.com/DanielPierre2023/add-ani
 license: MIT OR Apache-2.0
 description: |-
   Open-source, native 2D animation studio.
   Vector drawing tools, a layered timeline with keyframes and classic, shape
   and motion tweens, symbols and a library; opens FLA and XFL documents;
   exports PNG, GIF, SVG, sprite sheets, Lottie and (with ffmpeg) video.
-  Includes anicraft-cli, a headless renderer, command runner and MCP server.
+  Includes add-ani-cli, a headless renderer, command runner and MCP server.
 
 # The binaries link glibc, libgcc_s and ALSA (libasound, for sound through cpal; PulseAudio and
 # PipeWire are reached through their ALSA plugins). Windowing (X11/Wayland, xkbcommon) and the
@@ -87,8 +87,8 @@ contents:
   # Debian's zsh reads vendor-completions, not /usr/share/zsh/site-functions as Fedora's and
   # openSUSE's do (its debian/rules sets --enable-additional-fpath). package.sh drops this entry
   # from a Nightly build, which ships no completions.
-  - src: /usr/share/zsh/site-functions/_anicraft-cli
-    dst: /usr/share/zsh/vendor-completions/_anicraft-cli
+  - src: /usr/share/zsh/site-functions/_add-ani-cli
+    dst: /usr/share/zsh/vendor-completions/_add-ani-cli
     type: symlink
     packager: deb
 

@@ -11,7 +11,7 @@
 //! a range split and merge runs the same way in the engine, the shell and the tests.
 
 use crate::{Rgba, TextAlign, TextBlock};
-use anicraft_geom::Path;
+use add_ani_geom::Path;
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 

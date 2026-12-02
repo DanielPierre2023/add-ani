@@ -5,7 +5,7 @@
 //! it edits (Blending only movie clips and buttons, Looping only graphics, Fill only shapes), so
 //! a shape beside a movie clip never makes Blending mixed. Pure, so every row is tested here.
 
-use anicraft_engine::doc::{ColorEffect, Document, Element, ElementKind, Paint, Shape, SymbolKind};
+use add_ani_engine::doc::{ColorEffect, Document, Element, ElementKind, Paint, Shape, SymbolKind};
 use std::sync::Arc;
 
 /// The rows whose values differ across the selection.
@@ -53,17 +53,17 @@ fn color_mixed(all: &[Arc<Element>]) -> ColorMixed {
     let seen: Vec<ColorEffect> = all.iter().map(|e| e.color.to_style(style)).collect();
     let mut m = ColorMixed { style: differ(all.iter().map(|e| e.color.style())), ..ColorMixed::default() };
     match style {
-        anicraft_engine::doc::ColorStyle::None => {}
-        anicraft_engine::doc::ColorStyle::Alpha => m.alpha = differ_f32(seen.iter().map(ColorEffect::alpha)),
-        anicraft_engine::doc::ColorStyle::Brightness => {
+        add_ani_engine::doc::ColorStyle::None => {}
+        add_ani_engine::doc::ColorStyle::Alpha => m.alpha = differ_f32(seen.iter().map(ColorEffect::alpha)),
+        add_ani_engine::doc::ColorStyle::Brightness => {
             m.brightness = differ_f32(seen.iter().map(|f| if let ColorEffect::Brightness(b) = f { *b } else { 0.0 }));
         }
-        anicraft_engine::doc::ColorStyle::Tint => {
+        add_ani_engine::doc::ColorStyle::Tint => {
             let tints: Vec<_> = seen.iter().filter_map(|f| if let ColorEffect::Tint { color, amount } = f { Some((*color, *amount)) } else { None }).collect();
             m.tint = differ(tints.iter().map(|t| t.0.to_hex()));
             m.tint_amount = differ_f32(tints.iter().map(|t| t.1));
         }
-        anicraft_engine::doc::ColorStyle::Advanced => {
+        add_ani_engine::doc::ColorStyle::Advanced => {
             let ts: Vec<_> = seen.iter().map(ColorEffect::transform).collect();
             for (i, slot) in m.advanced.iter_mut().enumerate() {
                 *slot = differ_f32(ts.iter().map(|t| if i < 4 { t.mul.get(i).copied().unwrap_or(1.0) } else { t.add.get(i - 4).copied().unwrap_or(0.0) }));
@@ -151,8 +151,8 @@ pub fn of(doc: &Document, all: &[Arc<Element>]) -> Mixed {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use add_ani_engine::Session;
+    use add_ani_engine::doc::sample;
     use serde_json::json;
 
     fn run(s: &mut Session, id: &str, p: serde_json::Value) -> serde_json::Value {
@@ -279,7 +279,7 @@ mod tests {
     /// text's.
     #[test]
     fn the_filters_row_compares_text_too() {
-        if anicraft_engine::text::Fonts::get().families().is_empty() {
+        if add_ani_engine::text::Fonts::get().families().is_empty() {
             return; // No fonts on this computer: no text to make.
         }
         let (mut s, [a, _, _], _) = session();
@@ -348,9 +348,9 @@ mod tests {
         // Two placed bitmaps of different images.
         let mut ids = Vec::new();
         for (n, w) in [("a.png", 2), ("b.png", 3)] {
-            let b = anicraft_engine::doc::BitmapId(s.doc.alloc_id());
-            let png = anicraft_engine::render::encode_png(w, 2, &[0, 0, 255, 255].repeat(w as usize * 2)).unwrap();
-            s.doc.bitmaps.push(Arc::new(anicraft_engine::doc::Bitmap::from_png(b, n, png).unwrap()));
+            let b = add_ani_engine::doc::BitmapId(s.doc.alloc_id());
+            let png = add_ani_engine::render::encode_png(w, 2, &[0, 0, 255, 255].repeat(w as usize * 2)).unwrap();
+            s.doc.bitmaps.push(Arc::new(add_ani_engine::doc::Bitmap::from_png(b, n, png).unwrap()));
             ids.push((b, id(&run(&mut s, "library.place", json!({"bitmap": b.0})))));
         }
         select(&mut s, &[ids[0].1, ids[1].1]);

@@ -3,7 +3,7 @@
 //! renders they give.
 
 use super::*;
-use anicraft_doc::{ColorEffect, ColorStyle, ColorTransform, Property, Rgba};
+use add_ani_doc::{ColorEffect, ColorStyle, ColorTransform, Property, Rgba};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -27,7 +27,7 @@ fn effect(s: &Session) -> ColorEffect {
 
 /// The square's colour at the stage centre of its frame (CPU oracle, 1:1), 0–255.
 fn pixel(s: &Session, frame: u32) -> [u8; 4] {
-    let pm = anicraft_render::render_frame(&s.doc, frame, 1.0).unwrap();
+    let pm = add_ani_render::render_frame(&s.doc, frame, 1.0).unwrap();
     let px = pm.to_rgba8();
     let i = ((10 * pm.width + 10) * 4) as usize;
     [px[i], px[i + 1], px[i + 2], px[i + 3]]
@@ -252,7 +252,7 @@ fn a_nine_slice_instance_takes_its_colour_effect() {
     run(&mut s, "symbol.set_scale_grid", json!({"on": true, "left": 5, "right": 15, "top": 5, "bottom": 15}));
     run(&mut s, "element.set_transform", json!({"sx": 3.0, "sy": 3.0}));
     run(&mut s, "element.set_color_effect", json!({"tint": "#ff0000", "tint_amount": 50}));
-    let dl = anicraft_doc::evaluate(&s.doc, 0);
+    let dl = add_ani_doc::evaluate(&s.doc, 0);
     assert!(!dl.items.is_empty());
     let want = ColorTransform::tint(Rgba::hex(0xff0000), 0.5);
     assert!(dl.items.iter().all(|i| i.color == want), "every slice is tinted");

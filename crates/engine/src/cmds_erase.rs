@@ -7,10 +7,10 @@ use crate::cmds_brush::{bounded_samples, ranged, tip};
 use crate::merge::{self, Part, mergeable, reach};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind, LayerKind};
-use anicraft_geom::brush::outline;
-use anicraft_geom::planar::SNAP;
-use anicraft_geom::{Affine, Path, PathCmd, Vec2};
+use add_ani_doc::{Element, ElementId, ElementKind, LayerKind};
+use add_ani_geom::brush::outline;
+use add_ani_geom::planar::SNAP;
+use add_ani_geom::{Affine, Path, PathCmd, Vec2};
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -302,7 +302,7 @@ fn faucet(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The layers `draw.erase_all` clears: visible, unlocked layers that hold artwork (not folders,
 /// not the camera), with the number of elements at the playhead on each.
-pub(crate) fn erasable_layers(s: &Session) -> Vec<(anicraft_doc::LayerId, usize)> {
+pub(crate) fn erasable_layers(s: &Session) -> Vec<(add_ani_doc::LayerId, usize)> {
     let tl = s.timeline();
     tl.layers
         .iter()

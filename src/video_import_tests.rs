@@ -5,14 +5,14 @@
 
 use crate::app::App;
 use crate::video_import::{self, Mode};
-use anicraft_engine::video::Probe;
+use add_ani_engine::video::Probe;
 use egui::{Pos2, Rect, vec2};
 use serde_json::json;
 use std::path::PathBuf;
 
 fn opened() -> (App, egui::Context) {
     let ctx = egui::Context::default();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
     let mut app = App::with_context(&ctx, session, Some(PathBuf::from("unused.png")));
     frames(&ctx, &mut app, 3);
     (app, ctx)
@@ -36,7 +36,7 @@ fn until(ctx: &egui::Context, app: &mut App, done: impl Fn(&App) -> bool) -> boo
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-video-ui-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-video-ui-{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -181,7 +181,7 @@ mod with_a_stand_in {
         let (mut app, ctx) = opened();
         let dir = temp_dir("reference");
         let program = ffmpeg(&dir, "0");
-        app.video = anicraft_engine::video::Cache::with_ffmpeg(1 << 20, Some(program.clone().into()));
+        app.video = add_ani_engine::video::Cache::with_ffmpeg(1 << 20, Some(program.clone().into()));
         let on = app.s.active_layer_index().unwrap();
         app.perform_here("file.import_video", json!({"path": clip(&dir).display().to_string(), "mode": "reference", "ffmpeg": program}));
         let layer = app.s.timeline().layers[on + 1].clone();

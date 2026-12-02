@@ -1,4 +1,4 @@
-//! XFL document → AniCraft document.
+//! XFL document → ADD Ani document.
 //!
 //! What maps (first slice of M4): stage size, frame rate and colour; the first scene's
 //! layers (name, colour, visibility, lock, outline; guide layers; folders flattened); frames
@@ -8,7 +8,7 @@
 //! primitives; symbol instances with their matrix, colour effect (every style, ADR 0056), loop mode and first frame;
 //! library symbols (graphic, movie clip, button) with their own timelines, nested to any
 //! depth; bitmaps (library items, instances and bitmap fills) whose image is stored as PNG or
-//! JPEG in the package, or in Animate's own lossless layout in `bin/` (`anicraft_flamedia`); text fields, laid out with this computer's fonts (`text`, ADR 0014);
+//! JPEG in the package, or in Animate's own lossless layout in `bin/` (`add_ani_flamedia`); text fields, laid out with this computer's fonts (`text`, ADR 0014);
 //! frame scripts, symbol linkage classes and the document class, kept verbatim (ADR 0013 tier
 //! 1); frame scripts in the ActionScript 3.0 subset run in Test Movie (tier 2), and the report
 //! lists which run and which are only kept; sounds whose file is in the package as WAV, Ogg
@@ -17,20 +17,20 @@
 //! their first frame (`video`, ADR 0086). Sounds and videos that don't come across are named in
 //! the report with why. Everything else (variants of Animate's own media storage not yet seen, video playback,
 //! motion tweens with property curves, unknown filters) is counted in the report instead of guessed at,
-//! and so is whatever is drawn the nearest way AniCraft can (ragged, stipple and hatched
+//! and so is whatever is drawn the nearest way ADD Ani can (ragged, stipple and hatched
 //! strokes, reflecting gradients, …). The self-authored corpus in `tests/corpus/` covers
 //! every feature listed here, with golden renders (ADR 0035).
 
 use crate::edges::{self, Edge};
 use crate::xml::{self, Element as X};
 use craft_xfl::filters::{Filter as NativeFilter, FilterKind as NativeFilterKind, FilterList as NativeFilterList, FilterSide as NativeFilterSide};
-use anicraft_doc::{
+use add_ani_doc::{
     Cap, Dash, Join, StrokeStyle, Bitmap, BitmapId, BlendMode, ColorEffect, ColorTransform, Filter, FilterEntry, FilterSide, Document, Easing, Element, ElementId, ElementKind, GradientStop, Keyframe, Layer, LayerId, LayerKind, LoopMode, Paint, Rgba, Shape, Stage, Stroke, Symbol, SymbolId,
     Scene, ShapeHint, SymbolKind, Timeline, Tween, TweenKind, CustomEase, EaseGroup, FrameScript, FrameSound, Language, Linkage, ScaleGrid, SoundSync, SourceScript, Spread, MAX_FOCAL,
 };
-use anicraft_doc::sound::{EnvelopePoint, SoundEffect, clean_points};
-use anicraft_geom::{Affine, FillRule, Path, Vec2};
-use anicraft_text::{FaceMatch, Fonts};
+use add_ani_doc::sound::{EnvelopePoint, SoundEffect, clean_points};
+use add_ani_geom::{Affine, FillRule, Path, Vec2};
+use add_ani_text::{FaceMatch, Fonts};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -63,14 +63,14 @@ pub enum XflError {
     NotXfl(String),
 }
 
-/// Keep AniCraft's established import diagnostics while the shared XFL reader stays neutral.
+/// Keep ADD Ani's established import diagnostics while the shared XFL reader stays neutral.
 fn ani_zip_error(error: &crate::zip::ZipError) -> String {
     match error {
         crate::zip::ZipError::UnsupportedArchive(feature) => {
-            format!("the archive uses a zip feature AniCraft can't read ({feature})")
+            format!("the archive uses a zip feature ADD Ani can't read ({feature})")
         }
         crate::zip::ZipError::Unsupported(name, feature) => {
-            format!("'{name}' uses a zip feature AniCraft can't read ({feature})")
+            format!("'{name}' uses a zip feature ADD Ani can't read ({feature})")
         }
         other => other.to_string(),
     }
@@ -185,22 +185,22 @@ const MAX_VIDEOS: usize = 10_000;
 /// ([`complete_container`]) and the decoders read it; `None` otherwise. Copies the data only
 /// when it passes the container check. This decides between such a file and raw PCM of the
 /// same length, so it is stricter than ordinary import, whose decoders forgive a damaged file.
-fn encoded_sound(data: &[u8], name: &str) -> Option<anicraft_doc::Sound> {
-    let format = anicraft_doc::audio::Format::sniff(data)?;
+fn encoded_sound(data: &[u8], name: &str) -> Option<add_ani_doc::Sound> {
+    let format = add_ani_doc::audio::Format::sniff(data)?;
     if !complete_container(data, format) {
         return None;
     }
-    anicraft_doc::Sound::from_data(anicraft_doc::SoundId(0), name, data.to_vec()).ok()
+    add_ani_doc::Sound::from_data(add_ani_doc::SoundId(0), name, data.to_vec()).ok()
 }
 
 /// Whether `data` holds a whole file of `format`, as its own structure says: a WAV whose RIFF
 /// size and chunks (with a `data` chunk) all fit within it, so no declared length is cut
 /// short; an Ogg stream whose pages run exactly to its end, the last one ending the stream.
 /// MP3 frames carry no length of the whole, so an MP3 is one the decoder reads.
-pub(crate) fn complete_container(data: &[u8], format: anicraft_doc::audio::Format) -> bool {
+pub(crate) fn complete_container(data: &[u8], format: add_ani_doc::audio::Format) -> bool {
     let u32_at = |at: usize| data.get(at..at + 4).and_then(|b| b.try_into().ok()).map(u32::from_le_bytes);
     match format {
-        anicraft_doc::audio::Format::Wav => {
+        add_ani_doc::audio::Format::Wav => {
             let Some(riff) = u32_at(4).and_then(|n| usize::try_from(n).ok()).and_then(|n| n.checked_add(8)) else { return false };
             if data.get(8..12) != Some(b"WAVE".as_slice()) || riff > data.len() {
                 return false;
@@ -214,7 +214,7 @@ pub(crate) fn complete_container(data: &[u8], format: anicraft_doc::audio::Forma
             }
             found_data
         }
-        anicraft_doc::audio::Format::Vorbis => {
+        add_ani_doc::audio::Format::Vorbis => {
             let (mut at, mut last_flags) = (0, None);
             while at < data.len() {
                 let (true, Some(&flags), Some(&segments)) = (data.get(at..at + 4) == Some(b"OggS".as_slice()), data.get(at + 5), data.get(at + 26)) else {
@@ -227,14 +227,14 @@ pub(crate) fn complete_container(data: &[u8], format: anicraft_doc::audio::Forma
             }
             at == data.len() && last_flags.is_some_and(|f| f & 0x04 != 0)
         }
-        anicraft_doc::audio::Format::Mp3 => true,
+        add_ani_doc::audio::Format::Mp3 => true,
     }
 }
 
-/// Names the format of sound data that didn't decode, and why when it is a kind AniCraft reads:
+/// Names the format of sound data that didn't decode, and why when it is a kind ADD Ani reads:
 /// "AIFF", "WAV in IMA ADPCM", "Animate's own sound data".
-fn sound_format(data: &[u8], from_bin: bool, err: &anicraft_doc::audio::AudioError) -> String {
-    use anicraft_doc::audio::{AudioError, Format};
+fn sound_format(data: &[u8], from_bin: bool, err: &add_ani_doc::audio::AudioError) -> String {
+    use add_ani_doc::audio::{AudioError, Format};
     if data.starts_with(b"OggS") && data.windows(8).any(|w| w == b"OpusHead") {
         return "Ogg Opus".into();
     }
@@ -258,7 +258,7 @@ fn sound_format(data: &[u8], from_bin: bool, err: &anicraft_doc::audio::AudioErr
                 format!("WAV in {name}")
             }
             AudioError::Unsupported(what) => format!("{kind} with {what}"),
-            AudioError::TooLong => format!("{kind} longer than AniCraft plays"),
+            AudioError::TooLong => format!("{kind} longer than ADD Ani plays"),
             AudioError::Empty => format!("{kind} holding no audio"),
             _ => format!("a damaged {kind} file"),
         };
@@ -314,7 +314,7 @@ struct Builder<'a> {
     /// Maximum decoded pixels kept across one import.
     bitmap_pixel_budget: u64,
     /// Library item name → sound id, for the sounds whose file is in the package (ADR 0057).
-    sounds: HashMap<String, anicraft_doc::SoundId>,
+    sounds: HashMap<String, add_ani_doc::SoundId>,
     /// Library item name -> the still of its first frame, for every video item (`None` when the
     /// video could not be read; ADR 0086).
     videos: HashMap<String, Option<BitmapId>>,
@@ -340,11 +340,11 @@ fn rgba(color: craft_xfl::shape::Color) -> Rgba {
     Rgba::hex(color.rgb).with_alpha(color.alpha)
 }
 
-/// Converts the neutral native ramp into AniCraft's sorted, normalized paint stops.
+/// Converts the neutral native ramp into ADD Ani's sorted, normalized paint stops.
 fn ramp(filter: &NativeFilter<'_, X>) -> Vec<GradientStop> {
     let raw: Vec<(f32, Rgba)> = filter
         .ramp_entries()
-        .take(anicraft_doc::MAX_RAMP_STOPS)
+        .take(add_ani_doc::MAX_RAMP_STOPS)
         .map(|entry| (entry.ratio().unwrap_or(0.0), rgba(entry.color())))
         .collect();
     // One scale for the whole ramp: any ratio past 1 means bytes.
@@ -412,13 +412,13 @@ fn paint(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut Report) -> O
             let m = matrix(def).m;
             let matrix = Affine { m: [m[0] / TWIPS, m[1] / TWIPS, m[2] / TWIPS, m[3] / TWIPS, m[4], m[5]] };
             // Animate repeats a bitmap fill unless it is clipped (then the edge pixels extend,
-            // which AniCraft draws as the image shown once).
+            // which ADD Ani draws as the image shown once).
             Some(Paint::Bitmap { bitmap, repeat: !fill.bitmap_is_clipped().unwrap_or(false), matrix })
         }
-        // A paint AniCraft has no reading of: nothing says what colour it is, so the region is
+        // A paint ADD Ani has no reading of: nothing says what colour it is, so the region is
         // left empty and said (ADR 0133).
         craft_xfl::shape::FillKind::Other => {
-            report.skip("fills of a kind AniCraft doesn't know (left out)");
+            report.skip("fills of a kind ADD Ani doesn't know (left out)");
             None
         }
     }
@@ -427,7 +427,7 @@ fn paint(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut Report) -> O
 /// A stroke definition (`SolidStroke` and friends) as a stroke: weight, its fill colour, caps,
 /// joints and miter limit, and the dashes of `DashedStroke` and dots of `DottedStroke`
 /// (ADR 0046). Ragged, stipple and hatched strokes are drawn solid, and so is a stroke of a kind
-/// AniCraft doesn't know, with whatever weight, colour, caps and joints it gives (ADR 0133): a
+/// ADD Ani doesn't know, with whatever weight, colour, caps and joints it gives (ADR 0133): a
 /// line drawn plainer than it was is nearer the artwork than no line.
 pub(crate) fn stroke(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut Report) -> Option<Stroke> {
     let native = craft_xfl::shape::Stroke::new(def);
@@ -443,7 +443,7 @@ pub(crate) fn stroke(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut 
         Some("bevel") => Join::Bevel,
         _ => Join::Round,
     };
-    let miter_limit = native.miter_limit().unwrap_or(anicraft_doc::stroke_style::DEFAULT_MITER_LIMIT);
+    let miter_limit = native.miter_limit().unwrap_or(add_ani_doc::stroke_style::DEFAULT_MITER_LIMIT);
     // Animate leaves out `dash1` and `dash2` at its defaults, 6 and 6 px: the same strokes
     // saved by Flash 8–CS4 store both lengths, 6 and 6 where the XFL has neither.
     let dash = match native.kind() {
@@ -451,7 +451,7 @@ pub(crate) fn stroke(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut 
         NativeStroke::Dotted => Dash::dotted(native.dot_space().unwrap_or(3.0)),
         NativeStroke::Solid => None,
         NativeStroke::Other => {
-            report.skip("strokes of a kind AniCraft doesn't know (drawn solid)");
+            report.skip("strokes of a kind ADD Ani doesn't know (drawn solid)");
             None
         }
         _ => {
@@ -504,7 +504,7 @@ impl<'a> Builder<'a> {
             unread = unread.saturating_add(parsed.unread);
             Edge { fill_left: edge.fill_style0().unwrap_or(0), fill_right: edge.fill_style1().unwrap_or(0), stroke: edge.stroke_style().unwrap_or(0), segs: parsed.segs }
         }).collect();
-        self.report.skip_many("outline parts AniCraft couldn't read (left out)", unread);
+        self.report.skip_many("outline parts ADD Ani couldn't read (left out)", unread);
         let drawn = |e: &&Edge| !e.segs.is_empty();
         let stray_strokes: BTreeSet<u32> = edges.iter().filter(drawn).map(|e| e.stroke).filter(|i| *i > 0 && !strokes.iter().any(|(index, _)| index == i)).collect();
         self.report.skip_many("strokes in a style their shape doesn't have (left out)", stray_strokes.len());
@@ -569,7 +569,7 @@ impl<'a> Builder<'a> {
         let still = el.attr("libraryItemName").and_then(|n| self.videos.get(n)).copied();
         let found = still.flatten().and_then(|id| self.doc.bitmap(id).map(|b| (id, b.width as f32, b.height as f32)));
         let Some((bitmap, w, h)) = found else {
-            self.report.skip(if still.is_some() { "instances of videos AniCraft can't play" } else { "instances of missing videos" });
+            self.report.skip(if still.is_some() { "instances of videos ADD Ani can't play" } else { "instances of missing videos" });
             return;
         };
         let size = |k: &str, natural: f32| el.f32(k).map(|t| t / TWIPS).filter(|v| v.is_finite() && *v > 0.0 && *v <= 100_000.0).unwrap_or(natural);
@@ -639,7 +639,7 @@ impl<'a> Builder<'a> {
                         quality,
                         angle: num(f.angle(), 45.0),
                         distance: num(f.distance(), 5.0),
-                        stops: if stops.is_empty() { anicraft_doc::default_glow_ramp() } else { stops },
+                        stops: if stops.is_empty() { add_ani_doc::default_glow_ramp() } else { stops },
                         side: filter_side(f.side(), FilterSide::Outer),
                         knockout: flag(f.knockout()),
                     }
@@ -653,7 +653,7 @@ impl<'a> Builder<'a> {
                         quality,
                         angle: num(f.angle(), 45.0),
                         distance: num(f.distance(), 5.0),
-                        stops: if stops.is_empty() { anicraft_doc::default_bevel_ramp() } else { stops },
+                        stops: if stops.is_empty() { add_ani_doc::default_bevel_ramp() } else { stops },
                         side: filter_side(f.side(), FilterSide::Inner),
                         knockout: flag(f.knockout()),
                     }
@@ -681,7 +681,7 @@ impl<'a> Builder<'a> {
         let m = parent.mul(&matrix(el));
         let name: String = el.attr("name").unwrap_or("").chars().take(256).collect();
         for (i, p) in crate::text::field(el, fonts, &mut self.faces, &mut self.report).into_iter().enumerate() {
-            let block = anicraft_doc::TextBlock { filters: filters.clone(), ..p.block };
+            let block = add_ani_doc::TextBlock { filters: filters.clone(), ..p.block };
             let mut e = Element { id: ElementId(self.doc.alloc_id()), name: String::new(), transform: m.mul(&Affine::translate(p.offset.x, p.offset.y)), color: ColorEffect::default(), kind: ElementKind::Text(Arc::new(block)) };
             // A dynamic or input field's instance name goes on it (its first block for static
             // text, which keeps the name for a later conversion).
@@ -744,7 +744,7 @@ impl<'a> Builder<'a> {
         let mut e = Element { id: ElementId(self.doc.alloc_id()), name: String::new(), transform: m, color: fx, kind: ElementKind::Symbol { symbol, loop_mode, first_frame, blend, filters, events: Vec::new(), pivot: None } };
         // The instance name actions address it by (ADR 0024); one they couldn't is reported.
         if let Some(name) = el.attr("name").map(str::trim).filter(|n| !n.is_empty()) {
-            if anicraft_doc::actions::valid_instance_name(name) {
+            if add_ani_doc::actions::valid_instance_name(name) {
                 e.name = name.to_string();
             } else {
                 self.report.skip("instance names actions can't use (left out)");
@@ -768,7 +768,7 @@ impl<'a> Builder<'a> {
                 // each other, ADR 0073); drawing objects say so.
                 "DOMShape" => self.shape(el, parent, out, true),
                 // A group (ADR 0073); Animate writes members in its parent space, so bring them into its frame.
-                "DOMGroup" if depth < anicraft_doc::MAX_GROUP_DEPTH => {
+                "DOMGroup" if depth < add_ani_doc::MAX_GROUP_DEPTH => {
                     let m = matrix(el);
                     let (own, into_own) = m.inverse().map(|inv| (m, inv)).unwrap_or_default();
                     let mut members = Vec::new();
@@ -793,7 +793,7 @@ impl<'a> Builder<'a> {
     fn timeline(&mut self, tl: &X, schema: &craft_xfl::document::TimelineModel) -> Timeline {
         let mut layers = Vec::new();
         // Layers by their position in the file's layer list: `parentLayerIndex` points at a
-        // layer's folder or mask. Links that don't fit AniCraft's rules are dropped by
+        // layer's folder or mask. Links that don't fit ADD Ani's rules are dropped by
         // `repair_masks` below.
         let mut by_index: Vec<LayerId> = Vec::new();
         for (l, schema_layer) in tl.list("layers").iter().filter(|l| l.name == "DOMLayer").take(MAX_LAYERS).zip(&schema.layers) {
@@ -822,7 +822,7 @@ impl<'a> Builder<'a> {
             layer.outline = schema_layer.outline.unwrap_or(false);
             layer.color = color(l, "color", "__none");
             // Layer Properties' height, 100 / 200 / 300 % (ADR 0061), as a multiple of a row.
-            layer.height_rows = schema_layer.height_multiplier.map_or(1, |h| h.clamp(1, u32::from(anicraft_doc::MAX_LAYER_HEIGHT)) as u8);
+            layer.height_rows = schema_layer.height_multiplier.map_or(1, |h| h.clamp(1, u32::from(add_ani_doc::MAX_LAYER_HEIGHT)) as u8);
             let mut keys = Vec::new();
             let mut raw_hints: HashMap<u32, Vec<RawHint>> = HashMap::new();
             for (f, schema_frame) in l.list("frames").iter().filter(|f| f.name == "DOMFrame").zip(&schema_layer.frames) {
@@ -830,7 +830,7 @@ impl<'a> Builder<'a> {
                 let duration = schema_frame.duration.unwrap_or(1).clamp(1, MAX_FRAME);
                 let mut k = Keyframe::new(start, duration);
                 // A frame's name is a label (or an anchor, a label too); a comment is a note
-                // to the animator that nothing can go to, which AniCraft has no place for yet.
+                // to the animator that nothing can go to, which ADD Ani has no place for yet.
                 if schema_frame.is_comment {
                     self.report.skip("frame comments");
                 } else {
@@ -955,7 +955,7 @@ impl<'a> Builder<'a> {
     /// One `<CustomEase>` curve; `None` (reported) when its points don't make a curve.
     fn ease_curve(&mut self, c: &craft_xfl::tween::CustomEase<'_, X>) -> Option<Easing> {
         // Far more than a curve keeps (longer ones are thinned), and one more to tell.
-        const MAX_READ: usize = anicraft_doc::MAX_EASE_POINTS * 3 * 16 + 1;
+        const MAX_READ: usize = add_ani_doc::MAX_EASE_POINTS * 3 * 16 + 1;
         let pts: Vec<Vec2> = c.points().take(MAX_READ + 1).map(|point| Vec2::new(point.x().unwrap_or(0.0), point.y().unwrap_or(0.0))).collect();
         if pts.len() > MAX_READ {
             self.report.skip("custom ease curves too long to read (drawn with the simple ease)");
@@ -969,7 +969,7 @@ impl<'a> Builder<'a> {
         if !near(pts.first(), 0.0, 0.0) || !near(pts.last(), 1.0, 1.0) {
             self.report.skip("custom ease curves not from (0, 0) to (1, 1) (ends moved there)");
         }
-        if pts.len() / 3 + 1 > anicraft_doc::MAX_EASE_POINTS {
+        if pts.len() / 3 + 1 > add_ani_doc::MAX_EASE_POINTS {
             self.report.skip("custom ease curves over 64 points (thinned)");
         }
         Some(match curve.points() {
@@ -985,7 +985,7 @@ impl<'a> Builder<'a> {
     /// The order is `index` (or a letter `name`), else the order in the file. Without
     /// `shapeHints`, Animate's own `morphHintsList` is read (`morph_hints`).
     fn raw_hints(&mut self, frame: &X) -> Vec<RawHint> {
-        const MAX_LISTED: usize = anicraft_doc::MAX_SHAPE_HINTS * 4;
+        const MAX_LISTED: usize = add_ani_doc::MAX_SHAPE_HINTS * 4;
         let hints = craft_xfl::shape_hints::ShapeHints::new(frame);
         let to_vec = |point: Option<craft_xfl::shape_hints::Point>| point.map(|point| Vec2::new(point.x, point.y));
         let listed: Vec<(Option<usize>, Option<Vec2>, Option<Vec2>)> = if hints.is_empty() {
@@ -1004,9 +1004,9 @@ impl<'a> Builder<'a> {
             out.push(RawHint { order, here, end: in_range(end) });
         }
         out.sort_by_key(|h| h.order);
-        if out.len() > anicraft_doc::MAX_SHAPE_HINTS {
+        if out.len() > add_ani_doc::MAX_SHAPE_HINTS {
             self.report.skip("shape hints past z");
-            out.truncate(anicraft_doc::MAX_SHAPE_HINTS);
+            out.truncate(add_ani_doc::MAX_SHAPE_HINTS);
         }
         out
     }
@@ -1015,7 +1015,7 @@ impl<'a> Builder<'a> {
     /// when they sit within a couple of pixels of one (the file's points are rounded).
     fn pair_hints(&mut self, layer: &mut Layer, raw: &HashMap<u32, Vec<RawHint>>) {
         const SNAP: f32 = 2.0;
-        let snap = |els: &[Arc<anicraft_doc::Element>], p: Vec2| match anicraft_doc::nearest_outline(els, p) {
+        let snap = |els: &[Arc<add_ani_doc::Element>], p: Vec2| match add_ani_doc::nearest_outline(els, p) {
             Some((_, q, d)) if d <= SNAP => q,
             _ => p,
         };
@@ -1044,7 +1044,7 @@ impl<'a> Builder<'a> {
     /// Reads the document's bitmap library items. Each one's image is looked for as the
     /// original file in `LIBRARY/` (XFL folders keep it there) and then as its data file in
     /// `bin/`; either is used when it is a PNG or JPEG, and the data file also when it is in
-    /// Animate's own lossless layout (`anicraft_flamedia`). A variant of that layout which
+    /// Animate's own lossless layout (`add_ani_flamedia`). A variant of that layout which
     /// hasn't been observed is reported by name with why, not guessed at.
     fn register_bitmaps(&mut self, root: &X) -> Result<(), XflError> {
         for item in craft_xfl::media::Catalog::new(root).bitmaps().take(MAX_BITMAPS) {
@@ -1078,20 +1078,20 @@ impl<'a> Builder<'a> {
                     }
                 };
                 found_data = true;
-                if anicraft_flamedia::is_bitmap(&bytes) {
+                if add_ani_flamedia::is_bitmap(&bytes) {
                     // What it would hold once decoded, read from its header and weighed against
                     // what is left of the budget before anything is inflated. A header the
                     // decoder refuses anyway (an unseen variant, a bad size) is left to say why.
-                    let decodable = |h: &anicraft_flamedia::BitmapHeader| {
-                        h.format == anicraft_flamedia::FORMAT_ARGB32 && h.compressed && h.width > 0 && h.height > 0 && u32::from(h.width.max(h.height)) <= anicraft_flamedia::MAX_EDGE
+                    let decodable = |h: &add_ani_flamedia::BitmapHeader| {
+                        h.format == add_ani_flamedia::FORMAT_ARGB32 && h.compressed && h.width > 0 && h.height > 0 && u32::from(h.width.max(h.height)) <= add_ani_flamedia::MAX_EDGE
                     };
-                    if let Some(h) = anicraft_flamedia::bitmap_header(&bytes).ok().filter(decodable)
+                    if let Some(h) = add_ani_flamedia::bitmap_header(&bytes).ok().filter(decodable)
                         && self.bitmap_pixels.saturating_add(u64::from(h.width) * u64::from(h.height)) > self.bitmap_pixel_budget
                     {
                         over_budget.get_or_insert((h.width, h.height));
                         continue;
                     }
-                    match anicraft_flamedia::decode_bitmap(&bytes) {
+                    match add_ani_flamedia::decode_bitmap(&bytes) {
                         Ok(px) => match Bitmap::from_rgba(BitmapId(0), short.clone(), px.width, px.height, px.rgba) {
                             Some(b) => {
                                 // Charged below, with every other bitmap, once it comes across.
@@ -1099,7 +1099,7 @@ impl<'a> Builder<'a> {
                                 break;
                             }
                             None => {
-                                why.get_or_insert_with(|| anicraft_flamedia::DatError::BadSize.to_string());
+                                why.get_or_insert_with(|| add_ani_flamedia::DatError::BadSize.to_string());
                             }
                         },
                         Err(e) => {
@@ -1125,15 +1125,15 @@ impl<'a> Builder<'a> {
                     b.id = BitmapId(self.doc.alloc_id());
                     // Animate leaves out the default (smoothing on in current versions).
                     b.smoothing = item.allow_smoothing().unwrap_or(true);
-                    self.place_in_folder(name, anicraft_doc::LibraryItem::Bitmap(b.id));
+                    self.place_in_folder(name, add_ani_doc::LibraryItem::Bitmap(b.id));
                     self.bitmaps.insert(name.to_string(), b.id);
                     self.doc.bitmaps.push(Arc::new(b));
                 }
                 None if let Some((w, h)) = over_budget => {
                     self.report.skip_named("bitmaps past the import pixel budget", format!("{shown}: {w} × {h} px"))
                 }
-                None if let Some(why) = why => self.report.skip_named("bitmaps in Animate's own format AniCraft can't decode", format!("{shown}: {why}")),
-                None if found_data => self.report.skip("bitmaps in formats AniCraft can't read"),
+                None if let Some(why) = why => self.report.skip_named("bitmaps in Animate's own format ADD Ani can't decode", format!("{shown}: {why}")),
+                None if found_data => self.report.skip("bitmaps in formats ADD Ani can't read"),
                 None if unreadable => self.report.skip("bitmaps whose files couldn't be read"),
                 None => self.report.skip("missing bitmap files"),
             }
@@ -1144,7 +1144,7 @@ impl<'a> Builder<'a> {
     /// Reads the document's sound library items (ADR 0057, ADR 0086). Like a bitmap, each one's
     /// sound is looked for as the original file in `LIBRARY/` and then as its data file in
     /// `bin/`, and is used when it is a WAV, Ogg Vorbis or MP3 file the decoders read. A data
-    /// file may also be Animate's own raw PCM (`anicraft_flamedia`), told by its length: exactly
+    /// file may also be Animate's own raw PCM (`add_ani_flamedia`), told by its length: exactly
     /// the item's `sampleCount` frames of its `format` ("44kHz 16bit Stereo"), and not a WAV,
     /// Ogg or MP3 file the decoders read; it comes across as a WAV. Every sound that doesn't
     /// come across is reported by name, with its format and why (ADR 0039).
@@ -1156,7 +1156,7 @@ impl<'a> Builder<'a> {
         for (n, item) in craft_xfl::media::Catalog::new(root).sounds().take(MAX_SOUNDS).enumerate() {
             let Some(name) = item.name().filter(|n| !self.sounds.contains_key(*n)) else { continue };
             let element = raw.get(n);
-            let raw_format = element.and_then(|e| XflElement::attr(*e, "format")).map(anicraft_flamedia::SoundFormat::from_xfl);
+            let raw_format = element.and_then(|e| XflElement::attr(*e, "format")).map(add_ani_flamedia::SoundFormat::from_xfl);
             let sample_count = element.and_then(|e| XflElement::attr(*e, "sampleCount")).and_then(|v| v.trim().parse::<u64>().ok());
             let mut candidates = Vec::new();
             if let Some(href) = item.href() {
@@ -1185,7 +1185,7 @@ impl<'a> Builder<'a> {
                 // Another length is a file in another format (an MP3 kept as it came).
                 let mut raw_why = None;
                 if from_bin && let (Some(format), Some(count)) = (&raw_format, sample_count) {
-                    match format.clone().and_then(|f| anicraft_flamedia::decode_sound(&bytes, f, Some(count))) {
+                    match format.clone().and_then(|f| add_ani_flamedia::decode_sound(&bytes, f, Some(count))) {
                         // A WAV, Ogg or MP3 file can be that length too: one the decoders read
                         // whole is that file. Raw PCM whose first samples only look like such a
                         // file's signature doesn't decode, and stays PCM.
@@ -1193,21 +1193,21 @@ impl<'a> Builder<'a> {
                             sound = Some(s);
                             break;
                         }
-                        Ok(pcm) => match pcm.to_wav().map(|wav| anicraft_doc::Sound::from_data(anicraft_doc::SoundId(0), short.clone(), wav)) {
+                        Ok(pcm) => match pcm.to_wav().map(|wav| add_ani_doc::Sound::from_data(add_ani_doc::SoundId(0), short.clone(), wav)) {
                             Some(Ok(s)) => {
                                 sound = Some(s);
                                 break;
                             }
                             Some(Err(e)) => raw_why = Some(e.to_string()),
-                            None => raw_why = Some(anicraft_flamedia::DatError::TooLong.to_string()),
+                            None => raw_why = Some(add_ani_flamedia::DatError::TooLong.to_string()),
                         },
-                        Err(anicraft_flamedia::DatError::LengthMismatch { .. }) => {}
+                        Err(add_ani_flamedia::DatError::LengthMismatch { .. }) => {}
                         Err(e) => raw_why = Some(e.to_string()),
                     }
                 }
                 // Named from the first bytes, before the data moves into the sound.
                 let head: Vec<u8> = bytes.iter().take(4096).copied().collect();
-                match anicraft_doc::Sound::from_data(anicraft_doc::SoundId(0), short.clone(), bytes) {
+                match add_ani_doc::Sound::from_data(add_ani_doc::SoundId(0), short.clone(), bytes) {
                     Ok(s) => {
                         sound = Some(s);
                         break;
@@ -1222,12 +1222,12 @@ impl<'a> Builder<'a> {
             }
             match (sound, why) {
                 (Some(mut s), _) => {
-                    s.id = anicraft_doc::SoundId(self.doc.alloc_id());
-                    self.place_in_folder(name, anicraft_doc::LibraryItem::Sound(s.id));
+                    s.id = add_ani_doc::SoundId(self.doc.alloc_id());
+                    self.place_in_folder(name, add_ani_doc::LibraryItem::Sound(s.id));
                     self.sounds.insert(name.to_string(), s.id);
                     self.doc.sounds.push(Arc::new(s));
                 }
-                (None, Some(why)) => self.report.skip_named("sounds in formats AniCraft can't decode", format!("{shown}: {why}")),
+                (None, Some(why)) => self.report.skip_named("sounds in formats ADD Ani can't decode", format!("{shown}: {why}")),
                 (None, None) if unreadable => self.report.skip_named("sounds whose files couldn't be read", shown),
                 (None, None) => self.report.skip_named("missing sound files", shown),
             }
@@ -1235,7 +1235,7 @@ impl<'a> Builder<'a> {
         Ok(())
     }
 
-    /// Reads the document's video items (`DOMVideoItem`, ADR 0086). AniCraft has no video
+    /// Reads the document's video items (`DOMVideoItem`, ADR 0086). ADD Ani has no video
     /// playback: a video whose data is an FLV file in the Screen Video codec comes across as a
     /// bitmap of its first frame (in the Library beside where the video was, named
     /// "<video> (first frame)"), which its instances show; every video is named in the report
@@ -1300,7 +1300,7 @@ impl<'a> Builder<'a> {
                             Some(f) => format!("{f}/{}", b.name),
                             None => b.name.clone(),
                         };
-                        self.place_in_folder(&path, anicraft_doc::LibraryItem::Bitmap(id));
+                        self.place_in_folder(&path, add_ani_doc::LibraryItem::Bitmap(id));
                         self.doc.bitmaps.push(Arc::new(b));
                         self.report.skip_named("videos (first frame kept as a still)", format!("{shown}: Screen Video{length}"));
                         Some(id)
@@ -1312,7 +1312,7 @@ impl<'a> Builder<'a> {
                         (None, true) => "its file couldn't be read".into(),
                         (None, false) => "its file is missing".into(),
                     };
-                    self.report.skip_named("videos AniCraft can't play", format!("{shown}: {why}{length}"));
+                    self.report.skip_named("videos ADD Ani can't play", format!("{shown}: {why}{length}"));
                     None
                 }
             };
@@ -1339,7 +1339,7 @@ impl<'a> Builder<'a> {
             craft_xfl::sound::SyncMode::Event => SoundSync::Event,
         };
         fs.looping = native.looping();
-        fs.repeat = native.repeat().unwrap_or(1).clamp(1, anicraft_doc::sound::MAX_REPEAT);
+        fs.repeat = native.repeat().unwrap_or(1).clamp(1, add_ani_doc::sound::MAX_REPEAT);
         fs.effect = self.sound_effect(&native);
         if native.has_in_point() || native.has_out_point() {
             self.report.skip("sound in and out points (played whole)");
@@ -1365,7 +1365,7 @@ impl<'a> Builder<'a> {
         };
         let points: Vec<EnvelopePoint> = frame
             .envelope_points()
-            .take(anicraft_doc::sound::MAX_ENVELOPE_POINTS)
+            .take(add_ani_doc::sound::MAX_ENVELOPE_POINTS)
             .map(|point| {
                 let level = |value: Option<f32>| value.map_or(1.0, |value| value / 32_768.0);
                 EnvelopePoint::new(f64::from(point.mark44().unwrap_or(0.0)) / 44_100.0, level(point.level0()), level(point.level1()))
@@ -1453,7 +1453,7 @@ impl<'a> Builder<'a> {
         let base = item
             .linkage_base_class()
             .map(str::trim)
-            .filter(|base| anicraft_doc::actions::valid_class_name(base))
+            .filter(|base| add_ani_doc::actions::valid_class_name(base))
             .unwrap_or("");
         let l = Linkage { class: class.to_string(), base: base.to_string() };
         if l.check().is_err() {
@@ -1502,7 +1502,7 @@ impl<'a> Builder<'a> {
             _ => Language::ActionScript3,
         };
         if let Some(class) = settings.document_class {
-            if anicraft_doc::actions::valid_class_name(&class) {
+            if add_ani_doc::actions::valid_class_name(&class) {
                 self.doc.document_class = class.to_string();
                 self.report.keep("document class");
             } else {
@@ -1521,14 +1521,14 @@ impl<'a> Builder<'a> {
             let short = name.rsplit('/').next().unwrap_or(&name).to_string();
             let scale_grid = self.scale_grid(craft_xfl::document::SymbolItem::new(&item));
             self.doc.library.push(Arc::new(Symbol { id, name: short, kind, linkage, scale_grid, scale_grid_kept: None, timeline }));
-            self.place_in_folder(&name, anicraft_doc::LibraryItem::Symbol(id));
+            self.place_in_folder(&name, add_ani_doc::LibraryItem::Symbol(id));
         }
     }
 
     /// The Library's folders (`<folders>`, so empty ones come across too), each a path such as
     /// `Characters/Hero` (ADR 0050).
     fn register_folders(&mut self, root: &X) {
-        for folder in craft_xfl::document::library_folders(root).take(anicraft_doc::library::MAX_FOLDERS) {
+        for folder in craft_xfl::document::library_folders(root).take(add_ani_doc::library::MAX_FOLDERS) {
             if let Some(path) = folder.name() {
                 self.doc.ensure_folder_path(path);
             }
@@ -1537,11 +1537,11 @@ impl<'a> Builder<'a> {
 
     /// Puts `item` in the folder its library name's path names (`Characters/Ball` is in
     /// `Characters`), made if `<folders>` didn't list it.
-    fn place_in_folder(&mut self, name: &str, item: anicraft_doc::LibraryItem) {
+    fn place_in_folder(&mut self, name: &str, item: add_ani_doc::LibraryItem) {
         if let Some((dir, _)) = name.rsplit_once('/')
             && let Some(f) = self.doc.ensure_folder_path(dir)
         {
-            self.doc.place_entry(anicraft_doc::LibraryEntry::Item(item), Some(f));
+            self.doc.place_entry(add_ani_doc::LibraryEntry::Item(item), Some(f));
         }
     }
 }
@@ -1571,7 +1571,7 @@ fn import_from_with_budget<'a>(read: &'a Reader<'a>, fonts: Option<&'a Fonts>, b
     let bytes = read("DOMDocument.xml")?.ok_or_else(|| XflError::NotXfl("no DOMDocument.xml".into()))?;
     let parsed = craft_xfl::document::Document::parse(&bytes).map_err(xml::from_craft_error)?;
     let (schema, xml_root) =
-        parsed.into_parts(craft_xfl::document::ModelLimits { max_timelines: anicraft_doc::MAX_SCENES, max_layers_per_timeline: MAX_LAYERS });
+        parsed.into_parts(craft_xfl::document::ModelLimits { max_timelines: add_ani_doc::MAX_SCENES, max_layers_per_timeline: MAX_LAYERS });
     let root = xml::from_craft_xml_owned_local_names(xml_root)?;
     if root.name != "DOMDocument" {
         return Err(XflError::NotXfl(format!("the root element is <{}>", root.name)));
@@ -1613,7 +1613,7 @@ fn import_from_with_budget<'a>(read: &'a Reader<'a>, fonts: Option<&'a Fonts>, b
     b.register_symbols(&root)?;
     b.build_symbols();
     // Every DOMTimeline is a scene, in order.
-    let scenes: Vec<&X> = root.list("timelines").iter().filter(|t| t.name == "DOMTimeline").take(anicraft_doc::MAX_SCENES).collect();
+    let scenes: Vec<&X> = root.list("timelines").iter().filter(|t| t.name == "DOMTimeline").take(add_ani_doc::MAX_SCENES).collect();
     for (i, (tl, schema_timeline)) in scenes.iter().zip(&schema.timelines).enumerate() {
         let name: String =
             tl.attr("name").filter(|n| !n.trim().is_empty()).map_or_else(|| format!("Scene {}", i + 1), |n| n.chars().take(256).collect());
@@ -1654,7 +1654,7 @@ fn fla_from(data: &[u8], fonts: Option<&Fonts>) -> Result<(Document, Report), Xf
     }
     if data.starts_with(&OLE_MAGIC) {
         return Err(XflError::NotXfl(
-            "this .fla was saved by Flash CS4 or earlier, in a format AniCraft can't read: open it in Animate and save it again".into(),
+            "this .fla was saved by Flash CS4 or earlier, in a format ADD Ani can't read: open it in Animate and save it again".into(),
         ));
     }
     // Flash and Animate write end records that overstate the directory's size (#356): the

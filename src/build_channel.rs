@@ -14,10 +14,10 @@ pub fn is_nightly_version(version: &str) -> bool {
         && parts[3].strip_prefix('g').is_some_and(|sha| sha.len() == 12 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
 }
 
-/// The Windows icon embedded in `anicraft.exe`: the Nightly tile has its own, so Explorer and the
+/// The Windows icon embedded in `add-ani.exe`: the Nightly tile has its own, so Explorer and the
 /// taskbar never show the stable icon for it.
 pub fn windows_icon_path(nightly: bool) -> &'static str {
-    if nightly { "assets/app-icon/anicraft-nightly.ico" } else { "assets/app-icon/anicraft.ico" }
+    if nightly { "assets/app-icon/add-ani-nightly.ico" } else { "assets/app-icon/add-ani.ico" }
 }
 
 #[cfg(test)]
@@ -25,8 +25,8 @@ mod tests {
     use super::*;
     #[test]
     fn windows_resource_uses_the_flavor_specific_icon_without_changing_stable() {
-        assert_eq!(windows_icon_path(false), "assets/app-icon/anicraft.ico");
-        assert_eq!(windows_icon_path(true), "assets/app-icon/anicraft-nightly.ico");
+        assert_eq!(windows_icon_path(false), "assets/app-icon/add-ani.ico");
+        assert_eq!(windows_icon_path(true), "assets/app-icon/add-ani-nightly.ico");
     }
 
     #[test]

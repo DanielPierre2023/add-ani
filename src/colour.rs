@@ -15,7 +15,7 @@
 
 use crate::a11y::Named;
 use crate::theme::{T, Type, text, to_color32, with_type};
-use anicraft_engine::doc::Rgba;
+use add_ani_engine::doc::Rgba;
 use egui::{Color32, Id, Pos2, Rect, Response, Sense, Stroke, StrokeKind, pos2, vec2};
 
 /// One palette cell, in points.
@@ -107,7 +107,7 @@ struct Recent {
 }
 
 fn recent_id() -> Id {
-    Id::unique("anicraft.colour.recent")
+    Id::unique("add-ani.colour.recent")
 }
 
 fn remember(ctx: &egui::Context, popup: Id, c: [u8; 3]) {
@@ -138,7 +138,7 @@ struct Dropper {
 }
 
 fn dropper_id() -> Id {
-    Id::unique("anicraft.colour.dropper")
+    Id::unique("add-ani.colour.dropper")
 }
 
 fn dropper(ctx: &egui::Context) -> Dropper {
@@ -268,7 +268,7 @@ pub(crate) fn name_popup(ui: &egui::Ui, name: &str) {
 /// `close_on_pick`, a click on a swatch is the choice and closes the popup (#570); a picker
 /// that is one part of a larger popup (a gradient's colour stop) stays open instead.
 pub(crate) fn picker(ui: &mut egui::Ui, popup: Id, c: &mut [u8; 4], alpha: bool, none: Option<&mut bool>, close_on_pick: bool) -> bool {
-    let view_id = Id::unique("anicraft.colour.view");
+    let view_id = Id::unique("add-ani.colour.view");
     let mut view: View = ui.data(|d| d.get_temp(view_id)).unwrap_or_default();
     let mut changed = false;
     // The eyedropper: this picker is the one a click on the stage gives its colour to; the
@@ -455,7 +455,7 @@ fn document_colours(ctx: &egui::Context) -> Vec<([u8; 3], String)> {
     crate::swatches_panel::for_pickers(ctx)
         .iter()
         .filter_map(|s| match &s.paint {
-            anicraft_engine::doc::SwatchPaint::Solid { color } => Some(([b(color.r), b(color.g), b(color.b)], s.name.clone())),
+            add_ani_engine::doc::SwatchPaint::Solid { color } => Some(([b(color.r), b(color.g), b(color.b)], s.name.clone())),
             _ => None,
         })
         .take((COLS + 1) * DOC_ROWS)
@@ -636,7 +636,7 @@ mod tests {
         click(&ctx, &mut c, back);
         let (_, t) = frame(&ctx, &mut c, Vec::new());
         assert!(find(&t, "Colour swatches").is_some());
-        ctx.data_mut(|d| d.remove::<View>(Id::unique("anicraft.colour.view")));
+        ctx.data_mut(|d| d.remove::<View>(Id::unique("add-ani.colour.view")));
     }
 
     /// #570: a swatch clicked in a colour button's picker is the choice: the colour changes and

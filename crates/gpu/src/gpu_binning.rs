@@ -17,7 +17,7 @@
 //! as the CPU's, bit for bit in everything but rounding (a test compares them per pixel).
 
 use crate::binning::{HAIRLINE_MARGIN, Range, TILE, hairline_tiles};
-use anicraft_render::Fill;
+use add_ani_render::Fill;
 use rayon::prelude::*;
 
 /// An op that is a hairline (`bin.wgsl` › `HAIRLINE_BIT`).
@@ -103,7 +103,7 @@ fn info(f: &Fill, tiles_x: u32, tiles_y: u32) -> Info {
 /// At most how many tiles a hairline segment reaches (`binning.rs` › `hairline_tiles`), with a
 /// pixel more reach than the binning's, whatever the GPU's rounding: the tiles of its padded
 /// box (most segments are short), or row by row for a long one, where the box would be loose.
-fn hairline_pieces(a: anicraft_geom::Vec2, b: anicraft_geom::Vec2, r: &Range) -> u64 {
+fn hairline_pieces(a: add_ani_geom::Vec2, b: add_ani_geom::Vec2, r: &Range) -> u64 {
     if !(a.is_finite() && b.is_finite()) {
         return 0;
     }
@@ -122,7 +122,7 @@ fn hairline_pieces(a: anicraft_geom::Vec2, b: anicraft_geom::Vec2, r: &Range) ->
 /// At most how many pieces edge `a → b` gives (`binning.rs` › `split_edge` and `steps`): one
 /// per tile row it spans, one more per column boundary it crosses, a left-edge step per column
 /// boundary it passes, and one for where it meets the next edge; with slack for rounding.
-fn edge_pieces(a: anicraft_geom::Vec2, b: anicraft_geom::Vec2, r: &Range) -> u64 {
+fn edge_pieces(a: add_ani_geom::Vec2, b: add_ani_geom::Vec2, r: &Range) -> u64 {
     if !(a.is_finite() && b.is_finite()) {
         return 0;
     }
@@ -314,8 +314,8 @@ impl Pipelines {
         let entry = |binding: u32, ty: wgpu::BufferBindingType| wgpu::BindGroupLayoutEntry { binding, visibility: wgpu::ShaderStages::COMPUTE, ty: wgpu::BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None }, count: None };
         let rw = wgpu::BufferBindingType::Storage { read_only: false };
         let bin_entries = [entry(0, wgpu::BufferBindingType::Uniform), entry(1, wgpu::BufferBindingType::Storage { read_only: true }), entry(2, rw), entry(3, rw), entry(4, rw)];
-        let ([count, scatter, tiles], layout) = pipelines(device, "anicraft-bin", include_str!("bin.wgsl"), &bin_entries, ["count", "scatter", "tiles"]);
-        let ([scan_blocks, scan_add], scan_layout) = pipelines(device, "anicraft-scan", include_str!("scan.wgsl"), &[entry(0, wgpu::BufferBindingType::Uniform), entry(1, rw)], ["scan_blocks", "scan_add"]);
+        let ([count, scatter, tiles], layout) = pipelines(device, "add-ani-bin", include_str!("bin.wgsl"), &bin_entries, ["count", "scatter", "tiles"]);
+        let ([scan_blocks, scan_add], scan_layout) = pipelines(device, "add-ani-scan", include_str!("scan.wgsl"), &[entry(0, wgpu::BufferBindingType::Uniform), entry(1, rw)], ["scan_blocks", "scan_add"]);
         Pipelines { count, scatter, tiles, layout, scan_blocks, scan_add, scan_layout }
     }
 }
@@ -402,7 +402,7 @@ pub(crate) fn record(device: &wgpu::Device, queue: &wgpu::Queue, pipes: &Pipelin
     let params: [u32; 16] = [tiles_x, tiles_y, plan.op_rows, tiles, n, plan.piece_cap, entries_at, 0, a[0], a[1], a[2], a[3], a[4], a[5], 0, 0];
     let ubuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("bin-params"), contents: bytemuck::cast_slice(&params), usage: wgpu::BufferUsages::UNIFORM });
     let bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("anicraft-bin"),
+        label: Some("add-ani-bin"),
         layout: &pipes.layout,
         entries: &[
             wgpu::BindGroupEntry { binding: 0, resource: ubuf.as_entire_binding() },
@@ -417,14 +417,14 @@ pub(crate) fn record(device: &wgpu::Device, queue: &wgpu::Queue, pipes: &Pipelin
         .map(|l| {
             let u = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("scan-params"), contents: bytemuck::cast_slice(l), usage: wgpu::BufferUsages::UNIFORM });
             let b = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("anicraft-scan"),
+                label: Some("add-ani-scan"),
                 layout: &pipes.scan_layout,
                 entries: &[wgpu::BindGroupEntry { binding: 0, resource: u.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: work.as_entire_binding() }],
             });
             (b, l[3].div_ceil(SCAN_BLOCK))
         })
         .collect();
-    let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("anicraft-bin"), timestamp_writes: None });
+    let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("add-ani-bin"), timestamp_writes: None });
     let rows = groups(plan.op_rows, 64);
     pass.set_pipeline(&pipes.count);
     pass.set_bind_group(0, &bind, &[]);

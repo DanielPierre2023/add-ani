@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::find::tests::{Build, movie};
-use anicraft_doc::{LayerKind, Paint, Rgba, SymbolKind};
+use add_ani_doc::{LayerKind, Paint, Rgba, SymbolKind};
 use serde_json::json;
 
 fn keys_of(t: &Tree) -> Vec<(usize, NodeKind, String)> {

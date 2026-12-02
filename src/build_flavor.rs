@@ -9,12 +9,12 @@ pub enum BuildFlavor {
     NightlyV1,
 }
 
-pub const COMPILED: BuildFlavor = if cfg!(anicraft_nightly_v1) { BuildFlavor::NightlyV1 } else { BuildFlavor::Stable };
+pub const COMPILED: BuildFlavor = if cfg!(add_ani_nightly_v1) { BuildFlavor::NightlyV1 } else { BuildFlavor::Stable };
 
 pub fn require_profile(flavor: BuildFlavor, profile: &Profile) -> Result<(), String> {
     match (flavor, profile.is_nightly()) {
-        (BuildFlavor::NightlyV1, false) => Err(tr!("Open AniCraft Nightly from ArtCraft Launcher").into()),
-        (BuildFlavor::Stable, true) => Err(tr!("This is a stable AniCraft build; nightly-v1 requires the nightly build").into()),
+        (BuildFlavor::NightlyV1, false) => Err(tr!("Open ADD Ani Nightly from ADD Launcher").into()),
+        (BuildFlavor::Stable, true) => Err(tr!("This is a stable ADD Ani build; nightly-v1 requires the nightly build").into()),
         _ => Ok(()),
     }
 }
@@ -53,7 +53,7 @@ mod tests {
     fn nightly_build_without_a_profile_is_refused_before_startup() {
         let started = std::cell::Cell::new(false);
         let result = require_profile(BuildFlavor::NightlyV1, &Profile::Stable).map(|()| started.set(true));
-        assert!(result.unwrap_err().contains("ArtCraft Launcher"));
+        assert!(result.unwrap_err().contains("ADD Launcher"));
         assert!(!started.get());
     }
 

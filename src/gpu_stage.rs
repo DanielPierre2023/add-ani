@@ -1,5 +1,5 @@
 //! The GPU stage switch (ADR 0019, ADR 0029, ADR 0032). With the `gpu-stage` feature (on by
-//! default), the stage is drawn by the wgpu renderer (`anicraft-gpu`) unless Preferences ›
+//! default), the stage is drawn by the wgpu renderer (`add-ani-gpu`) unless Preferences ›
 //! Stage › Renderer chooses the CPU: it starts off the UI thread (the CPU draws until it is
 //! ready), draws masks, groups, blend modes, bitmaps and filters, and the CPU oracle draws a
 //! tile it can't (nesting or bitmap counts past its limits) and everything when the GPU is
@@ -22,11 +22,11 @@
 //! count afresh. When the window's own device was lost there is nothing to retry on: the window
 //! closes to open again another way (`gpu_watch`).
 //!
-//! `ANICRAFT_STAGE_RENDERER=gpu|cpu` overrides the preference (also in `--screenshot` runs,
+//! `ADD_ANI_STAGE_RENDERER=gpu|cpu` overrides the preference (also in `--screenshot` runs,
 //! which otherwise use default preferences).
 
 use crate::prefs::StageRenderer;
-use anicraft_engine::render_service::{NativeImage, RenderService};
+use add_ani_engine::render_service::{NativeImage, RenderService};
 
 /// Where the GPU stage is.
 #[derive(Clone, Debug, PartialEq)]
@@ -118,7 +118,7 @@ pub const AVAILABLE: bool = cfg!(gpu_stage);
 
 /// The renderer the user asked for, after the environment override.
 pub fn wanted(pref: StageRenderer) -> StageRenderer {
-    match std::env::var("ANICRAFT_STAGE_RENDERER").ok().map(|v| v.to_ascii_lowercase()).as_deref() {
+    match std::env::var("ADD_ANI_STAGE_RENDERER").ok().map(|v| v.to_ascii_lowercase()).as_deref() {
         Some("gpu") => StageRenderer::Gpu,
         Some("cpu") => StageRenderer::Cpu,
         _ => pref,
@@ -130,7 +130,7 @@ pub fn wanted(pref: StageRenderer) -> StageRenderer {
 /// The gate stage work on the window's device is submitted through: open while the window's
 /// thread runs the app's frame, closed while it may be reconfiguring a surface.
 #[cfg(gpu_stage)]
-static GATE: std::sync::OnceLock<std::sync::Arc<anicraft_gpu::SubmitGate>> = std::sync::OnceLock::new();
+static GATE: std::sync::OnceLock<std::sync::Arc<add_ani_gpu::SubmitGate>> = std::sync::OnceLock::new();
 /// The window a waiting submission asks for a frame (the window opens again with a new one
 /// after its device was lost, ADR 0092).
 #[cfg(gpu_stage)]
@@ -140,7 +140,7 @@ static WAKE: std::sync::Mutex<Option<egui::Context>> = std::sync::Mutex::new(Non
 static GATE_TIMEOUTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 #[cfg(gpu_stage)]
-fn gate(ctx: &egui::Context) -> &'static std::sync::Arc<anicraft_gpu::SubmitGate> {
+fn gate(ctx: &egui::Context) -> &'static std::sync::Arc<add_ani_gpu::SubmitGate> {
     use std::sync::PoisonError;
     let mut wake = WAKE.lock().unwrap_or_else(PoisonError::into_inner);
     if wake.as_ref() != Some(ctx) {
@@ -148,7 +148,7 @@ fn gate(ctx: &egui::Context) -> &'static std::sync::Arc<anicraft_gpu::SubmitGate
     }
     drop(wake);
     GATE.get_or_init(|| {
-        std::sync::Arc::new(anicraft_gpu::SubmitGate::new(|| {
+        std::sync::Arc::new(add_ani_gpu::SubmitGate::new(|| {
             let ctx = WAKE.lock().unwrap_or_else(PoisonError::into_inner).clone();
             if let Some(ctx) = ctx {
                 ctx.request_repaint();
@@ -175,7 +175,7 @@ pub fn in_frame(ctx: &egui::Context) -> InFrame {
         let said = GATE_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed);
         if timeouts > 0 && (said == 0 || timeouts >= said.saturating_mul(10)) {
             GATE_TIMEOUTS.store(timeouts, std::sync::atomic::Ordering::Relaxed);
-            crate::startup::line(&format!("stage work was submitted without waiting for a frame {timeouts} time(s) (the window drew none for {} ms)", anicraft_gpu::SUBMIT_WAIT.as_millis()));
+            crate::startup::line(&format!("stage work was submitted without waiting for a frame {timeouts} time(s) (the window drew none for {} ms)", add_ani_gpu::SUBMIT_WAIT.as_millis()));
         }
     }
     InFrame(())
@@ -275,7 +275,7 @@ impl GpuStage {
 /// The status bar's words for a notice.
 pub fn notice_text(n: &Notice) -> String {
     match n {
-        Notice::Stopped { retry_in: Some(s) } => tr!("The graphics card stopped drawing the stage, so the CPU draws it now; AniCraft tries the graphics card again in {seconds} s.", seconds = s.round() as u32),
+        Notice::Stopped { retry_in: Some(s) } => tr!("The graphics card stopped drawing the stage, so the CPU draws it now; ADD Ani tries the graphics card again in {seconds} s.", seconds = s.round() as u32),
         Notice::Stopped { retry_in: None } => tr!("The graphics card stopped drawing the stage, so the CPU draws it for the rest of this session.").into(),
         Notice::Back => tr!("The graphics card draws the stage again.").into(),
     }
@@ -284,8 +284,8 @@ pub fn notice_text(n: &Notice) -> String {
 #[cfg(gpu_stage)]
 mod imp {
     use super::{NativeTile, Notice, Retry, State};
-    use anicraft_engine::render_service::{NativeImage, Raster, Rasterizer, RenderService};
-    use anicraft_gpu::{GpuError, GpuRenderer, GpuTexture, Output};
+    use add_ani_engine::render_service::{NativeImage, Raster, Rasterizer, RenderService};
+    use add_ani_gpu::{GpuError, GpuRenderer, GpuTexture, Output};
     use eframe::egui_wgpu::{RenderState, Renderer};
     use std::sync::{Arc, mpsc};
 
@@ -454,7 +454,7 @@ mod imp {
                 let c = ctx.clone();
                 let window = self.window.clone();
                 let starter = self.starter.clone();
-                let spawned = std::thread::Builder::new().name("anicraft-gpu-start".into()).spawn(move || {
+                let spawned = std::thread::Builder::new().name("add-ani-gpu-start".into()).spawn(move || {
                     let _ = tx.send(starter(window));
                     c.request_repaint();
                 });
@@ -519,8 +519,8 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use anicraft_engine::doc::sample;
-        use anicraft_engine::render_service::DEFAULT_CACHE_BYTES;
+        use add_ani_engine::doc::sample;
+        use add_ani_engine::render_service::DEFAULT_CACHE_BYTES;
         use std::sync::Mutex;
         use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -549,7 +549,7 @@ mod imp {
                     if let Some(e) = self.broken() {
                         return Err(format!("GPU error: {e}"));
                     }
-                    let (p, st) = anicraft_engine::render::render(dl, view).map_err(|e| e.to_string())?;
+                    let (p, st) = add_ani_engine::render::render(dl, view).map_err(|e| e.to_string())?;
                     Ok((Raster::Premul8(p.to_premul_rgba8()), st))
                 })
             }
@@ -605,7 +605,7 @@ mod imp {
 
         fn draws_on_gpu(svc: &RenderService) -> bool {
             let doc = sample::demo();
-            let view = anicraft_engine::render::View::stage(&doc, 0.25);
+            let view = add_ani_engine::render::View::stage(&doc, 0.25);
             // A new document state each time, so no cached picture answers.
             static STATE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
             let state = STATE.fetch_add(1, Ordering::SeqCst);
@@ -691,7 +691,7 @@ mod tests {
         let ctx = egui::Context::default();
         let frame = in_frame(&ctx);
         let gate = GATE.get().cloned().unwrap();
-        let submit = |gate: &std::sync::Arc<anicraft_gpu::SubmitGate>| {
+        let submit = |gate: &std::sync::Arc<add_ani_gpu::SubmitGate>| {
             let g = gate.clone();
             std::thread::spawn(move || g.run(|| ()))
         };

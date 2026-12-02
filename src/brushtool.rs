@@ -8,11 +8,11 @@
 use crate::app::{App, Drag, Tool};
 use crate::pathtools::Xf;
 use crate::theme::{T, to_color32};
-use anicraft_engine::cmds_brush::PaintMode;
-use anicraft_engine::brush_library::{BrushPreset, Shape};
-use anicraft_engine::geom::brush::{TipShape, size_factor};
-use anicraft_engine::geom::pressure::PressureCurve;
-use anicraft_engine::geom::{Affine, Vec2};
+use add_ani_engine::cmds_brush::PaintMode;
+use add_ani_engine::brush_library::{BrushPreset, Shape};
+use add_ani_engine::geom::brush::{TipShape, size_factor};
+use add_ani_engine::geom::pressure::PressureCurve;
+use add_ani_engine::geom::{Affine, Vec2};
 use egui::{Pos2, Stroke};
 use serde_json::json;
 
@@ -177,7 +177,7 @@ impl BrushOptions {
 
     /// The tip mapped onto the stage, for previews: unit circle or square → the tip at `at`.
     pub fn tip_to_stage(&self, at: Vec2, factor: f32) -> Affine {
-        let tip = anicraft_engine::geom::brush::Tip { shape: self.shape, size: self.size * factor, angle: self.angle, roundness: self.roundness / 100.0 };
+        let tip = add_ani_engine::geom::brush::Tip { shape: self.shape, size: self.size * factor, angle: self.angle, roundness: self.roundness / 100.0 };
         Affine::translate(at.x, at.y).mul(&tip.to_stage())
     }
 
@@ -245,14 +245,14 @@ pub fn frame_pressure(ctx: &egui::Context) -> Option<f32> {
 /// touch events carry only pressure, and winit 0.30 reports tilt only on iOS, so on the desktop
 /// this is `None` until they carry it. When it isn't, the Tilt options appear (see
 /// [`App::pen_tilt_seen`]).
-pub fn frame_tilt(ctx: &egui::Context) -> Option<anicraft_engine::geom::brush::Tilt> {
+pub fn frame_tilt(ctx: &egui::Context) -> Option<add_ani_engine::geom::brush::Tilt> {
     // No egui event carries a tilt yet; this is where it is read once one does.
     let _ = ctx;
     None
 }
 
 /// Notes a tilt reported this frame, so the Tilt options show from then on.
-pub fn note_tilt(app: &mut App, tilt: Option<anicraft_engine::geom::brush::Tilt>) {
+pub fn note_tilt(app: &mut App, tilt: Option<add_ani_engine::geom::brush::Tilt>) {
     if tilt.is_some() {
         app.pen_tilt_seen = true;
     }
@@ -317,7 +317,7 @@ pub fn sample(app: &mut App, p: Vec2, pressure: Option<f32>, xf: Xf, now: f64) {
     }
     let pr = app.pen_pressure;
     let far = app.brush_samples.last().is_none_or(|(l, lp)| l.distance(p) * xf.zoom >= 0.5 || (pr.unwrap_or(1.0) - lp.unwrap_or(1.0)).abs() > 0.05);
-    if far && app.brush_samples.len() < anicraft_engine::geom::brush::MAX_SAMPLES {
+    if far && app.brush_samples.len() < add_ani_engine::geom::brush::MAX_SAMPLES {
         app.brush_samples.push((p, pr));
     }
 }
@@ -451,9 +451,9 @@ pub fn draw_overlay(app: &App, painter: &egui::Painter, xf: Xf, hover: Option<Po
 /// Opaque ink is the convex sweep the Eraser shares. A wash is one coverage image at that
 /// alpha, so the pen-down ink matches the ink after you lift (ADR 0102); `slot` names its
 /// texture (the stroke in hand is 0, strokes waiting to be painted come after, ADR 0129).
-pub(crate) fn draw_ink(painter: &egui::Painter, xf: Xf, tip: &BrushOptions, samples: &[(Vec2, Option<f32>)], paint: anicraft_engine::doc::Rgba, alpha: f32, slot: usize) {
+pub(crate) fn draw_ink(painter: &egui::Painter, xf: Xf, tip: &BrushOptions, samples: &[(Vec2, Option<f32>)], paint: add_ani_engine::doc::Rgba, alpha: f32, slot: usize) {
     if (alpha * 255.0).round() >= 255.0 {
-        let color = to_color32(anicraft_engine::doc::Rgba { a: 1.0, ..paint });
+        let color = to_color32(add_ani_engine::doc::Rgba { a: 1.0, ..paint });
         draw_sweep(painter, xf, tip, samples, color);
     } else {
         draw_sweep_alpha(painter, xf, tip, samples, paint, alpha, slot);
@@ -516,7 +516,7 @@ fn sweep_hulls(xf: Xf, o: &BrushOptions, samples: &[(Vec2, Option<f32>)]) -> Vec
 
 /// The same sweep as one coverage image, tinted at `alpha`. Overlapping pieces keep the
 /// greater coverage, so a crossing in one stroke stays one alpha.
-fn draw_sweep_alpha(painter: &egui::Painter, xf: Xf, o: &BrushOptions, samples: &[(Vec2, Option<f32>)], paint: anicraft_engine::doc::Rgba, alpha: f32, slot: usize) {
+fn draw_sweep_alpha(painter: &egui::Painter, xf: Xf, o: &BrushOptions, samples: &[(Vec2, Option<f32>)], paint: add_ani_engine::doc::Rgba, alpha: f32, slot: usize) {
     if alpha <= 0.0 {
         return;
     }
@@ -555,14 +555,14 @@ fn draw_sweep_alpha(painter: &egui::Painter, xf: Xf, o: &BrushOptions, samples: 
     }
     let image = egui::ColorImage::new([w, h], pixels);
     let tex = sweep_texture(painter.ctx(), image, slot);
-    let tint = to_color32(anicraft_engine::doc::Rgba { a: alpha, ..paint });
+    let tint = to_color32(add_ani_engine::doc::Rgba { a: alpha, ..paint });
     painter.image(tex.id(), view, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), tint);
 }
 
 /// One reused texture for the live wash, so a stroke does not leak a texture every frame (and
 /// one for each stroke that waits to be painted: a few at most).
 fn sweep_texture(ctx: &egui::Context, image: egui::ColorImage, slot: usize) -> egui::TextureHandle {
-    let id = if slot == 0 { egui::Id::unique("anicraft.brush.sweep") } else { egui::Id::unique(("anicraft.brush.sweep", slot)) };
+    let id = if slot == 0 { egui::Id::unique("add-ani.brush.sweep") } else { egui::Id::unique(("add-ani.brush.sweep", slot)) };
     let options = egui::TextureOptions::LINEAR;
     if let Some(mut tex) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         tex.set(image, options);
@@ -670,13 +670,13 @@ mod tests {
     #[test]
     fn a_wash_is_previewed_as_one_reused_image_and_opaque_ink_is_not() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.tool = Tool::Brush;
         app.drag = Drag::Brush;
         // A stroke that crosses itself, with a dab's worth of pressure readings.
         app.brush_samples = vec![(Vec2::new(40.0, 40.0), Some(0.8)), (Vec2::new(160.0, 120.0), Some(0.6)), (Vec2::new(40.0, 120.0), None), (Vec2::new(160.0, 40.0), Some(0.9))];
         let xf = Xf { origin: egui::pos2(20.0, 20.0), zoom: 1.5 };
-        let sweep = egui::Id::unique("anicraft.brush.sweep");
+        let sweep = egui::Id::unique("add-ani.brush.sweep");
         let texture = |ctx: &egui::Context| ctx.data(|d| d.get_temp::<egui::TextureHandle>(sweep));
         let frame = |app: &App| {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0))), ..Default::default() };
@@ -685,11 +685,11 @@ mod tests {
             out.shapes.len()
         };
         // Opaque: the convex sweep, no image.
-        app.s.style.set_fill_color(anicraft_engine::doc::Rgba::new(1.0, 0.0, 0.0, 1.0));
+        app.s.style.set_fill_color(add_ani_engine::doc::Rgba::new(1.0, 0.0, 0.0, 1.0));
         let opaque_shapes = frame(&app);
         assert!(opaque_shapes > 1 && texture(&ctx).is_none(), "opaque ink needs no coverage image");
         // A wash: one image for the whole stroke (plus the tip under the pointer).
-        app.s.style.set_fill_color(anicraft_engine::doc::Rgba::new(1.0, 0.0, 0.0, 0.5));
+        app.s.style.set_fill_color(add_ani_engine::doc::Rgba::new(1.0, 0.0, 0.0, 0.5));
         let wash_shapes = frame(&app);
         let first = texture(&ctx).expect("the wash is drawn from a coverage image");
         let [w, h] = first.size();
@@ -700,7 +700,7 @@ mod tests {
         // Pressure as opacity previews at the average, and a clear colour draws nothing.
         options_mut(&mut app).pressure_opacity = true;
         frame(&app);
-        app.s.style.set_fill_color(anicraft_engine::doc::Rgba::new(1.0, 0.0, 0.0, 0.0));
+        app.s.style.set_fill_color(add_ani_engine::doc::Rgba::new(1.0, 0.0, 0.0, 0.0));
         options_mut(&mut app).pressure_opacity = false;
         assert!(frame(&app) < wash_shapes, "a clear fill has no ink to preview");
         // A view so far in that the stroke is larger than the image may be: still bounded.
@@ -722,7 +722,7 @@ mod tests {
 
     #[test]
     fn presets_go_in_and_out_of_the_options() {
-        let ink = anicraft_engine::brush_library::builtin("ink_pen").unwrap();
+        let ink = add_ani_engine::brush_library::builtin("ink_pen").unwrap();
         let mut o = BrushOptions { mode: PaintMode::Behind, velocity: true, ..BrushOptions::default() };
         assert!(!o.matches(&ink));
         o.apply(&ink);

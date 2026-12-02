@@ -2,7 +2,7 @@
 //! deletion with its confirmations, unused items, smoothing, the file format and undo.
 
 use crate::Session;
-use anicraft_doc::{BitmapId, ElementKind, FolderId, LibraryEntry, LibraryItem, SymbolId, sample};
+use add_ani_doc::{BitmapId, ElementKind, FolderId, LibraryEntry, LibraryItem, SymbolId, sample};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -205,8 +205,8 @@ fn deleting_a_bitmap_or_a_sound_takes_its_uses() {
     for _ in 0..4 {
         px.extend_from_slice(&[255, 0, 0, 255]);
     }
-    let bytes = anicraft_render::encode_png(2, 2, &px).unwrap();
-    s.doc.bitmaps.push(Arc::new(anicraft_doc::Bitmap::from_png(id, "red.png", bytes).unwrap()));
+    let bytes = add_ani_render::encode_png(2, 2, &px).unwrap();
+    s.doc.bitmaps.push(Arc::new(add_ani_doc::Bitmap::from_png(id, "red.png", bytes).unwrap()));
     let el = run(&mut s, "library.place", json!({"bitmap": id.0}))["element"].as_u64().unwrap();
     let item = LibraryItem::Bitmap(id);
     assert_eq!(s.doc.library_uses().get(&item), Some(&1));
@@ -289,7 +289,7 @@ fn library_counts_stay_quick_on_a_large_document() {
     // 100 layers × 100 shapes keyed every 12 frames over 240 frames (200,000 element keys),
     // plus 1,000 symbols in 50 folders, each placed once. Measured, loosely bounded (CI varies);
     // the shell works these out once per document change, not per frame.
-    let mut s = Session::new(anicraft_doc::sample::stress(100, 100, 240));
+    let mut s = Session::new(add_ani_doc::sample::stress(100, 100, 240));
     // A new layer, so the symbol holds only the new rectangle (drawing selects it).
     run(&mut s, "layer.new", json!({}));
     run(&mut s, "draw.rect", json!({"x": 0, "y": 0, "w": 5, "h": 5}));

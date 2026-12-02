@@ -1,18 +1,8 @@
 <p align="center">
-  <a href="https://getartcraft.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/artcraft-logo-white.svg">
-      <img alt="ArtCraft" src="docs/brand/artcraft-logo.svg" width="200">
-    </picture>
-  </a>
+  <img src="assets/app-icon/hicolor/256x256/apps/com.addindividualsolutions.add-ani.png" width="128" height="128" alt="ADD Ani icon: the ADD mark with the ANI label">
 </p>
 
-
-<p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png" width="128" height="128" alt="AniCraft icon: an engraved rabbit on a yellow tile">
-</p>
-
-<h1 align="center">AniCraft</h1>
+<h1 align="center">ADD Ani</h1>
 
 <p align="center">
   <b>2D vector animation studio; an open-source, clean-room reimplementation of Adobe Animate, rebuilt in pure Rust.</b>
@@ -21,7 +11,7 @@
 <p align="center">
   A native 2D vector animation editor with timeline, layers, keyframes, classic and shape tweens,
   onion skinning, and an egui stage. It runs natively on macOS, Windows, Linux and FreeBSD,
-  and in the browser via WebAssembly. Built by the ArtCraft team.
+  and in the browser via WebAssembly. ADD Individual Solutions Ltd's version of AniCraft by the ArtCraft team.
 </p>
 
 <p align="center">
@@ -31,40 +21,39 @@
   <img alt="MCP server for agents" src="https://img.shields.io/badge/agents-MCP%20server-555555?style=flat-square">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-555555?style=flat-square">
   <br>
-  <a href="https://sonarcloud.io/project/overview?id=storytold_anicraft"><img alt="Scanned by SonarCloud" src="https://img.shields.io/badge/Scanned_by-SonarCloud-4b9fd5?style=flat-square&logo=sonarqubecloud&logoColor=white"></a>
-  <a href="https://coderabbit.ai"><img alt="Reviewed by CodeRabbit" src="https://img.shields.io/coderabbit/prs/github/storytold/anicraft?style=flat-square&label=Reviewed%20by%20CodeRabbit&logo=coderabbit"></a>
+  <a href="https://github.com/DanielPierre2023/add-ani/actions/workflows/build.yml"><img alt="Build" src="https://github.com/DanielPierre2023/add-ani/actions/workflows/build.yml/badge.svg"></a>
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://github.com/DanielPierre2023/add-ani/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/DanielPierre2023/add-ani/issues">Report a problem</a> ·
+  <a href="https://github.com/DanielPierre2023/add-ani">Source</a>
 </p>
 
-<p align="center">
-  <a href="https://getartcraft.com/apps/anicraft"><b>AniCraft on getartcraft.com</b></a> ·
-  <a href="https://getartcraft.com/">ArtCraft</a> ·
-  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
-</p>
+> **ADD Ani is ADD Individual Solutions Ltd's modified version of
+> [AniCraft](https://github.com/storytold/anicraft)** by the ArtCraft Team, under the same MIT OR
+> Apache-2.0 licence. It renames the product to ADD Ani, uses the ADD brand mark as its icon,
+> removes the ArtCraft brand and community links, adds a Romanian interface translation and builds
+> its Windows release with its own workflow. Documents, themes, brush libraries and plug-ins made
+> for AniCraft keep working. It is not made or endorsed by the ArtCraft Team. Details are in
+> [NOTICE](NOTICE).
 
 <br>
 
 <p align="center">
-  <img src="docs/images/shot-1-stage.png" alt="AniCraft with the sample animation open: the stage shows a ball, a star and a sun over hills at dusk; the timeline below has five layers with violet classic-tween spans, and the Properties panel shows the selected tween's easing curve" width="100%">
-  <br><sub><b>The sample animation</b>: stage, tools, timeline with classic tweens, and Properties with the easing curve · <code>cargo run</code></sub>
+  <img src="docs/images/shot-1-stage.png" alt="ADD Ani with the sample animation open: the stage shows a ball, a star and a sun over hills at dusk; the timeline below has five layers with violet classic-tween spans, and the Properties panel shows the selected tween's easing curve" width="100%">
+  <br><sub><b>The sample animation</b>: stage, tools, timeline with classic tweens, and Properties with the easing curve · <code>cargo run</code>. The screenshots in this README were taken of AniCraft, before the rename.</sub>
 </p>
-
-> [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Painters, animators, filmmakers,
-> illustrators, game makers &mdash; if you make things, you're one of us. **[Come say hi on Discord](https://discord.gg/artcraft).**
 
 <p align="center">
   <a href="#a-look-around">A look around</a> ·
-  <a href="#made-in-anicraft">Made in AniCraft</a> ·
-  <a href="#why-anicraft">Why AniCraft</a> ·
+  <a href="#made-in-add-ani">Made in ADD Ani</a> ·
+  <a href="#why-add-ani">Why ADD Ani</a> ·
   <a href="#features">Features</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#status">Status</a> ·
   <a href="#downloads">Downloads</a> ·
-  <a href="#the-crafting-apps">The Crafting Apps</a> ·
+  <a href="#help-and-feedback">Help and feedback</a> ·
   <a href="#license-and-credits">License</a>
 </p>
 
@@ -103,20 +92,20 @@
 </tr>
 </table>
 
-## Made in AniCraft
+## Made in ADD Ani
 
-The sample animation, exported as an animated GIF by AniCraft's own renderer from the command line
-(`anicraft-cli gif --sample --out sample.gif --scale 0.5`).
+The sample animation, exported as an animated GIF by ADD Ani's own renderer from the command line
+(`add-ani-cli gif --sample --out sample.gif --scale 0.5`).
 
 <p align="center">
   <img src="docs/images/sample-animation.gif" alt="The sample animation: a ball bounces and squashes across hills at dusk while a star spins and the sun pulses" width="640">
   <br><sub><b>Sample animation</b>: classic tweens with easing, symbols with their own timelines, 48 frames at 24 fps</sub>
 </p>
 
-## Why AniCraft
+## Why ADD Ani
 
 - **Familiar.** Stage, tools, timeline, layers, keyframes, Properties and Library are where your hands
-  expect them. If you know Adobe Animate or Flash, you already know AniCraft.
+  expect them. If you know Adobe Animate or Flash, you already know ADD Ani.
 - **Fast.** A pure Rust engine with a deterministic, analytic anti-aliasing CPU renderer, band-parallel
   rendering, a tiled stage and a background render worker. No Electron, no webview, no waiting.
 - **Robust.** No `unsafe` code (`unsafe_code = "forbid"`), no panics on input, every command fuzzed, and
@@ -154,24 +143,24 @@ The sample animation, exported as an animated GIF by AniCraft's own renderer fro
 ## Quick start
 
 ```sh
-git clone https://github.com/storytold/anicraft
-cd anicraft
+git clone https://github.com/DanielPierre2023/add-ani
+cd add-ani
 
 cargo run --release                                     # desktop app with the sample animation
 cargo run --release -- --screenshot shots/now.png       # draw ~120 frames, save the window, exit
-cargo run --release -p anicraft-cli -- info --sample
-cargo run --release -p anicraft-cli -- render --sample --frame 12 --out frame12.png
-cargo run --release -p anicraft-cli -- render-seq --sample --out-dir frames --scale 0.5
-cargo run --release -p anicraft-cli -- gif --sample --out animation.gif
-cargo run --release -p anicraft-cli -- commands         # the command registry as JSON
-cargo run --release -p anicraft-cli -- guide --out guide  # the user guide as HTML pages
-cargo run --release -p anicraft-cli -- exec --sample draw.rect '{"x":10,"y":10,"w":80,"h":40}' --save out.anicraft
-cargo run --release -p anicraft-cli -- serve --sample   # JSON-lines on stdin/stdout
+cargo run --release -p add-ani-cli -- info --sample
+cargo run --release -p add-ani-cli -- render --sample --frame 12 --out frame12.png
+cargo run --release -p add-ani-cli -- render-seq --sample --out-dir frames --scale 0.5
+cargo run --release -p add-ani-cli -- gif --sample --out animation.gif
+cargo run --release -p add-ani-cli -- commands         # the command registry as JSON
+cargo run --release -p add-ani-cli -- guide --out guide  # the user guide as HTML pages
+cargo run --release -p add-ani-cli -- exec --sample draw.rect '{"x":10,"y":10,"w":80,"h":40}' --save out.anicraft
+cargo run --release -p add-ani-cli -- serve --sample   # JSON-lines on stdin/stdout
 cargo test                                              # all crates
 ```
 
 The interface typefaces (Inter and JetBrains Mono) come from [storytold/craft-fonts](https://github.com/storytold/craft-fonts),
-an optional build input: `CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release` (an absolute path). Without it, AniCraft
+an optional build input: `CRAFT_FONTS_DIR="$PWD/../craft-fonts" cargo run --release` (an absolute path). Without it, ADD Ani
 uses egui's built-in fonts. See [`docs/development.md`](docs/development.md).
 
 The `serve` protocol takes one JSON request per line, `{"id": 1, "cmd": "timeline.insert_keyframe", "params": {"frame": 10}}`,
@@ -182,7 +171,7 @@ and answers with its status, `{"id": 1, "ok": true, "result": {}, "revision": 7,
 Register the MCP server with Claude Code:
 
 ```sh
-claude mcp add anicraft -- /path/to/anicraft-cli mcp \
+claude mcp add add-ani -- /path/to/add-ani-cli mcp \
   --automation-read-root /path/to/project --automation-write-root /path/to/project
 ```
 
@@ -197,7 +186,7 @@ The details, including the server entry for other MCP clients, are in [`docs/mcp
 > **Early alpha: not yet for production animation work.** The core document model, vector renderer,
 > egui shell, classic and shape tweens, and the first XFL and SVG imports work; much is still to come.
 
-[**docs/roadmap.md**](docs/roadmap.md) has the prioritised backlog, where every open pull request fits, and the honest status by dimension; [**docs/parity.md**](docs/parity.md) compares AniCraft with the reference app feature by feature.
+[**docs/roadmap.md**](docs/roadmap.md) has the prioritised backlog, where every open pull request fits, and the honest status by dimension; [**docs/parity.md**](docs/parity.md) compares ADD Ani with the reference app feature by feature.
 
 **What's missing:** ActionScript beyond the timeline subset (frame scripts are kept, and those
 that control the timeline run; ADR 0013), and motion tweens from XFL.
@@ -213,13 +202,13 @@ crates/render   L2  CPU oracle renderer (coverage accumulation, paints, strokes,
 crates/xfl      L2  XFL/FLA import: own XML + zip readers, edges → paths (ADR 0009)
 crates/svg      L2  SVG import: shapes, groups, use, styles, transforms, gradients → shapes
 crates/engine   L3  Session, undo (with gesture coalescing), command registry, .anicraft format
-crates/cli      L4  anicraft-cli: info/render/render-seq/commands/exec/run/new/serve/mcp
+crates/cli      L4  add-ani-cli: info/render/render-seq/commands/exec/run/new/serve/mcp
 src/            L5  egui shell (app, menus, stage, timeline, panels, theme)
 ```
 
 No code below `src/` depends on egui, eframe or windowing libraries.
 
-**New to AniCraft?** The [**user guide**](docs/guide/index.md) is written for artists: getting started, every
+**New to ADD Ani?** The [**user guide**](docs/guide/index.md) is written for artists: getting started, every
 workflow, a chapter for people [coming from Animate](docs/guide/coming-from-animate.md), and generated
 [command](docs/guide/reference/commands.md) and [shortcut](docs/guide/reference/shortcuts.md) references. It also
 opens offline from **Help › User Guide**.
@@ -233,126 +222,48 @@ with its licence in [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
 ## Downloads
 
-**New to AniCraft?** Download it from the [AniCraft page on getartcraft.com](https://getartcraft.com/apps/anicraft). That's the easiest way to install it.
+Each new version merged to `main` is published as a [GitHub release](https://github.com/DanielPierre2023/add-ani/releases/latest) for Windows:
 
-**Want a specific build or format?** On GitHub, the [latest release](https://github.com/storytold/anicraft/releases/latest) has the desktop packages listed below. Browse [all releases](https://github.com/storytold/anicraft/releases) for earlier versions and their notes. `<ver>` in the file names is the version number, and `SHA256SUMS.txt` lists a checksum for every file.
-
-### Windows
-
-| Build | Installer | Portable |
+| Windows | Installer | Portable |
 |---|---|---|
-| x64 (64-bit Intel/AMD) | `anicraft-<ver>-windows-x64.msi` | `anicraft-<ver>-windows-x64-portable.zip` |
-| arm64 (Snapdragon and other ARM PCs) | `anicraft-<ver>-windows-arm64.msi` | `anicraft-<ver>-windows-arm64-portable.zip` |
+| x64 (64-bit Intel/AMD) | `add-ani-<ver>-windows-x64.msi` | `add-ani-<ver>-windows-x64-portable.zip` |
 
-Installers and executables are code-signed.
+Each release lists `SHA256SUMS.txt`, the SHA-256 checksum of both files. The files are not
+code-signed yet, so Windows SmartScreen warns on first launch: choose **More info**, then **Run
+anyway**. ADD Launcher and the in-app updater check every download against `SHA256SUMS.txt`.
 
-### macOS
+The MSI installs for your account only by default, without administrator privileges, under
+`%LOCALAPPDATA%\Programs\ADD\ADD Ani`; the first setup page offers installation for everyone on
+the computer instead. The portable zip runs from any folder and keeps its settings beside
+`add-ani.exe`.
 
-| Build | File | Notes |
-|---|---|---|
-| App, universal (Apple silicon + Intel) | `anicraft-<ver>-macos-universal.dmg` | Signed and notarized |
-| Command-line tool, universal | `anicraft-cli-<ver>-macos-universal.zip` | Signed and notarized |
+ADD Ani's releases are built for Windows x64 only. The source still builds for macOS, Linux,
+FreeBSD and the web: see [Quick start](#quick-start) and [docs/web.md](docs/web.md).
 
-### Linux
+## Help and feedback
 
-| Format | x86_64 | aarch64 (ARM64) | Notes |
-|---|---|---|---|
-| AppImage | `anicraft-<ver>-linux-x86_64.AppImage` | `anicraft-<ver>-linux-aarch64.AppImage` | Runs anywhere; updates itself with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate) (`.zsync` files) |
-| Flatpak | `anicraft-<ver>-linux-x86_64.flatpak` | `anicraft-<ver>-linux-aarch64.flatpak` | Sandboxed; `flatpak install --user <file>` |
-| Debian/Ubuntu | `anicraft-<ver>-linux-x86_64.deb` | `anicraft-<ver>-linux-aarch64.deb` | |
-| Fedora/RHEL/openSUSE | `anicraft-<ver>-linux-x86_64.rpm` | `anicraft-<ver>-linux-aarch64.rpm` | |
-| Arch Linux | `anicraft-<ver>-linux-x86_64.pkg.tar.zst` | `anicraft-<ver>-linux-aarch64.pkg.tar.zst` | |
-| Tarball | `anicraft-<ver>-linux-x86_64.tar.gz` | `anicraft-<ver>-linux-aarch64.tar.gz` | Unpack anywhere |
-
-RISC-V (riscv64) packages are `anicraft-<ver>-linux-riscv64.deb`,
-`anicraft-<ver>-linux-riscv64.rpm`, and `anicraft-<ver>-linux-riscv64.tar.gz`.
-
-### FreeBSD
-
-| Build | File |
-|---|---|
-| x86_64 | `anicraft-<ver>-freebsd-x86_64.tar.gz` |
-| aarch64 (ARM64) | `anicraft-<ver>-freebsd-aarch64.tar.gz` |
-
-### Web (WebAssembly)
-
-| Build | File | Notes |
-|---|---|---|
-| Static site | `anicraft-web-<ver>.zip` | Not in the releases yet: build it yourself with `packaging/web/package.sh` ([docs/web.md](docs/web.md)), then host it on any static server |
-
-## The Crafting Apps
-
-AniCraft is one of the **Crafting Apps**: free, open-source creative tools from the
-[ArtCraft](https://getartcraft.com/) team, each written from scratch in Rust and each able to
-stand on its own.
-
-| | App | What it's for | Code | Learn more |
-|:-:|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.photocraft.png" alt="" width="32" height="32"> | **PhotoCraft** | Image editing: layers, masks, type and real PSD files | [GitHub](https://github.com/storytold/photocraft) | [Website](https://getartcraft.com/apps/photocraft) |
-| <img src="https://raw.githubusercontent.com/storytold/vectorcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.vectorcraft.png" alt="" width="32" height="32"> | **VectorCraft** | Vector illustration | [GitHub](https://github.com/storytold/vectorcraft) | [Website](https://getartcraft.com/apps/vectorcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/filmcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.filmcraft.png" alt="" width="32" height="32"> | **FilmCraft** | Video editing, color and sound | [GitHub](https://github.com/storytold/filmcraft) | [Website](https://getartcraft.com/apps/filmcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/lightcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.lightcraft.png" alt="" width="32" height="32"> | **LightCraft** | Photo library and raw development | [GitHub](https://github.com/storytold/lightcraft) | [Website](https://getartcraft.com/apps/lightcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/pdfcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.pdfcraft.png" alt="" width="32" height="32"> | **PdfCraft** | Reading, organizing and protecting PDFs | [GitHub](https://github.com/storytold/pdfcraft) | [Website](https://getartcraft.com/apps/pdfcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/effectcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.effectcraft.png" alt="" width="32" height="32"> | **EffectCraft** | Motion graphics and visual effects | [GitHub](https://github.com/storytold/effectcraft) | [Website](https://getartcraft.com/apps/effectcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Page layout and publishing | [GitHub](https://github.com/storytold/designcraft) | [Website](https://getartcraft.com/apps/designcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Interface design and prototyping | [GitHub](https://github.com/storytold/figcraft) | [Website](https://getartcraft.com/apps/figcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/wordcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.wordcraft.png" alt="" width="32" height="32"> | **WordCraft** | Word processing and documents | [GitHub](https://github.com/storytold/wordcraft) | [Website](https://getartcraft.com/apps/wordcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/soundcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.soundcraft.png" alt="" width="32" height="32"> | **SoundCraft** | Audio recording and editing | [GitHub](https://github.com/storytold/soundcraft) | [Website](https://getartcraft.com/apps/soundcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/deckcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.deckcraft.png" alt="" width="32" height="32"> | **DeckCraft** | Presentations and slide decks | [GitHub](https://github.com/storytold/deckcraft) | [Website](https://getartcraft.com/apps/deckcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/cadcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.cadcraft.png" alt="" width="32" height="32"> | **CADCraft** | Computer-aided design | [GitHub](https://github.com/storytold/cadcraft) | [Website](https://getartcraft.com/apps/cadcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://getartcraft.com/apps/gridcraft) |
-| <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D texture painting | [GitHub](https://github.com/storytold/texturecraft) | [Website](https://getartcraft.com/apps/texturecraft) |
-| <img src="https://raw.githubusercontent.com/storytold/craft-anything/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.craft-anything.png" alt="" width="32" height="32"> | **Craft Anything** | See how any software works, then build your own | [GitHub](https://github.com/storytold/craft-anything) | [Website](https://getartcraft.com/apps/craft-anything) |
-| <img src="assets/app-icon/hicolor/64x64/apps/ai.storyteller.anicraft.png" alt="" width="32" height="32"> | **AniCraft** | **2D vector animation · you are here** | [GitHub](https://github.com/storytold/anicraft) | [Website](https://getartcraft.com/apps/anicraft) |
-| <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
-
-And [**ArtCraft**](https://getartcraft.com/) itself, our AI image and video studio for artists who want real control.
-
-<br>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
-</p>
-
-<h3 align="center">Come make things with us</h3>
-
-<p align="center">
-  Our Discord is where artists of every kind hang out: people who paint, shoot, draw, cut film,
-  set type, and people still figuring out what they like to make. Share what you're working on,
-  ask for help, tell us what's broken, or tell us what you wish these tools could do.
-  Whatever your medium and however long you've been at it, you're welcome here.
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/artcraft"><b>discord.gg/artcraft</b></a> ·
-  <a href="https://getartcraft.com/">getartcraft.com</a> ·
-  <a href="https://getartcraft.com/apps">The Crafting Apps</a> ·
-  <a href="https://getartcraft.com/apps/anicraft">AniCraft</a>
-</p>
-
-## Star history
-
-[![Star History Chart](https://api.star-history.com/svg?repos=storytold/anicraft&type=Date&legend=top-left)](https://www.star-history.com/?repos=storytold%2Fanicraft&type=date&legend=top-left)
+- **Report a problem or ask for a feature:** [github.com/DanielPierre2023/add-ani/issues](https://github.com/DanielPierre2023/add-ani/issues). In the app, Help › Report a Problem… opens the same page.
+- **Source:** [github.com/DanielPierre2023/add-ani](https://github.com/DanielPierre2023/add-ani)
+- **Upstream:** [storytold/anicraft](https://github.com/storytold/anicraft), the project ADD Ani is based on.
 
 ## License and credits
 
-AniCraft is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
-Copyright (c) 2026 ArtCraft Team and the AniCraft contributors. Required notices are in [NOTICE](NOTICE).
+ADD Ani is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Copyright (c) 2026 ArtCraft Team and the AniCraft contributors; modifications Copyright (c) 2026
+ADD Individual Solutions Ltd. Required notices are in [NOTICE](NOTICE).
 
 Bundled fonts, icons, images and other assets keep their own open licenses; each one is listed
 with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
 
-The app icon (an engraved rabbit on AniCraft yellow, `#dac604`) is the owner's original artwork; its
-palette and files are in [`assets/app-icon/`](assets/app-icon/README.md).
+The ADD name and the ADD mark (the app icon, [`assets/app-icon/`](assets/app-icon/README.md)) are
+ADD Individual Solutions Ltd's. The ArtCraft name and logos of the original AniCraft are not part
+of ADD Ani.
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
-part of this repository and AniCraft, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
-Forks and modified versions must remove them.
+<sub>Adobe, Animate and Flash are trademarks or registered trademarks of Adobe Inc. in the United States and/or other countries. ADD Ani is an independent, open-source project and is not affiliated with, sponsored by or endorsed by Adobe Inc.; these names are used only to describe the workflows and file formats it is compatible with.</sub>
 
-<sub>Adobe, Animate and Flash are trademarks or registered trademarks of Adobe Inc. in the United States and/or other countries. AniCraft is an independent, open-source project and is not affiliated with, sponsored by or endorsed by Adobe Inc.; these names are used only to describe the workflows and file formats it is compatible with.</sub>
+<br>
 
 <p align="center">
-  <a href="https://getartcraft.com/"><img alt="ArtCraft" src="docs/brand/artcraft-mark.svg" width="28"></a><br>
-  <sub>Made by the <a href="https://getartcraft.com/">ArtCraft</a> team and community.</sub>
+  <img alt="" src="assets/app-icon/hicolor/32x32/apps/com.addindividualsolutions.add-ani.png" width="28"><br>
+  <sub>Made by ADD Individual Solutions Ltd, based on <a href="https://github.com/storytold/anicraft">AniCraft</a> by the ArtCraft team and community.</sub>
 </p>

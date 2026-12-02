@@ -3,7 +3,7 @@
 use crate::app::App;
 use crate::platform::{self, Os};
 use crate::theme::{Type, text};
-use anicraft_engine::{CommandSpec, commands};
+use add_ani_engine::{CommandSpec, commands};
 
 // Commands sits where Animate has it: after Modify, before Control.
 // English keys (the registry's menu paths start with them), translated where they are drawn.
@@ -24,9 +24,9 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(platform::menu_inset());
         if platform::OS == Os::Mac {
             // The application menu, as every Mac app has (About, Settings, Quit).
-            let r = ui.menu_button(text(Type::Body, "AniCraft").strong(), |ui| {
+            let r = ui.menu_button(text(Type::Body, "ADD Ani").strong(), |ui| {
                 ui.set_min_width(220.0);
-                if ui_item(ui, tr!("About AniCraft"), "", None) {
+                if ui_item(ui, tr!("About ADD Ani"), "", None) {
                     app.show_about = true;
                 }
                 ui.separator();
@@ -34,7 +34,7 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
                     app.open_prefs();
                 }
                 ui.separator();
-                if ui_item(ui, tr!("Quit AniCraft"), "Ctrl+Q", None) {
+                if ui_item(ui, tr!("Quit ADD Ani"), "Ctrl+Q", None) {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
             });
@@ -450,7 +450,7 @@ fn enabled(app: &App, id: &str) -> bool {
         "modify.trace_bitmap" => crate::trace_dialog::has_bitmap(app),
         "modify.lines_to_fills" => selected_shape(app, |sh| sh.stroke.is_some()),
         "modify.expand_fill" => selected_shape(app, |sh| sh.fill.is_some()),
-        "modify.soften_fill_edges" => selected_shape(app, |sh| sh.fill.as_ref().is_some_and(|f| !matches!(f, anicraft_engine::doc::Paint::Bitmap { .. }))),
+        "modify.soften_fill_edges" => selected_shape(app, |sh| sh.fill.as_ref().is_some_and(|f| !matches!(f, add_ani_engine::doc::Paint::Bitmap { .. }))),
         // Convert Audio to Keyframes and Auto Lip-Sync read a sound on this timeline (ADR 0114).
         "sound.to_keyframes" | "sound.lip_sync" => app.s.timeline().layers.iter().any(|l| l.has_sounds()),
         // Data bindings (ADR 0118): one instance and a table to bind; bindings to remove or bake.
@@ -460,11 +460,11 @@ fn enabled(app: &App, id: &str) -> bool {
         "scene.delete" => app.s.doc.scenes.len() > 1,
         // Ctrl+E opens the selected instance, or goes back to the document (ADR 0045).
         "symbol.exit" => !app.s.editing.is_empty(),
-        "symbol.edit" => !app.s.editing.is_empty() || app.s.selected_elements().iter().any(|(_, e)| anicraft_engine::editing::opens(e)),
+        "symbol.edit" => !app.s.editing.is_empty() || app.s.selected_elements().iter().any(|(_, e)| add_ani_engine::editing::opens(e)),
         // Groups and Combine Objects (ADR 0073).
         "modify.group" => !app.s.selection.is_empty(),
-        "modify.ungroup" => app.s.selected_elements().iter().any(|(_, e)| matches!(e.kind, anicraft_engine::doc::ElementKind::Group { .. })),
-        "modify.union" | "modify.intersect" | "modify.punch" | "modify.crop" => app.s.selected_elements().iter().filter(|(_, e)| matches!(e.kind, anicraft_engine::doc::ElementKind::Shape(_))).count() >= 2,
+        "modify.ungroup" => app.s.selected_elements().iter().any(|(_, e)| matches!(e.kind, add_ani_engine::doc::ElementKind::Group { .. })),
+        "modify.union" | "modify.intersect" | "modify.punch" | "modify.crop" => app.s.selected_elements().iter().filter(|(_, e)| matches!(e.kind, add_ani_engine::doc::ElementKind::Shape(_))).count() >= 2,
         "scene.prev" | "scene.move_up" => app.s.scene > 0,
         "view.guides_clear" => !app.s.guides().is_empty(),
         "scene.next" | "scene.move_down" => app.s.scene + 1 < app.s.doc.scenes.len(),
@@ -484,8 +484,8 @@ fn enabled(app: &App, id: &str) -> bool {
 }
 
 /// Whether a selected shape passes `has` (looked at only while a menu is open).
-fn selected_shape(app: &App, has: impl Fn(&anicraft_engine::doc::Shape) -> bool) -> bool {
-    app.s.selected_elements().iter().any(|(_, e)| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if has(sh)))
+fn selected_shape(app: &App, has: impl Fn(&add_ani_engine::doc::Shape) -> bool) -> bool {
+    app.s.selected_elements().iter().any(|(_, e)| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if has(sh)))
 }
 
 /// Whether a registry command that switches a setting has it on (`None`: not a setting).
@@ -559,7 +559,7 @@ fn pressed(ui: &egui::Ui) {
 /// A registry command as a menu item (label and shortcut from the registry); used by context
 /// menus so every surface shows the same names and keys.
 pub fn cmd_item(app: &mut App, ui: &mut egui::Ui, id: &str) {
-    if let Some(spec) = anicraft_engine::find_command(id) {
+    if let Some(spec) = add_ani_engine::find_command(id) {
         item(app, ui, &spec);
     }
 }
@@ -653,7 +653,7 @@ pub(crate) fn menu_contents(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &
     }
 
     match top {
-        // Windows / Linux conventions; on macOS these live in the AniCraft (application) menu.
+        // Windows / Linux conventions; on macOS these live in the ADD Ani (application) menu.
         // A web page is closed with its tab.
         "File" if platform::OS != Os::Mac && !platform::WEB => {
             ui.separator();
@@ -837,10 +837,13 @@ pub(crate) fn menu_contents(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &
             if ui_item(ui, tr!("Licenses & Notices"), "", None) {
                 app.show_licenses = true;
             }
-            if ui_item(ui, tr!("About AniCraft"), "", None) {
+            if ui_item(ui, tr!("Report a Problem…"), "", None) {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(crate::app::ISSUES));
+            }
+            if ui_item(ui, tr!("About ADD Ani"), "", None) {
                 app.show_about = true;
             }
-            ui.label(text(Type::Caption, trn!("{n} command is scriptable with anicraft-cli", "{n} commands are scriptable with anicraft-cli", cmds.len())));
+            ui.label(text(Type::Caption, trn!("{n} command is scriptable with add-ani-cli", "{n} commands are scriptable with add-ani-cli", cmds.len())));
         }
         _ => {}
     }

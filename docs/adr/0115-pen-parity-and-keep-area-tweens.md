@@ -9,7 +9,7 @@
 
 Two requests from animators coming from Animate.
 
-**The Pen (#319).** AniCraft's Pen placed corners, pulled mirrored handles and closed a path
+**The Pen (#319).** ADD Ani's Pen placed corners, pulled mirrored handles and closed a path
 on its first point. It lacked what Animate's Pen does on the point just drawn and on paths
 already there: clicking the last point to break its handles (so the next segment leaves it as
 a sharp corner), Alt-dragging it to draw its curve again, and, on a drawn path, the pointer

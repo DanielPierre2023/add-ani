@@ -1,7 +1,7 @@
 //! ABI v1 and sandbox tests, on modules written in WebAssembly text (compiled by `wat`), so no
 //! binary fixtures are committed. Hostile modules must end in an error, quickly, every time.
 
-use anicraft_plugins::{Error, Host, Limits, Plugin, Registry};
+use add_ani_plugins::{Error, Host, Limits, Plugin, Registry};
 use serde_json::{Map, Value, json};
 use std::time::{Duration, Instant};
 
@@ -65,7 +65,7 @@ impl Host for Rec {
     }
 }
 
-fn run(bytes: &[u8], limits: Limits) -> (Result<anicraft_plugins::RunReport, Error>, Rec, Duration) {
+fn run(bytes: &[u8], limits: Limits) -> (Result<add_ani_plugins::RunReport, Error>, Rec, Duration) {
     let p = Plugin::load(bytes, limits).expect("loads");
     let mut host = Rec::default();
     let t = Instant::now();
@@ -290,7 +290,7 @@ fn every_run_starts_from_a_fresh_instance() {
 }
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-plugins-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("add-ani-plugins-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

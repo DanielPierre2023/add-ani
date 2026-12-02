@@ -7,8 +7,8 @@
 
 use crate::app::App;
 use crate::theme::{T, Type, font};
-use anicraft_engine::doc::{HintSide, hint_letter, placed_on};
-use anicraft_engine::geom::Vec2;
+use add_ani_engine::doc::{HintSide, hint_letter, placed_on};
+use add_ani_engine::geom::Vec2;
 use egui::{Align2, Painter, Pos2, Stroke};
 use serde_json::json;
 

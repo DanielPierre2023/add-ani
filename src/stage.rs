@@ -17,11 +17,11 @@
 use crate::app::{App, Drag, Tool, XfKind};
 use crate::prefs::RenderMode;
 use crate::theme::{T, to_color32};
-use anicraft_engine::geom::{Affine, Vec2};
-use anicraft_engine::render::View;
-use anicraft_engine::render_service::{FrameImage, FrameJob, RenderService, make_job_for};
+use add_ani_engine::geom::{Affine, Vec2};
+use add_ani_engine::render::View;
+use add_ani_engine::render_service::{FrameImage, FrameJob, RenderService, make_job_for};
 use crate::a11y::Named;
-use anicraft_engine::cmds_raw::Grab;
+use add_ani_engine::cmds_raw::Grab;
 use egui::{Color32, CursorIcon, Key, Modifiers, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
@@ -82,7 +82,7 @@ pub struct Cache {
     laid_out: bool,
     pub service: Option<RenderService>,
     /// Document state of the picture on screen (an edit makes it differ).
-    pub shown_state: Option<anicraft_engine::StateId>,
+    pub shown_state: Option<add_ani_engine::StateId>,
     /// Movie frame of the picture on screen (playing or scrubbing makes it differ).
     shown_frame: Option<u32>,
     /// The device scale the stage was laid out at last frame: while it differs from this
@@ -227,7 +227,7 @@ fn spans(len: u32, lo: f32, hi: f32, pasteboard: bool) -> Vec<(i64, u32)> {
 /// nearest to its centre first. The stage's tiles are filled with `bg`; with `pasteboard` the
 /// view beyond the stage gets tiles too, transparent over the pasteboard (#245), so artwork
 /// there shows while the stage keeps its exact colour and blending.
-fn tiles_for(z: f32, stage_px: (u32, u32), px: [f32; 4], margin: u32, bg: Option<anicraft_engine::doc::Rgba>, pasteboard: bool) -> Vec<TileSpec> {
+fn tiles_for(z: f32, stage_px: (u32, u32), px: [f32; 4], margin: u32, bg: Option<add_ani_engine::doc::Rgba>, pasteboard: bool) -> Vec<TileSpec> {
     let (sw, sh) = stage_px;
     if sw == 0 || sh == 0 {
         return Vec::new();
@@ -271,7 +271,7 @@ fn note_left_out(app: &mut App) {
     }
     let cut = app.s.display_list().left_out;
     if cut && !app.left_out_said {
-        app.status_err(tr!("Some artwork on this frame is left out: it holds more than AniCraft draws at once. Nothing is lost. Look for symbols nested many times over."));
+        app.status_err(tr!("Some artwork on this frame is left out: it holds more than ADD Ani draws at once. Nothing is lost. Look for symbols nested many times over."));
     }
     app.left_out_said = cut;
 }
@@ -847,7 +847,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     app.run("element.pick", json!({"x": sp.x, "y": sp.y, "add": shift, "view": "camera"}));
                 }
                 _ if !panning && let Some(text) = app.path_pick.take() => {
-                    app.s.selection = anicraft_engine::Selection::only(app.s.layer, [text]);
+                    app.s.selection = add_ani_engine::Selection::only(app.s.layer, [text]);
                     if app.run("text.attach_path", json!({"x": sp.x, "y": sp.y})).is_some() {
                         app.status_ok(tr!("The text follows the shape's outline. {undo} to undo.", undo = app.undo_key()));
                     }
@@ -939,7 +939,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             match app.s.hit_test(to_v(sp), slop) {
                 // A symbol instance (ADR 0045), a group (ADR 0073) or a drawing object (ADR 0080)
                 // opens for editing in place.
-                Some((layer, id)) if app.s.elements_on(layer).iter().any(|e| e.id == id && anicraft_engine::editing::opens(e)) => {
+                Some((layer, id)) if app.s.elements_on(layer).iter().any(|e| e.id == id && add_ani_engine::editing::opens(e)) => {
                     app.run("symbol.edit", json!({"id": id.0}));
                 }
                 // Raw artwork (ADR 0031): a stroke and the strokes joined to it, or a fill and
@@ -1181,7 +1181,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 for d in 1..=LOOKAHEAD.min(n - 1) {
                     let f = (frame + d) % n;
                     // With the pictures already decoded for that frame (none are asked for).
-                    let then = anicraft_engine::video::shown(&app.video, &app.s.doc, start + f, false).frames;
+                    let then = add_ani_engine::video::shown(&app.video, &app.s.doc, start + f, false).frames;
                     ahead.extend(jobs.iter().map(|(t, _)| make_job_for(raster, state, &app.s.doc, start + f, t.view, None).through_camera(preview).with_reference(then.clone())));
                 }
             } else {
@@ -1455,7 +1455,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         // where they work. Handles drawn here could not be dragged (#205).
         painter.rect_stroke(r, 0.0, sel_stroke, StrokeKind::Middle);
         // Text on a path shows the path it follows (ADR 0070).
-        if let anicraft_engine::doc::ElementKind::Text(t) = &e.kind
+        if let add_ani_engine::doc::ElementKind::Text(t) = &e.kind
             && let Some(on) = &t.on_path
             && let Some(item) = app.s.display_list().items.iter().find(|i| i.element == id)
         {
@@ -1486,8 +1486,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         // point (ADR 0109), every object's (past a few hundred objects the box alone shows,
         // so a huge selection stays quick).
         let mode = app.s.style.transform_origin;
-        let own = !multi && mode != anicraft_engine::TransformOrigin::Selection && app.s.selection.len() <= MAX_ORIGIN_MARKS;
-        let points: Vec<Pos2> = if own { anicraft_engine::transform_origins(&app.s, mode).into_iter().map(|(_, at)| to_screen(at)).collect() } else { vec![to_screen(frame.point)] };
+        let own = !multi && mode != add_ani_engine::TransformOrigin::Selection && app.s.selection.len() <= MAX_ORIGIN_MARKS;
+        let points: Vec<Pos2> = if own { add_ani_engine::transform_origins(&app.s, mode).into_iter().map(|(_, at)| to_screen(at)).collect() } else { vec![to_screen(frame.point)] };
         for c in points {
             painter.circle(c, 4.0, Color32::WHITE, Stroke::new(1.0, T.selection));
             painter.line_segment([c - vec2(6.0, 0.0), c + vec2(6.0, 0.0)], Stroke::new(1.0, T.selection));
@@ -1658,7 +1658,7 @@ fn snap_move(app: &mut App, c: Pos2, zoom: f32, shift: bool) {
 /// handle, or while moving the box's corner or centre nearest where it was pressed) lands where
 /// the snap engine puts it: an object's point or line, a guide, the grid or a pixel. The
 /// selection itself is no target. Rotation doesn't snap.
-fn xf_snap(s: &mut anicraft_engine::Session, ring: &mut Option<Vec2>, kind: XfKind, frame: &crate::xform::Frame, start: Pos2, c: Pos2, zoom: f32) -> Pos2 {
+fn xf_snap(s: &mut add_ani_engine::Session, ring: &mut Option<Vec2>, kind: XfKind, frame: &crate::xform::Frame, start: Pos2, c: Pos2, zoom: f32) -> Pos2 {
     // Where a handle of the box is on the stage (the box may be turned, ADR 0111).
     let at = |hx: i8, hy: i8| {
         let p = frame.handle(hx, hy);
@@ -1825,9 +1825,9 @@ fn grab_mark(painter: &egui::Painter, p: Pos2, grab: Grab) {
 
 /// The raw shapes (parts of the layer's merged drawing) on the active layer.
 /// The raw shapes at the playhead, on every layer, with their layers.
-fn raw_ids(app: &App) -> std::collections::HashSet<(anicraft_engine::doc::LayerId, anicraft_engine::doc::ElementId)> {
+fn raw_ids(app: &App) -> std::collections::HashSet<(add_ani_engine::doc::LayerId, add_ani_engine::doc::ElementId)> {
     let layers: Vec<_> = app.s.timeline().layers.iter().map(|l| l.id).collect();
-    layers.into_iter().flat_map(|l| app.s.elements_on(l).into_iter().filter(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge)).map(move |e| (l, e.id))).collect()
+    layers.into_iter().flat_map(|l| app.s.elements_on(l).into_iter().filter(|e| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.merge)).map(move |e| (l, e.id))).collect()
 }
 
 /// Spacing of the selection pattern's dots in physical screen pixels.
@@ -1915,9 +1915,9 @@ fn selection_dot_colour(rgb: Color32) -> Color32 {
 /// Solid paints use their actual RGB; other fills retain the existing
 /// selection colour until their per-pixel sampling is implemented.
 fn selection_colours(
-    item: &anicraft_engine::doc::DisplayItem,
+    item: &add_ani_engine::doc::DisplayItem,
 ) -> (Color32, Color32) {
-    use anicraft_engine::doc::{Paint, Rgba};
+    use add_ani_engine::doc::{Paint, Rgba};
 
     let dot = |c: Rgba| {
         let shown = item.color.apply(c);
@@ -1943,9 +1943,9 @@ fn selection_colours(
 }
 
 fn selection_backing_colour(
-    item: &anicraft_engine::doc::DisplayItem,
+    item: &add_ani_engine::doc::DisplayItem,
 ) -> Color32 {
-    use anicraft_engine::doc::Rgba;
+    use add_ani_engine::doc::Rgba;
 
     item.stroke.as_ref().map_or(Color32::TRANSPARENT, |s| {
         let shown = item.color.apply(s.color);
@@ -1957,19 +1957,19 @@ fn selection_backing_colour(
 }
 
 struct SelectionGradient {
-    shader: anicraft_engine::render::paint::Shader,
+    shader: add_ani_engine::render::paint::Shader,
     colours: [Color32; 256],
     sharp_edges: [u8; 256],
-    spread: anicraft_engine::doc::Spread,
+    spread: add_ani_engine::doc::Spread,
 }
 
 impl SelectionGradient {
     fn new(
-        item: &anicraft_engine::doc::DisplayItem,
+        item: &add_ani_engine::doc::DisplayItem,
         to_screen: &Affine,
     ) -> Option<Self> {
-        use anicraft_engine::doc::{Rgba, Spread};
-        use anicraft_engine::render::paint::Shader;
+        use add_ani_engine::doc::{Rgba, Spread};
+        use add_ani_engine::render::paint::Shader;
 
         let mut paint = item.fill.as_ref()?.clone();
         // Keep the RGB even when a stop is fully transparent, including on a collapsed fill.
@@ -2003,7 +2003,7 @@ impl SelectionGradient {
 
     #[inline]
     fn position(&self, p: Pos2) -> f32 {
-        use anicraft_engine::render::paint::{Shader, focal_t};
+        use add_ani_engine::render::paint::{Shader, focal_t};
         let p = Vec2::new(p.x, p.y);
         match &self.shader {
             Shader::Linear { inv, start, dir, .. } => (inv.apply(p) - *start).dot(*dir),
@@ -2024,7 +2024,7 @@ impl SelectionGradient {
     }
 
     fn crosses_sharp_edge(&self, low: f32, high: f32) -> bool {
-        use anicraft_engine::doc::Spread;
+        use add_ani_engine::doc::Spread;
         // Only a strip crossing a repeat seam or a reflection turn needs to check both sides.
         (self.spread != Spread::Pad && low.floor() != high.floor())
             || self.sharp_edges[self.index(low)] != self.sharp_edges[self.index(high)]
@@ -2034,7 +2034,7 @@ impl SelectionGradient {
     /// Both linear and focal radial coordinates are convex, so the centre's tangent is
     /// a lower bound. This catches small radial features even if every corner misses them.
     fn centre_and_lower_bound(&self, strip: Rect) -> (f32, f32) {
-        use anicraft_engine::render::paint::Shader;
+        use add_ani_engine::render::paint::Shader;
         let centre = strip.center();
         let p = Vec2::new(centre.x, centre.y);
         let (t, slope) = match &self.shader {
@@ -2153,7 +2153,7 @@ fn gradient_pattern_mesh(
     gap: f32,
     budget: &mut GradientMeshBudget,
 ) {
-    use anicraft_engine::doc::Spread;
+    use add_ani_engine::doc::Spread;
 
     const STRIP_GAPS: f32 = 16.0;
     let strip_width = gap * STRIP_GAPS;
@@ -2301,10 +2301,10 @@ fn gradient_strip(
 }
 
 fn selected_stroke_outline(
-    item: &anicraft_engine::doc::DisplayItem,
+    item: &add_ani_engine::doc::DisplayItem,
     m: &Affine,
     gap: f32,
-) -> Option<anicraft_engine::geom::Path> {
+) -> Option<add_ani_engine::geom::Path> {
     let st = item.stroke.as_ref()?;
 
     let scale = m.mean_scale();
@@ -2319,16 +2319,16 @@ fn selected_stroke_outline(
         selection_stroke.width = selection_stroke.width.max(gap / scale);
 
         // Preserve dotted-stroke positions when widening selection.
-        if let Some(anicraft_engine::doc::Dash::Dotted { spacing }) = &st.style.dash {
-            selection_stroke.style.cap = anicraft_engine::doc::Cap::Round;
-            selection_stroke.style.dash = Some(anicraft_engine::doc::Dash::Dashed {
+        if let Some(add_ani_engine::doc::Dash::Dotted { spacing }) = &st.style.dash {
+            selection_stroke.style.cap = add_ani_engine::doc::Cap::Round;
+            selection_stroke.style.dash = Some(add_ani_engine::doc::Dash::Dashed {
                 lengths: vec![0.0, st.width + *spacing].into(),
                 offset: 0.0,
             });
         }
     }
 
-    Some(anicraft_engine::render::stroke::stroke_outline(
+    Some(add_ani_engine::render::stroke::stroke_outline(
         &item.path,
         m,
         &selection_stroke,
@@ -2337,12 +2337,12 @@ fn selected_stroke_outline(
 }
 
 fn selected_stroke_backing_spans(
-    item: &anicraft_engine::doc::DisplayItem,
+    item: &add_ani_engine::doc::DisplayItem,
     m: &Affine,
     clip: Rect,
     gap: f32,
 ) -> Vec<Rect> {
-    use anicraft_engine::geom::FillRule;
+    use add_ani_engine::geom::FillRule;
 
     let mut spans = Vec::new();
 
@@ -2380,13 +2380,13 @@ fn selection_pattern(
     fill_spans: &mut Vec<Rect>,
     stroke_spans: &mut Vec<Rect>,
     _mesh: &mut egui::Mesh,
-    item: &anicraft_engine::doc::DisplayItem,
+    item: &add_ani_engine::doc::DisplayItem,
     m: &Affine,
     clip: Rect,
     _budget: &mut usize,
     gap: f32,
 ) {
-    use anicraft_engine::geom::FillRule;
+    use add_ani_engine::geom::FillRule;
 
     // Fill selection is unchanged.
     if item.fill.is_some() {
@@ -2419,8 +2419,8 @@ fn selection_pattern(
 /// active edge list, so the cost follows the outline's edges and the rows on screen, not the
 /// area covered.
 pub(crate) fn pattern_spans(
-    lines: &[anicraft_engine::geom::Polyline],
-    rule: anicraft_engine::geom::FillRule,
+    lines: &[add_ani_engine::geom::Polyline],
+    rule: add_ani_engine::geom::FillRule,
     clip: Rect,
     out: &mut Vec<Rect>,
     gap: f32,
@@ -2435,8 +2435,8 @@ pub(crate) fn pattern_spans(
 }
 
 fn occlusion_spans(
-    lines: &[anicraft_engine::geom::Polyline],
-    rule: anicraft_engine::geom::FillRule,
+    lines: &[add_ani_engine::geom::Polyline],
+    rule: add_ani_engine::geom::FillRule,
     clip: Rect,
     out: &mut Vec<Rect>,
     gap: f32,
@@ -2453,14 +2453,14 @@ fn occlusion_spans(
 }
 
 fn scan_spans(
-    lines: &[anicraft_engine::geom::Polyline],
-    rule: anicraft_engine::geom::FillRule,
+    lines: &[add_ani_engine::geom::Polyline],
+    rule: add_ani_engine::geom::FillRule,
     clip: Rect,
     gap: f32,
     phase: f32,
     mut emit: impl FnMut(Rect) -> bool,
 ) {
-    use anicraft_engine::geom::FillRule;
+    use add_ani_engine::geom::FillRule;
     // Every non-horizontal edge near the view, as (top, bottom, x at top, dx/dy, winding).
     let mut edges: Vec<(f32, f32, f32, f32, i32)> = Vec::new();
     for pl in lines {
@@ -2527,8 +2527,8 @@ fn scan_spans(
 
 fn subtract_occlusion_spans(
     selected: &mut Vec<Rect>,
-    lines: &[anicraft_engine::geom::Polyline],
-    rule: anicraft_engine::geom::FillRule,
+    lines: &[add_ani_engine::geom::Polyline],
+    rule: add_ani_engine::geom::FillRule,
     clip: Rect,
     batch: &mut Vec<Rect>,
     gap: f32,
@@ -2583,12 +2583,12 @@ struct Occluder {
     /// reveals of it.
     clip: Option<u32>,
     /// The fill's and the stroke's outlines in screen space, built on first use.
-    lines: Option<[Vec<anicraft_engine::geom::Polyline>; 2]>,
+    lines: Option<[Vec<add_ani_engine::geom::Polyline>; 2]>,
 }
 
 /// A mask's shapes in screen space, each with its fill rule; `None` when the mask hides
 /// nothing reliably here (a soft mask, or one with no shapes).
-type MaskOutlines = Option<Vec<(Vec<anicraft_engine::geom::Polyline>, anicraft_engine::geom::FillRule)>>;
+type MaskOutlines = Option<Vec<(Vec<add_ani_engine::geom::Polyline>, add_ani_engine::geom::FillRule)>>;
 
 /// The artwork that hides selection stipple: opaque fills and strokes later in drawing order,
 /// including on other layers. Translucent, bitmap and fading artwork hides nothing (a symbol
@@ -2602,9 +2602,9 @@ type MaskOutlines = Option<Vec<(Vec<anicraft_engine::geom::Polyline>, anicraft_e
 /// and its outline is built once however many selected shapes lie under it (a selected raw
 /// drawing of 720 pieces took 600 ms a frame when every piece outlined everything above it).
 struct Occluders<'a> {
-    items: &'a [anicraft_engine::doc::DisplayItem],
+    items: &'a [add_ani_engine::doc::DisplayItem],
     /// The whole list, for its masks; without it masked artwork hides nothing.
-    dl: Option<&'a anicraft_engine::doc::DisplayList>,
+    dl: Option<&'a add_ani_engine::doc::DisplayList>,
     masks: std::collections::HashMap<u32, MaskOutlines>,
     to_px: Affine,
     clip: Rect,
@@ -2616,22 +2616,22 @@ struct Occluders<'a> {
 }
 
 impl<'a> Occluders<'a> {
-    fn new(items: &'a [anicraft_engine::doc::DisplayItem], to_px: &Affine, clip: Rect, gap: f32) -> Self {
+    fn new(items: &'a [add_ani_engine::doc::DisplayItem], to_px: &Affine, clip: Rect, gap: f32) -> Self {
         Self { items, dl: None, masks: Default::default(), to_px: *to_px, clip, gap, known: Vec::new(), built: 0, batch: Vec::new() }
     }
 
     /// For a frame's display list: masked artwork hides what its mask shows of it.
-    fn of(dl: &'a anicraft_engine::doc::DisplayList, to_px: &Affine, clip: Rect, gap: f32) -> Self {
+    fn of(dl: &'a add_ani_engine::doc::DisplayList, to_px: &Affine, clip: Rect, gap: f32) -> Self {
         Self { dl: Some(dl), ..Self::new(&dl.items, to_px, clip, gap) }
     }
 
     /// What `item` hides, if anything. `masked`: artwork under a mask counts.
-    fn occluder(item: &anicraft_engine::doc::DisplayItem, to_px: &Affine, masked: bool) -> Option<Occluder> {
-        use anicraft_engine::doc::Paint;
+    fn occluder(item: &add_ani_engine::doc::DisplayItem, to_px: &Affine, masked: bool) -> Option<Occluder> {
+        use add_ani_engine::doc::Paint;
         if item.guide || item.masks.is_some() || item.outline.is_some() || (item.clip.is_some() && !masked) || item.group.is_some() {
             return None;
         }
-        let solid = |c: anicraft_engine::doc::Rgba| item.color.apply(c).a >= 0.999;
+        let solid = |c: add_ani_engine::doc::Rgba| item.color.apply(c).a >= 0.999;
         let fill = match &item.fill {
             Some(Paint::Solid(c)) => solid(*c),
             Some(Paint::Linear { stops, .. } | Paint::Radial { stops, .. }) => !stops.is_empty() && stops.iter().all(|s| solid(s.color)),
@@ -2652,7 +2652,7 @@ impl<'a> Occluders<'a> {
 
     /// The masks `clip` shows through, innermost first, each as its shapes' outlines. `None`
     /// when one of them is soft or empty, or the chain is broken: then nothing is hidden.
-    fn mask_chain(dl: &anicraft_engine::doc::DisplayList, masks: &mut std::collections::HashMap<u32, MaskOutlines>, to_px: &Affine, clip: u32, built: &mut usize) -> Option<Vec<u32>> {
+    fn mask_chain(dl: &add_ani_engine::doc::DisplayList, masks: &mut std::collections::HashMap<u32, MaskOutlines>, to_px: &Affine, clip: u32, built: &mut usize) -> Option<Vec<u32>> {
         let mut chain = Vec::new();
         let mut id = clip;
         for _ in 0..=dl.clip_parents.len() {
@@ -2677,7 +2677,7 @@ impl<'a> Occluders<'a> {
 
     /// Takes what the items from `from` on cover out of `spans`.
     fn exclude(&mut self, spans: &mut Vec<Rect>, from: usize) {
-        use anicraft_engine::geom::FillRule;
+        use add_ani_engine::geom::FillRule;
         let Some(area) = spans.iter().copied().reduce(|a, b| a.union(b)) else { return };
         let Self { items, dl, masks, to_px, clip, gap, known, built, batch } = self;
         if known.is_empty() {
@@ -2698,7 +2698,7 @@ impl<'a> Occluders<'a> {
                 let m = to_px.mul(&item.transform);
                 let fill = if o.fill { item.path.flatten(&m, 0.5) } else { Vec::new() };
                 let stroke = match &item.stroke {
-                    Some(st) if o.stroke => anicraft_engine::render::stroke::stroke_outline(&item.path, &m, st, 0.5).flatten(&Affine::IDENTITY, 0.5),
+                    Some(st) if o.stroke => add_ani_engine::render::stroke::stroke_outline(&item.path, &m, st, 0.5).flatten(&Affine::IDENTITY, 0.5),
                     _ => Vec::new(),
                 };
                 o.lines = Some([fill, stroke]);
@@ -2732,7 +2732,7 @@ impl<'a> Occluders<'a> {
 
 /// Hides selection stipple behind the opaque artwork in `above` (see [`Occluders`]).
 #[cfg(test)]
-fn exclude_overlying_artwork(fills: &mut Vec<Rect>, above: &[anicraft_engine::doc::DisplayItem], to_px: &Affine, clip: Rect, gap: f32) {
+fn exclude_overlying_artwork(fills: &mut Vec<Rect>, above: &[add_ani_engine::doc::DisplayItem], to_px: &Affine, clip: Rect, gap: f32) {
     Occluders::new(above, to_px, clip, gap).exclude(fills, 0);
 }
 
@@ -2838,7 +2838,7 @@ fn subtract_spans(spans: &mut Vec<Rect>, occluders: &[Rect]) {
 #[cfg(test)]
 mod pattern_tests {
     use super::*;
-    use anicraft_engine::geom::{FillRule, Path};
+    use add_ani_engine::geom::{FillRule, Path};
 
     fn gradient_pattern_mesh(mesh: &mut egui::Mesh, spans: &[Rect], gradient: &SelectionGradient, gap: f32) {
         super::gradient_pattern_mesh(mesh, spans, gradient, gap, &mut GradientMeshBudget::default());
@@ -2886,8 +2886,8 @@ mod pattern_tests {
         }
     }
 
-    fn item(path: Path, fill: bool, stroke: Option<f32>) -> anicraft_engine::doc::DisplayItem {
-        use anicraft_engine::doc::{ColorTransform, DisplayItem, ElementId, LayerId, Paint, Rgba, Stroke};
+    fn item(path: Path, fill: bool, stroke: Option<f32>) -> add_ani_engine::doc::DisplayItem {
+        use add_ani_engine::doc::{ColorTransform, DisplayItem, ElementId, LayerId, Paint, Rgba, Stroke};
         DisplayItem {
             path: std::sync::Arc::new(path),
             transform: Affine::IDENTITY,
@@ -3140,7 +3140,7 @@ mod pattern_tests {
     /// Hairline selection uses the inverse stroke RGB in its textured spans.
     #[test]
     fn hairline_strokes_use_inverted_stroke_colour() {
-        use anicraft_engine::doc::Rgba;
+        use add_ani_engine::doc::Rgba;
 
         let mut shape = item(
             Path::rect(100.0, 100.0, 200.0, 200.0),
@@ -3204,7 +3204,7 @@ mod pattern_tests {
 
     #[test]
     fn black_and_white_hairlines_use_opposite_dot_colours() {
-        use anicraft_engine::doc::Rgba;
+        use add_ani_engine::doc::Rgba;
 
         let cases = [
             (Rgba::new(0.0, 0.0, 0.0, 1.0), Color32::WHITE, Color32::BLACK),
@@ -3268,7 +3268,7 @@ mod pattern_tests {
     #[test]
     fn a_selected_raw_shape_draws_its_pattern_in_the_window() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::sample::demo());
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         app.open_panel(Some("selectzoom"));
         assert!(!app.s.selection.is_empty() && app.view.zoom == 4.0);
@@ -3407,7 +3407,7 @@ mod pattern_tests {
 
     #[test]
     fn solid_fills_and_strokes_get_independent_selection_colours() {
-        use anicraft_engine::doc::{ColorTransform, Paint, Rgba};
+        use add_ani_engine::doc::{ColorTransform, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(100.0, 100.0, 200.0, 200.0),
@@ -3444,7 +3444,7 @@ mod pattern_tests {
 
     #[test]
     fn gradient_selection_dots_follow_local_colours() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(0.0, 0.0, 100.0, 100.0),
@@ -3490,7 +3490,7 @@ mod pattern_tests {
 
     #[test]
     fn gradient_pattern_mesh_varies_dot_colours_across_fill() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(0.0, 0.0, 100.0, 20.0),
@@ -3556,8 +3556,8 @@ mod pattern_tests {
     /// actual stipple mesh, not just the gradient sampler.
     #[test]
     fn small_radial_gradient_centre_is_preserved_in_mesh() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
-        use anicraft_engine::geom::Vec2;
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::geom::Vec2;
 
         let mut shape = item(
             Path::rect(0.0, 98.0, 64.0, 4.0),
@@ -3639,7 +3639,7 @@ mod pattern_tests {
 
     #[test]
     fn gradient_mesh_matches_artwork_when_a_band_falls_between_lookup_entries() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(Path::rect(0.0, -1.0, 32.0, 2.0), true, None);
         shape.fill = Some(Paint::linear(
@@ -3666,7 +3666,7 @@ mod pattern_tests {
 
     #[test]
     fn gradient_mesh_preserves_a_visible_one_pixel_band() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let center = 128.0 / 255.0;
         let start = 20.25 - center * 128.0;
@@ -3690,7 +3690,7 @@ mod pattern_tests {
 
     #[test]
     fn gradient_mesh_preserves_the_focus_of_a_rotated_elliptical_fill() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(Path::rect(-32.0, -32.0, 64.0, 64.0), true, None);
         let mut paint = Paint::radial(
@@ -3725,7 +3725,7 @@ mod pattern_tests {
     /// abrupt bands and triangular interpolation artifacts.
     #[test]
     fn grey_gradients_use_pure_rgb_inversion() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(0.0, 0.0, 100.0, 20.0),
@@ -3784,7 +3784,7 @@ mod pattern_tests {
 
     #[test]
     fn radial_gradient_selection_dots_follow_distance_from_centre() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(0.0, 0.0, 120.0, 120.0),
@@ -3838,7 +3838,7 @@ mod pattern_tests {
 
     #[test]
     fn rotated_elliptical_radial_selection_follows_gradient_axes() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(-50.0, -50.0, 100.0, 100.0),
@@ -3907,7 +3907,7 @@ mod pattern_tests {
     /// drawing individual dots across the entire selected area.
     #[test]
     fn large_gradient_selection_remains_span_based() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         // A 4K physical-pixel viewport at 200% display scaling.
         let clip = Rect::from_min_max(
@@ -3991,7 +3991,7 @@ mod pattern_tests {
 
     #[test]
     fn complex_gradient_refinement_budget_is_shared_across_fills() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba, Spread};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba, Spread};
 
         let clip = Rect::from_min_max(pos2(0.0, 0.0), pos2(3840.0, 2160.0));
         let mut shape = item(Path::rect(-10.0, -10.0, 3860.0, 2180.0), true, None);
@@ -4023,7 +4023,7 @@ mod pattern_tests {
 
     #[test]
     fn translucent_gradient_selection_dots_use_interpolated_rgb() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(0.0, 0.0, 100.0, 100.0),
@@ -4074,7 +4074,7 @@ mod pattern_tests {
 
     #[test]
     fn gradient_selection_dots_follow_shape_transform() {
-        use anicraft_engine::doc::{GradientStop, Paint, Rgba};
+        use add_ani_engine::doc::{GradientStop, Paint, Rgba};
 
         let mut shape = item(
             Path::rect(0.0, 0.0, 100.0, 100.0),
@@ -4276,7 +4276,7 @@ mod pattern_tests {
 
     #[test]
     fn overlying_strokes_clip_selected_fills_across_layers() {
-        use anicraft_engine::doc::LayerId;
+        use add_ani_engine::doc::LayerId;
 
         let clip = Rect::from_min_max(
             pos2(0.0, 0.0),
@@ -4477,7 +4477,7 @@ mod pattern_tests {
     /// of a variable-width stroke that are already thick enough.
     #[test]
     fn variable_width_selection_preserves_the_wide_middle() {
-        use anicraft_engine::doc::{WidthPoint, WidthProfile};
+        use add_ani_engine::doc::{WidthPoint, WidthProfile};
 
         let path = Path::from_svg("M100 100L300 100")
             .expect("horizontal test stroke");
@@ -4540,7 +4540,7 @@ mod pattern_tests {
     /// the original dot centres and their spacing.
     #[test]
     fn dotted_selection_preserves_original_dot_positions() {
-        use anicraft_engine::doc::Dash;
+        use add_ani_engine::doc::Dash;
 
         let path = Path::from_svg("M100 100L300 100")
             .expect("horizontal test stroke");
@@ -4572,7 +4572,7 @@ mod pattern_tests {
 
         assert!(!strokes.is_empty());
 
-        // AniCraft's Dotted style places centres one original
+        // ADD Ani's Dotted style places centres one original
         // stroke width plus the specified spacing apart:
         // 0.5 + 8.0 = 8.5 points.
         for x in [100.0, 108.5, 117.0, 125.5] {
@@ -4587,7 +4587,7 @@ mod pattern_tests {
     /// stroke drawn above it on another layer.
     #[test]
     fn overlying_stroke_hides_selected_stroke_on_another_layer() {
-        use anicraft_engine::doc::LayerId;
+        use add_ani_engine::doc::LayerId;
 
         let black = item(
             Path::from_svg("M100 100L300 100").unwrap(),
@@ -4655,7 +4655,7 @@ mod pattern_tests {
     /// selection stipple of a stroke behind it.
     #[test]
     fn overlying_fill_hides_selected_stroke_on_another_layer() {
-        use anicraft_engine::doc::LayerId;
+        use add_ani_engine::doc::LayerId;
 
         let black = item(
             Path::from_svg("M100 100L300 100").unwrap(),
@@ -4720,7 +4720,7 @@ mod pattern_tests {
 
     #[test]
     fn translucent_strokes_get_opaque_backing_colour() {
-        use anicraft_engine::doc::Rgba;
+        use add_ani_engine::doc::Rgba;
 
         let mut shape = item(
             Path::rect(100.0, 100.0, 200.0, 200.0),
@@ -4739,7 +4739,7 @@ mod pattern_tests {
 
     #[test]
     fn translucent_blue_strokes_keep_opaque_rgb_in_backing() {
-        use anicraft_engine::doc::Rgba;
+        use add_ani_engine::doc::Rgba;
 
         let mut shape = item(
             Path::rect(100.0, 100.0, 200.0, 200.0),
@@ -4763,7 +4763,7 @@ mod pattern_tests {
 fn open_text_at(app: &mut App, sp: Pos2, tolerance: f32) -> bool {
     let Some((_, id)) = app.s.hit_test(to_v(sp), tolerance) else { return false };
     let found = app.s.visible_elements().into_iter().find(|e| e.id == id).and_then(|e| match &e.kind {
-        anicraft_engine::doc::ElementKind::Text(t) => Some((e.transform.apply(Vec2::ZERO), t.clone())),
+        add_ani_engine::doc::ElementKind::Text(t) => Some((e.transform.apply(Vec2::ZERO), t.clone())),
         _ => None,
     });
     let Some((at, block)) = found else { return false };
@@ -4807,11 +4807,11 @@ fn text_editor(app: &mut App, ui: &mut egui::Ui, stage_origin: Pos2, zoom: f32) 
     let focused_id = egui::Id::unique("stage_text_edit_field");
     let had_focus = ui.ctx().memory(|m| m.has_focus(focused_id));
     crate::rich_edit::watch_clipboard(app, ui.ctx(), had_focus);
-    let paper = crate::theme::stage_text_colour(anicraft_engine::doc::Rgba { a: 1.0, ..app.s.doc.stage.background });
+    let paper = crate::theme::stage_text_colour(add_ani_engine::doc::Rgba { a: 1.0, ..app.s.doc.stage.background });
     let held = app.text_props_rect.zip(ui.ctx().input(|i| i.pointer.interact_pos())).is_some_and(|(r, p)| r.contains(p)) || egui::Popup::is_any_open(ui.ctx());
     // As wide as the block being edited (at the zoom), so its lines break as they do.
     let block_w = app.text_edit.as_ref().and_then(|te| te.element).and_then(|id| app.s.visible_elements().into_iter().find(|e| e.id == id)).and_then(|e| match &e.kind {
-        anicraft_engine::doc::ElementKind::Text(t) => Some(t.width.unwrap_or(t.box_width)),
+        add_ani_engine::doc::ElementKind::Text(t) => Some(t.width.unwrap_or(t.box_width)),
         _ => None,
     });
     let Some(te) = app.text_edit.as_mut() else { return };
@@ -4854,7 +4854,7 @@ fn text_editor(app: &mut App, ui: &mut egui::Ui, stage_origin: Pos2, zoom: f32) 
 
 /// The size the editor's caret line is shown at: the run at the caret's.
 fn rt_size(te: &crate::app::TextEditing) -> f32 {
-    anicraft_engine::doc::rich_text::style_at(&te.runs, te.sel.1).size
+    add_ani_engine::doc::rich_text::style_at(&te.runs, te.sel.1).size
 }
 
 // ----- free transform ---------------------------------------------------------------------------
@@ -4890,7 +4890,7 @@ pub(crate) const ROTATE_ZONE: f32 = 22.0;
 /// How far from a box edge line (screen space) a press still grabs it to skew.
 pub(crate) const SKEW_ZONE: f32 = 5.0;
 
-fn bounds_arr(b: anicraft_engine::geom::Rect) -> Option<[f32; 4]> {
+fn bounds_arr(b: add_ani_engine::geom::Rect) -> Option<[f32; 4]> {
     (!b.is_empty()).then_some([b.min.x, b.min.y, b.max.x, b.max.y])
 }
 
@@ -5071,7 +5071,7 @@ fn draw_preview(app: &App, painter: &egui::Painter, a: Pos2, b: Pos2, zoom: f32)
         Tool::Star => {
             // The same corners the command draws (ADR 0080).
             let o = app.polystar;
-            let pts: Vec<Pos2> = anicraft_engine::geom::polystar_corners(a.x, a.y, (b - a).length(), o.sides.clamp(3, 32), o.star, o.point_size).into_iter().map(|v| Pos2::new(v.x, v.y)).collect();
+            let pts: Vec<Pos2> = add_ani_engine::geom::polystar_corners(a.x, a.y, (b - a).length(), o.sides.clamp(3, 32), o.star, o.point_size).into_iter().map(|v| Pos2::new(v.x, v.y)).collect();
             painter.add(egui::Shape::closed_line(pts, stroke));
         }
         Tool::Line => {
@@ -5087,7 +5087,7 @@ mod draw_tests {
 
     fn app() -> App {
         let ctx = egui::Context::default();
-        App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::Document::default()), Some(std::path::PathBuf::from("unused.png")))
+        App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::Document::default()), Some(std::path::PathBuf::from("unused.png")))
     }
 
     /// #205, #243: a shape or a line drawn with a tool leaves nothing selected (no box around
@@ -5116,9 +5116,9 @@ mod draw_tests {
 
     /// The area of the raw fill (one on the stage).
     fn fill_area(app: &App) -> f32 {
-        let fills: Vec<_> = app.s.visible_elements().into_iter().filter(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge && sh.fill.is_some())).collect();
+        let fills: Vec<_> = app.s.visible_elements().into_iter().filter(|e| matches!(&e.kind, add_ani_engine::doc::ElementKind::Shape(sh) if sh.merge && sh.fill.is_some())).collect();
         assert_eq!(fills.len(), 1, "one raw fill");
-        let anicraft_engine::doc::ElementKind::Shape(sh) = &fills[0].kind else { return 0.0 };
+        let add_ani_engine::doc::ElementKind::Shape(sh) = &fills[0].kind else { return 0.0 };
         sh.path
             .flatten(&fills[0].transform, 0.01)
             .iter()
@@ -5261,7 +5261,7 @@ mod xf_tests {
 #[cfg(test)]
 mod pasteboard_tests {
     use super::*;
-    use anicraft_engine::doc::Rgba;
+    use add_ani_engine::doc::Rgba;
 
     const BG: Rgba = Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
 
@@ -5414,7 +5414,7 @@ mod pasteboard_tests {
     #[test]
     fn ordinary_stage_drag_does_not_paint_old_pasteboard_fragments() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.prefs.stage_renderer = crate::prefs::StageRenderer::Cpu;
         drag_across_stage_edge(&mut app, &ctx);
     }
@@ -5422,7 +5422,7 @@ mod pasteboard_tests {
     #[test]
     fn ordinary_stage_zoom_keeps_transparent_artwork_until_tiles_arrive() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.prefs.stage_renderer = crate::prefs::StageRenderer::Cpu;
         app.prefs.render_mode = RenderMode::Immediate;
         app.view.fit = false;
@@ -5494,7 +5494,7 @@ mod pasteboard_tests {
     fn ordinary_stage_grid_off_keeps_one_placeholder_until_opaque_replacement() {
         let ctx = egui::Context::default();
         ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::MIN);
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.prefs.stage_renderer = crate::prefs::StageRenderer::Cpu;
         app.prefs.render_mode = RenderMode::Background;
         app.view.fit = false;
@@ -5528,7 +5528,7 @@ mod pasteboard_tests {
         // Keep another transparent texture for the same rectangle, as after a nearby edit.
         let pic = app.s.stage_picture();
         let transparent = tiles_for(zoom, stage_px, px, 0, None, false).remove(0);
-        let mut older = anicraft_engine::render_service::render_job(&make_job_for(0, pic.state, &pic.doc, pic.frame, transparent.view, None));
+        let mut older = add_ani_engine::render_service::render_job(&make_job_for(0, pic.state, &pic.doc, pic.frame, transparent.view, None));
         assert!(older.rgba_premul.as_chunks::<4>().0.iter().any(|pixel| pixel[3] != 0));
         older.key = !older.key;
         assert!(app.stage_cache.upload(&ctx, &older, &transparent, &[]).is_none());
@@ -5573,7 +5573,7 @@ mod pasteboard_tests {
         ] {
             let ctx = egui::Context::default();
             ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::MIN);
-            let mut session = anicraft_engine::Session::default();
+            let mut session = add_ani_engine::Session::default();
             session.doc.stage.height = 1280;
             session.doc.stage.background = background;
             let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
@@ -5667,7 +5667,7 @@ mod occluder_tests {
 
     #[test]
     fn occluders_are_outlined_once_and_only_where_they_cover() {
-        let mut s = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+        let mut s = add_ani_engine::Session::new(add_ani_engine::doc::Document::default());
         // Two squares apart, then one over the first's corner.
         for (x, y) in [(0, 0), (300, 0), (50, 50)] {
             let p = json!({"x": x, "y": y, "w": 100, "h": 100, "fill": "#ff0000", "stroke": null, "object": true});
@@ -5706,8 +5706,8 @@ mod occluder_tests {
     #[test]
     fn masked_artwork_hides_only_what_its_mask_shows() {
         let scene = |mask_mode: Option<&str>| {
-            let mut s = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
-            let run = |s: &mut anicraft_engine::Session, id: &str, p: serde_json::Value| s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"));
+            let mut s = add_ani_engine::Session::new(add_ani_engine::doc::Document::default());
+            let run = |s: &mut add_ani_engine::Session, id: &str, p: serde_json::Value| s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"));
             let rect = |x: i32, w: i32, fill: &str| json!({"x": x, "y": 0, "w": w, "h": 100, "fill": fill, "stroke": null, "object": true});
             // Below: what is selected. Above it: an opaque square, seen through a mask that
             // shows its left half.
@@ -5751,7 +5751,7 @@ mod occluder_tests {
     #[ignore = "a measurement, not a check"]
     fn selection_overlay_cost() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+        let session = add_ani_engine::Session::new(add_ani_engine::doc::Document::default());
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         app.tool = Tool::Select;
         for i in 0..144 {
@@ -5814,7 +5814,7 @@ mod pointer_tests {
     /// point `(x, y)` is on screen.
     fn scene() -> (App, egui::Context, impl Fn(f32, f32) -> Pos2) {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::Document::default()), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::new(add_ani_engine::doc::Document::default()), Some(std::path::PathBuf::from("unused.png")));
         app.tool = Tool::Select;
         app.s.style.object_drawing = false;
         app.run("draw.rect", json!({"x": 100, "y": 100, "w": 200, "h": 120, "fill": "#ff0000", "stroke": "#000000", "stroke_width": 3}));
@@ -5964,7 +5964,7 @@ mod hide_edges_tests {
     #[test]
     fn hide_edges_removes_a_selection_box_and_keeps_transform_handles() {
         let ctx = egui::Context::default();
-        let session = anicraft_engine::Session::default();
+        let session = add_ani_engine::Session::default();
         let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
         app.s.execute("draw.rect", &serde_json::json!({"x": 160, "y": 80, "w": 100, "h": 60})).unwrap();
         app.tool = Tool::Rect;

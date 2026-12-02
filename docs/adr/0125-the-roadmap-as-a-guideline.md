@@ -37,7 +37,7 @@ lists what an artist will miss, and had fallen behind the code.
 colour, text, symbols, timeline, tweens, bones, camera, layers, filters, sound, video,
 interactivity, publishing, import, assets, accessibility, preferences, automation), each with a
 status: **done**, **partial** (what is missing), **missing**, or **won't do** (why), and
-**ours** for things only AniCraft has.
+**ours** for things only ADD Ani has.
 
 * It is clean-room: written in our own words from public documentation and general knowledge,
   with no copied wording, screenshots or assets.

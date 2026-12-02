@@ -11,8 +11,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::Document;
-use anicraft_doc::publish::{FrameRange, MAX_OUTPUT_CHARS, MAX_PUBLISH_SCALE, MAX_TITLE_CHARS, PublishFormat, PublishProfile};
+use add_ani_doc::Document;
+use add_ani_doc::publish::{FrameRange, MAX_OUTPUT_CHARS, MAX_PUBLISH_SCALE, MAX_TITLE_CHARS, PublishFormat, PublishProfile};
 use serde_json::{Map, Value, json};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
@@ -270,7 +270,7 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
                 range_params(&mut p, a.range, last);
                 p.insert("rate".into(), json!(a.rate));
                 p.insert("bits".into(), json!(a.bits));
-                if !anicraft_doc::sound::has_sounds(doc) {
+                if !add_ani_doc::sound::has_sounds(doc) {
                     skip = Some("the movie has no sounds".to_string());
                 }
                 ("file.export_audio", 0, vec![out])
@@ -759,7 +759,7 @@ pub fn zip(files: &[(PathBuf, Vec<u8>)]) -> std::result::Result<Vec<u8>, String>
         let name_len = u16::try_from(name.len()).map_err(|_| "a file name is too long".to_string())?;
         let size = u32::try_from(data.len()).map_err(|_| format!("{name} is too large for a ZIP archive (4 GB)"))?;
         let offset = u32::try_from(out.len()).map_err(|_| "the archive is too large (4 GB)".to_string())?;
-        let crc = anicraft_xfl::zip::crc32(data);
+        let crc = add_ani_xfl::zip::crc32(data);
         // Local file header: version 2.0, UTF-8 names (bit 11), stored.
         le32(&mut out, 0x0403_4b50);
         for x in [20u16, 0x0800, 0, 0, 0x21] {

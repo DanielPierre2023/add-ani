@@ -13,7 +13,7 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::theme::{T, TARGET, Type, text, to_color32};
-use anicraft_engine::doc::{ElementKind, Paint, Rgba, SwatchPaint, ramp_at};
+use add_ani_engine::doc::{ElementKind, Paint, Rgba, SwatchPaint, ramp_at};
 use egui::{Id, Key, Painter, Rect, Response, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::json;
 
@@ -55,7 +55,7 @@ pub fn target_toggle(app: &mut App, ui: &mut egui::Ui) {
 /// The swatch's name for people: its own, else its hex or kind.
 pub fn describe(paint: &SwatchPaint, name: &str) -> String {
     let what = match paint {
-        SwatchPaint::Solid { color } => anicraft_engine::cmds_swatch::hex(*color),
+        SwatchPaint::Solid { color } => add_ani_engine::cmds_swatch::hex(*color),
         SwatchPaint::Linear { stops, .. } => tr!("Linear gradient, {n} colours", n = stops.len()),
         SwatchPaint::Radial { stops, .. } => tr!("Radial gradient, {n} colours", n = stops.len()),
     };
@@ -115,7 +115,7 @@ fn add_params(app: &App) -> Option<serde_json::Value> {
         ColourTarget::Fill => {
             let (paint, _) = crate::colour_panel::current(app);
             let sw = SwatchPaint::from_paint(&paint)?;
-            let mut v = anicraft_engine::cmds_swatch::swatch_json(&anicraft_engine::doc::Swatch { name: String::new(), paint: sw });
+            let mut v = add_ani_engine::cmds_swatch::swatch_json(&add_ani_engine::doc::Swatch { name: String::new(), paint: sw });
             if let Some(o) = v.as_object_mut() {
                 o.remove("name");
             }
@@ -127,7 +127,7 @@ fn add_params(app: &App) -> Option<serde_json::Value> {
                 _ => None,
             });
             let c: Rgba = selected.unwrap_or(app.s.style.stroke);
-            Some(json!({"type": "solid", "color": anicraft_engine::cmds_swatch::hex(c)}))
+            Some(json!({"type": "solid", "color": add_ani_engine::cmds_swatch::hex(c)}))
         }
     }
 }
@@ -195,7 +195,7 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
         }
         ui.add_space(6.0);
         let more = bar_button(ui, tr!("Swatch options: import, export, defaults"), Icon::Ellipsis, true);
-        egui::Popup::menu(&more).id(Id::unique("anicraft.swatches.menu")).show(|ui| menu(app, ui));
+        egui::Popup::menu(&more).id(Id::unique("add-ani.swatches.menu")).show(|ui| menu(app, ui));
     });
     let caption = if n == 0 { tr!("No swatches. Add the current colour with +, or load the defaults from the menu.") } else { tr!("Click to apply; drag to move; right-click for more.") };
     ui.label(text(Type::Caption, caption));
@@ -248,7 +248,7 @@ fn grid(app: &mut App, ui: &mut egui::Ui) {
     let size = vec2(cols as f32 * (CELL + GAP) - GAP, rows as f32 * (CELL + GAP) - GAP);
     let (area, _) = ui.allocate_exact_size(size, Sense::hover());
     let cell_rect = |i: usize| Rect::from_min_size(pos2(area.left() + (i % cols) as f32 * (CELL + GAP), area.top() + (i / cols) as f32 * (CELL + GAP)), vec2(CELL, CELL));
-    let drag_id = Id::unique("anicraft.swatches.drag");
+    let drag_id = Id::unique("add-ani.swatches.drag");
     let mut dragging: Option<usize> = ui.data(|d| d.get_temp(drag_id));
     let drop_area = area.intersect(ui.clip_rect());
     // Inside the visible grid, unused cells in the last row map to the last swatch.
@@ -263,7 +263,7 @@ fn grid(app: &mut App, ui: &mut egui::Ui) {
     let mut act: Option<Act> = None;
     for (i, sw) in swatches.iter().enumerate() {
         let r = cell_rect(i);
-        let resp = ui.interact(r, Id::unique(("anicraft.swatch", i)), Sense::click_and_drag());
+        let resp = ui.interact(r, Id::unique(("add-ani.swatch", i)), Sense::click_and_drag());
         let name = describe(&sw.paint, &sw.name);
         let selected = app.swatch_sel == Some(i);
         a11y::control(ui, &resp, Role::Button, &tr!("Swatch {n}: {name}", n = i + 1, name = name.as_str()), Some(selected));
@@ -385,11 +385,11 @@ fn grid(app: &mut App, ui: &mut egui::Ui) {
 
 /// The swatch's name, typed in its right-click menu (Enter or leaving the field renames it).
 fn name_field(app: &mut App, ui: &mut egui::Ui, i: usize, current: &str) {
-    let buf_id = Id::unique(("anicraft.swatch.name", i));
+    let buf_id = Id::unique(("add-ani.swatch.name", i));
     let mut s: String = ui.data(|d| d.get_temp(buf_id)).unwrap_or_else(|| current.to_string());
     ui.horizontal(|ui| {
         ui.label(tr!("Name"));
-        let r = ui.add(egui::TextEdit::singleline(&mut s).desired_width(crate::theme::fit(ui, 140.0)).char_limit(anicraft_engine::doc::swatch::MAX_SWATCH_NAME).hint_text(tr!("no name"))).named(tr!("Swatch name"));
+        let r = ui.add(egui::TextEdit::singleline(&mut s).desired_width(crate::theme::fit(ui, 140.0)).char_limit(add_ani_engine::doc::swatch::MAX_SWATCH_NAME).hint_text(tr!("no name"))).named(tr!("Swatch name"));
         if r.lost_focus() {
             if s.trim() != current {
                 app.run("swatch.rename", json!({"index": i, "name": s}));
@@ -404,17 +404,17 @@ fn name_field(app: &mut App, ui: &mut egui::Ui, i: usize, current: &str) {
 /// The document's swatches as the colour pickers show them (ADR 0078): the solid colours, and
 /// the gradients for the fill picker. Put in the context each frame by the app.
 pub fn publish_to_pickers(ctx: &egui::Context, app: &App) {
-    ctx.data_mut(|d| d.insert_temp(Id::unique("anicraft.colour.document"), app.s.doc.swatches.clone()));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("add-ani.colour.document"), app.s.doc.swatches.clone()));
 }
 
 /// The document's swatches, for a picker.
-pub fn for_pickers(ctx: &egui::Context) -> std::sync::Arc<Vec<anicraft_engine::doc::Swatch>> {
-    ctx.data(|d| d.get_temp(Id::unique("anicraft.colour.document"))).unwrap_or_default()
+pub fn for_pickers(ctx: &egui::Context) -> std::sync::Arc<Vec<add_ani_engine::doc::Swatch>> {
+    ctx.data(|d| d.get_temp(Id::unique("add-ani.colour.document"))).unwrap_or_default()
 }
 
 /// The fill a gradient swatch makes, as `paint.set_fill` params.
 pub fn fill_params(sw: &SwatchPaint) -> serde_json::Value {
-    let mut v = anicraft_engine::cmds_swatch::swatch_json(&anicraft_engine::doc::Swatch { name: String::new(), paint: sw.clone() });
+    let mut v = add_ani_engine::cmds_swatch::swatch_json(&add_ani_engine::doc::Swatch { name: String::new(), paint: sw.clone() });
     if let Some(o) = v.as_object_mut() {
         o.remove("name");
     }
@@ -442,7 +442,7 @@ mod tests {
     #[test]
     fn dropping_outside_the_swatch_grid_keeps_the_order() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(PathBuf::from("unused.png")));
         let before = app.s.doc.swatches.clone();
         let frame = |app: &mut App, events| {
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 800.0))), events, ..Default::default() };
@@ -459,7 +459,7 @@ mod tests {
         };
         frame(&mut app, vec![]);
         frame(&mut app, vec![]);
-        let center = |i: usize| ctx.read_response(Id::unique(("anicraft.swatch", i))).unwrap().rect.center();
+        let center = |i: usize| ctx.read_response(Id::unique(("add-ani.swatch", i))).unwrap().rect.center();
         let start = center(1);
         let end = center(before.len() - 1);
         let outside = pos2(start.x, end.y + 3.0 * (CELL + GAP));
@@ -472,7 +472,7 @@ mod tests {
     #[test]
     fn a_click_applies_to_the_active_colour_and_gradients_to_the_fill() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, add_ani_engine::Session::default(), Some(PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 100, "h": 80, "fill": "#ff0000", "stroke": "#000000"}));
         let green = app.s.doc.swatches.iter().position(|w| w.paint == SwatchPaint::Solid { color: Rgba::hex(0x00ff00) }).unwrap();
         app.colour_target = ColourTarget::Stroke;

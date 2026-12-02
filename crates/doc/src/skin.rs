@@ -27,7 +27,7 @@
 
 use crate::armature::{Armature, BoneId, Pose};
 use crate::{Element, ElementId, ElementKind};
-use anicraft_geom::{Affine, Path, PathCmd, Vec2, segment_distance};
+use add_ani_geom::{Affine, Path, PathCmd, Vec2, segment_distance};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -199,7 +199,7 @@ pub fn matrices(arm: &Armature, skin: &Skin, pose: &Pose) -> HashMap<BoneId, Aff
     for b in arm.bones_in(skin.shape) {
         let Some(wp) = node.get(&b.parent).copied() else { continue };
         let (a, s) = (b.allow(pose.angle(b.id)), b.allow_slide(pose.slide(b.id)));
-        let wc = if a == 0.0 && s == anicraft_geom::Vec2::ZERO { wp.mul(&b.rest) } else { crate::armature::joint(b, &wp, a, s).1 };
+        let wc = if a == 0.0 && s == add_ani_geom::Vec2::ZERO { wp.mul(&b.rest) } else { crate::armature::joint(b, &wp, a, s).1 };
         if wc.is_finite() {
             node.insert(b.child, wc);
             out.insert(b.id, wc);

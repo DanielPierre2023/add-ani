@@ -23,9 +23,9 @@
 
 use crate::{ColorEffect, ColorStyle, ColorTransform, Element, ElementId, Easing, FilterParam, FilterProp, MAX_FILTER_SLOTS, Rgba};
 use std::borrow::Cow;
-use anicraft_geom::edit::ANCHOR;
-use anicraft_geom::walk::CurveWalk;
-use anicraft_geom::{Affine, Decomposed, Path, PathCmd, Vec2};
+use add_ani_geom::edit::ANCHOR;
+use add_ani_geom::walk::CurveWalk;
+use add_ani_geom::{Affine, Decomposed, Path, PathCmd, Vec2};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -467,7 +467,7 @@ impl Track {
         let span = (b.frame - a.frame).max(1) as f32;
         let t = a.ease.apply((frame - a.frame as f32) / span);
         if geometric {
-            return Some(anicraft_geom::lerp_geometric(a.value, b.value, t));
+            return Some(add_ani_geom::lerp_geometric(a.value, b.value, t));
         }
         Some(a.value + (b.value - a.value) * t)
     }
@@ -1475,7 +1475,7 @@ impl MotionTween {
 mod tests {
     use super::*;
     use crate::{ColorEffect, ElementKind, Shape};
-    use anicraft_geom::Path;
+    use add_ani_geom::Path;
 
     fn el(id: u64, x: f32, y: f32) -> Element {
         Element {

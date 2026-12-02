@@ -8,10 +8,10 @@ use crate::cmds_draw::{MAX_EXTENT, add_shape, object_param};
 use crate::merge::{self, Order};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ColorEffect, Element, ElementId, ElementKind, MAX_WIDTH_POINTS, Paint, Rgba, Shape, Stroke, WidthPoint, WidthProfile};
-use anicraft_geom::planar;
-use anicraft_geom::brush::{MAX_SAMPLES, Sample, Shaping, Tilt, Tip, TipShape, centre_stroke, outline_shaped};
-use anicraft_geom::{Affine, FillRule, Path, PathCmd, Vec2};
+use add_ani_doc::{ColorEffect, Element, ElementId, ElementKind, MAX_WIDTH_POINTS, Paint, Rgba, Shape, Stroke, WidthPoint, WidthProfile};
+use add_ani_geom::planar;
+use add_ani_geom::brush::{MAX_SAMPLES, Sample, Shaping, Tilt, Tip, TipShape, centre_stroke, outline_shaped};
+use add_ani_geom::{Affine, FillRule, Path, PathCmd, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -184,7 +184,7 @@ pub(crate) fn ranged(p: &Value, key: &str, range: std::ops::RangeInclusive<f32>,
 /// The stroke's samples, refused when they reach too far.
 pub(crate) fn bounded_samples(p: &Value) -> Result<Vec<Sample>> {
     let pts = samples(p)?;
-    let mut bounds = anicraft_geom::Rect::EMPTY;
+    let mut bounds = add_ani_geom::Rect::EMPTY;
     pts.iter().for_each(|x| bounds.include(x.at));
     if bounds.width() > MAX_EXTENT || bounds.height() > MAX_EXTENT || bounds.min.x.abs().max(bounds.max.x.abs()).max(bounds.min.y.abs()).max(bounds.max.y.abs()) > MAX_EXTENT {
         return Err(EngineError::Param("the stroke is too large".into()));
@@ -602,13 +602,13 @@ pub fn preview_points(w: f32, h: f32) -> Vec<[f32; 3]> {
 /// A brush's stroke preview, drawn by the CPU renderer on a transparent `w` × `h` image (in
 /// pixels; `scale` pixels per point): the preview stroke in `color`, the brush's size kept
 /// where it fits (between 2 and 40 % of the height). `as_stroke` previews the Paint Brush.
-pub fn preview(preset: &BrushPreset, as_stroke: bool, w: u32, h: u32, scale: f32, color: Rgba) -> Result<anicraft_render::Pixmap> {
+pub fn preview(preset: &BrushPreset, as_stroke: bool, w: u32, h: u32, scale: f32, color: Rgba) -> Result<add_ani_render::Pixmap> {
     let scale = if scale.is_finite() { scale.clamp(0.25, 8.0) } else { 1.0 };
     let (pw, ph) = (w as f32 / scale, h as f32 / scale);
     if !(pw >= 8.0 && ph >= 8.0 && w <= 4096 && h <= 4096) {
         return Err(EngineError::Param("a brush preview is 8 to 4096 pixels across".into()));
     }
-    let mut doc = anicraft_doc::Document::default();
+    let mut doc = add_ani_doc::Document::default();
     doc.stage.width = pw.ceil() as u32;
     doc.stage.height = ph.ceil() as u32;
     let mut scratch = Session::new(doc);
@@ -618,7 +618,7 @@ pub fn preview(preset: &BrushPreset, as_stroke: bool, w: u32, h: u32, scale: f32
     params["object"] = json!(true);
     params["as_stroke"] = json!(as_stroke);
     scratch.execute("draw.brush", &params)?;
-    let dl = anicraft_doc::evaluate(&scratch.doc, 0);
-    let view = anicraft_render::View { transform: Affine::scale(scale, scale), width: w, height: h, background: None };
-    Ok(anicraft_render::render(&dl, &view)?.0)
+    let dl = add_ani_doc::evaluate(&scratch.doc, 0);
+    let view = add_ani_render::View { transform: Affine::scale(scale, scale), width: w, height: h, background: None };
+    Ok(add_ani_render::render(&dl, &view)?.0)
 }

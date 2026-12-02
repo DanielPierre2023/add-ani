@@ -8,16 +8,16 @@
 //!   keyframes that show the matching frame of a graphic symbol of mouth poses.
 //! * `sound.analyse` reports what both would work from, without changing anything.
 //!
-//! The analysis is `anicraft_audio::analysis` (pure, bounded); this module finds the sound and
+//! The analysis is `add_ani_audio::analysis` (pure, bounded); this module finds the sound and
 //! the object, and writes the keys. Each command is one undo step.
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::audio::analysis::{self, Channel, LipOptions, MAX_ANALYSIS_FRAMES, MAX_HOLD, MAX_SMOOTHING, Span, Viseme};
-use anicraft_doc::motion::MAX_KEYS;
-use anicraft_doc::sound::frame_start;
-use anicraft_doc::{Element, ElementId, ElementKind, FrameSound, Layer, LayerId, LayerKind, LoopMode, Property, Sound, SoundSync, Symbol, SymbolKind, own_value};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_doc::audio::analysis::{self, Channel, LipOptions, MAX_ANALYSIS_FRAMES, MAX_HOLD, MAX_SMOOTHING, Span, Viseme};
+use add_ani_doc::motion::MAX_KEYS;
+use add_ani_doc::sound::frame_start;
+use add_ani_doc::{Element, ElementId, ElementKind, FrameSound, Layer, LayerId, LayerKind, LoopMode, Property, Sound, SoundSync, Symbol, SymbolKind, own_value};
+use add_ani_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -211,7 +211,7 @@ impl Source {
     }
 }
 
-fn sounding(k: &anicraft_doc::Keyframe) -> Option<&FrameSound> {
+fn sounding(k: &add_ani_doc::Keyframe) -> Option<&FrameSound> {
     k.sound.as_ref().filter(|f| f.sync != SoundSync::Stop)
 }
 
@@ -276,7 +276,7 @@ pub fn source(s: &Session, p: &Value) -> Result<Source> {
     Ok(Source { layer, keyframe, sound, from, to, span })
 }
 
-fn pcm(src: &Source) -> Result<Arc<anicraft_doc::audio::Pcm>> {
+fn pcm(src: &Source) -> Result<Arc<add_ani_doc::audio::Pcm>> {
     src.sound.decoded().map(|d| d.pcm.clone()).ok_or_else(|| EngineError::State(format!("'{}' can't be decoded", src.sound.name)))
 }
 

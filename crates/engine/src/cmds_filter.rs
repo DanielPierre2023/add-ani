@@ -11,7 +11,7 @@
 use crate::filter_library::{FilterLibrary, MAX_FILE_BYTES, MAX_FILTERS, MAX_PRESETS, builtins};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ElementKind, FilterEntry, SymbolId, SymbolKind};
+use add_ani_doc::{ElementKind, FilterEntry, SymbolId, SymbolKind};
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -40,7 +40,7 @@ pub(crate) fn parse_list(list: Option<&Value>) -> Result<Vec<FilterEntry>> {
     fn hex_colors(v: &mut Value, keys: &[&str]) -> Result<()> {
         for k in keys {
             if v.get(*k).is_some_and(Value::is_string) {
-                let c = opt_color(v, k)?.unwrap_or(anicraft_doc::Rgba::BLACK);
+                let c = opt_color(v, k)?.unwrap_or(add_ani_doc::Rgba::BLACK);
                 v[*k] = json!({"r": c.r, "g": c.g, "b": c.b, "a": c.a});
             }
         }
@@ -52,8 +52,8 @@ pub(crate) fn parse_list(list: Option<&Value>) -> Result<Vec<FilterEntry>> {
     for f in list.as_array_mut().into_iter().flatten() {
         hex_colors(f, &["color", "shadow_color", "highlight_color"])?;
         if let Some(stops) = f.get_mut("stops").and_then(Value::as_array_mut) {
-            if stops.len() > anicraft_doc::MAX_RAMP_STOPS {
-                return Err(EngineError::Param(format!("a ramp has at most {} stops", anicraft_doc::MAX_RAMP_STOPS)));
+            if stops.len() > add_ani_doc::MAX_RAMP_STOPS {
+                return Err(EngineError::Param(format!("a ramp has at most {} stops", add_ani_doc::MAX_RAMP_STOPS)));
             }
             for st in stops.iter_mut() {
                 hex_colors(st, &["color"])?;

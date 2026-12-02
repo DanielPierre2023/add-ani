@@ -23,7 +23,7 @@
 
 use crate::params::*;
 use crate::{EngineError, Result, Session};
-use anicraft_render::{View, render};
+use add_ani_render::{View, render};
 use rayon::prelude::*;
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -51,7 +51,7 @@ pub const MAX_WEBP_EDGE: u32 = 16_384;
 /// Pixels rendered at once (a batch of frames), so memory stays bounded at any size.
 const BATCH_PIXELS: u64 = 32 * 1024 * 1024;
 /// Most plays a loop count says (both formats store it in 16 bits for WebP's sake).
-pub const MAX_PLAYS: u32 = anicraft_doc::publish::MAX_PLAYS;
+pub const MAX_PLAYS: u32 = add_ani_doc::publish::MAX_PLAYS;
 /// Longest WebP frame duration (24 bits of milliseconds).
 const MAX_WEBP_MS: u64 = 0xFF_FFFF;
 
@@ -275,7 +275,7 @@ fn still(kind: Kind) -> Result<Encoded> {
 // ----- the files ---------------------------------------------------------------------------
 
 /// The shared container owns PNG chunks, CRCs and APNG sequence validation.
-/// Frame selection, compression and exact rational timing remain AniCraft policy.
+/// Frame selection, compression and exact rational timing remain ADD Ani policy.
 fn apng_file(w: u32, h: u32, plays: u32, frames: &[(&Encoded, (u16, u16))]) -> Result<Vec<u8>> {
     use craft_apng_container::apng::Frame;
     // Bound the output by the already-compressed payloads plus exact framing.

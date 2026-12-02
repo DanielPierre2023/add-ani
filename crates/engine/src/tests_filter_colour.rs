@@ -3,7 +3,7 @@
 //! on text.
 
 use super::*;
-use anicraft_doc::{Channel, ElementKind, Filter, FilterColor, FilterEntry, FilterParam, FilterProp, Property, Rgba};
+use add_ani_doc::{Channel, ElementKind, Filter, FilterColor, FilterEntry, FilterParam, FilterProp, Property, Rgba};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -45,11 +45,11 @@ fn list(s: &Session) -> Vec<FilterEntry> {
 
 /// The filters the renderers get at `frame`.
 fn drawn(s: &Session, frame: u32) -> Vec<Filter> {
-    anicraft_doc::evaluate(&s.doc, frame).groups.iter().find(|g| !g.filters.is_empty()).map(|g| g.filters.to_vec()).unwrap_or_default()
+    add_ani_doc::evaluate(&s.doc, frame).groups.iter().find(|g| !g.filters.is_empty()).map(|g| g.filters.to_vec()).unwrap_or_default()
 }
 
 fn px(s: &Session, frame: u32, x: u32, y: u32) -> [f32; 4] {
-    anicraft_render::render_frame(&s.doc, frame, 1.0).unwrap().pixel(x, y).unwrap()
+    add_ani_render::render_frame(&s.doc, frame, 1.0).unwrap().pixel(x, y).unwrap()
 }
 
 fn track_keys(s: &mut Session, key: &str) -> Vec<(u64, f64)> {
@@ -92,7 +92,7 @@ fn a_glow_colour_tweens_to_its_midpoint() {
     f[0].filter.set_param(FilterParam::Color(FilterColor::Color, Channel::Green), 127.5);
     f[0].filter.set_param(FilterParam::Color(FilterColor::Color, Channel::Blue), 127.5);
     run(&mut still, "element.set_filters", json!({ "filters": f }));
-    assert_eq!(anicraft_render::render_frame(&s.doc, 6, 1.0).unwrap().data, anicraft_render::render_frame(&still.doc, 0, 1.0).unwrap().data);
+    assert_eq!(add_ani_render::render_frame(&s.doc, 6, 1.0).unwrap().data, add_ani_render::render_frame(&still.doc, 0, 1.0).unwrap().data);
     // One channel on its own, with an ease of its own.
     run(&mut s, "motion.set_key", json!({"property": "filter.0.color_alpha", "frame": 12, "value": 50}));
     run(&mut s, "motion.set_ease", json!({"property": "filter.0.color_alpha", "frame": 3, "easing": "QuadIn"}));
@@ -196,7 +196,7 @@ fn editing_a_colour_or_a_switch_inside_the_tween_keys_it() {
     assert_eq!(track_keys(&mut s, "filter.0.stop_0_alpha"), vec![(0, 0.0), (10, 0.0)]);
     let json = serde_json::to_string(&s.doc).unwrap();
     assert!(json.contains("filter.0.stop_1_red") && json.contains("filter.0.knockout"));
-    let back: anicraft_doc::Document = serde_json::from_str(&json).unwrap();
+    let back: add_ani_doc::Document = serde_json::from_str(&json).unwrap();
     assert!(back == s.doc);
     assert!(back.timeline(0).layers[0].keyframes[0].motion.as_ref().is_some_and(|m| m.track(channel(0, FilterColor::Stop(1), Channel::Red)).is_some()));
 }
@@ -222,7 +222,7 @@ fn classic_tweens_fade_filters_only_one_keyframe_has() {
     // It renders like a still clip with those filters.
     let mut still = clip();
     run(&mut still, "element.set_filters", json!({"filters": [{"type": "blur", "blur_x": 10, "blur_y": 10}, {"type": "glow", "strength": 1, "blur_x": 4, "blur_y": 4, "color": "#0000ff"}]}));
-    assert_eq!(anicraft_render::render_frame(&s.doc, 5, 1.0).unwrap().data, anicraft_render::render_frame(&still.doc, 0, 1.0).unwrap().data);
+    assert_eq!(add_ani_render::render_frame(&s.doc, 5, 1.0).unwrap().data, add_ani_render::render_frame(&still.doc, 0, 1.0).unwrap().data);
 }
 
 /// The built-in presets are always there: they apply by name, can't be renamed, replaced or
@@ -284,7 +284,7 @@ fn built_in_presets_are_there_read_only_and_can_be_hidden() {
     assert_eq!(lib.clone().sanitized(), lib);
     assert_eq!(serde_json::to_value(&lib).unwrap(), json!([]), "the presets list in the preferences stays a list");
     // A file's preset with a built-in's name comes in numbered; built-ins export by name.
-    let dir = std::env::temp_dir().join(format!("anicraft-builtin-presets-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-builtin-presets-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("p.json").display().to_string();
     let v = run(&mut s, "filter.preset_export", json!({"path": path, "names": ["Emboss", "Mine"]}));
@@ -301,18 +301,18 @@ fn built_in_presets_are_there_read_only_and_can_be_hidden() {
 /// list survives edits of the words and of the text type; graphics are still refused.
 #[test]
 fn text_takes_filters_and_keeps_them() {
-    if anicraft_text::Fonts::get().families().is_empty() {
+    if add_ani_text::Fonts::get().families().is_empty() {
         eprintln!("no fonts on this computer: text test skipped");
         return;
     }
     let mut s = Session::default();
     run(&mut s, "text.create", json!({"text": "HI", "x": 100, "y": 60, "size": 96, "bold": true, "color": "#000000"}));
-    let plain = anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+    let plain = add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap();
     // A red shadow straight down, 30 px, sharp.
     let v = run(&mut s, "element.set_filters", json!({"filters": [{"type": "drop_shadow", "angle": 90, "distance": 30, "blur_x": 0, "blur_y": 0, "strength": 1, "color": "#ff0000"}]}));
     assert_eq!((v["filters"].as_u64(), v["set"].as_u64()), (Some(1), Some(1)));
     assert_eq!(list(&s).len(), 1);
-    let shadowed = anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+    let shadowed = add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap();
     let ink = |p: [f32; 4]| p[0] < 0.1 && p[1] < 0.1 && p[2] < 0.1;
     let white = |p: [f32; 4]| p[0] > 0.99 && p[1] > 0.99 && p[2] > 0.99;
     let red = |p: [f32; 4]| p[0] > 0.9 && p[1] < 0.1 && p[2] < 0.1;
@@ -334,7 +334,7 @@ fn text_takes_filters_and_keeps_them() {
     assert!(inked > 500 && shadows > 100, "{inked} glyph pixels, {shadows} of them with their shadow on the stage");
     // Switched off, the picture is the plain text's again.
     run(&mut s, "filter.enable", json!({"enabled": false}));
-    assert_eq!(anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().data, plain.data);
+    assert_eq!(add_ani_render::render_frame(&s.doc, 0, 1.0).unwrap().data, plain.data);
     run(&mut s, "filter.enable", json!({"enabled": true}));
     // The words, the style and the text type change; the filters stay.
     run(&mut s, "text.edit", json!({"text": "HEY", "size": 80}));
@@ -342,7 +342,7 @@ fn text_takes_filters_and_keeps_them() {
     run(&mut s, "text.field", json!({"type": "dynamic", "border": true}));
     assert_eq!(list(&s).len(), 1, "as a dynamic field");
     assert!(matches!(&s.doc.timeline(s.scene).layers[0].keyframes[0].elements[0].kind, ElementKind::Text(t) if t.field.is_some()));
-    let dl = anicraft_doc::evaluate(&s.doc, 0);
+    let dl = add_ani_doc::evaluate(&s.doc, 0);
     assert_eq!(dl.groups.len(), 1);
     assert!(dl.items.len() >= 3 && dl.items.iter().all(|i| i.group == Some(0)), "the field's box, text and border are filtered as one");
     run(&mut s, "text.field", json!({"type": "static"}));
@@ -355,7 +355,7 @@ fn text_takes_filters_and_keeps_them() {
     run(&mut s, "filter.remove", json!({"index": 0}));
     assert_eq!(list(&s).len(), 3);
     // It round-trips through the file, and undo takes the filters back.
-    let back: anicraft_doc::Document = serde_json::from_str(&serde_json::to_string(&s.doc).unwrap()).unwrap();
+    let back: add_ani_doc::Document = serde_json::from_str(&serde_json::to_string(&s.doc).unwrap()).unwrap();
     assert!(back == s.doc);
     // In a motion tween, a text's filter tweens like a clip's.
     run(&mut s, "element.set_filters", json!({"filters": [{"type": "blur", "blur_x": 0, "blur_y": 0}]}));

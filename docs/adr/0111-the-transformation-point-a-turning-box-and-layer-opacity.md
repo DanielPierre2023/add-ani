@@ -117,7 +117,7 @@ and says it to screen readers.
 **Not Animate's meaning, on purpose.** Animate's Layer Properties offers *Visibility ›
 Transparent*, an authoring aid that is not published. The report asks for layer opacity as
 other animation and paint programs have it, and an opacity that silently disappears in the
-export would be a trap, so AniCraft's is part of the movie. *Rejected:* multiplying the
+export would be a trap, so ADD Ani's is part of the movie. *Rejected:* multiplying the
 opacity into each element's alpha (cheaper, but overlapping artwork on the layer shows
 through itself, which is not what "the layer at 50 %" means), and an authoring-only
 transparency (a second, similar-looking setting can come later if artists ask for a tracing

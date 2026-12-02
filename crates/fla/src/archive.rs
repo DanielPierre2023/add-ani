@@ -62,7 +62,7 @@
 
 use crate::shape::{self, ShapeRecord};
 use crate::text::TextRecord;
-use anicraft_geom::Affine;
+use add_ani_geom::Affine;
 
 /// Most objects one stream may hold.
 pub const MAX_OBJECTS: usize = 1 << 20;
@@ -236,7 +236,7 @@ pub enum Node {
     Instance(Box<InstanceRec>),
     Text(Box<TextRecord>),
     Bitmap(BitmapRec),
-    /// A shape tween's cache: rebuilt by AniCraft.
+    /// A shape tween's cache: rebuilt by ADD Ani.
     Morph,
     /// A list of objects (`CObList`, the shape-hint list).
     List(Vec<usize>),

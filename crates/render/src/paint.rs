@@ -1,8 +1,8 @@
 //! Paint shaders: solid colours and gradients evaluated per pixel through a 256-entry LUT.
 
-use anicraft_doc::{ColorTransform, GradientStop, MAX_FOCAL, Paint, Pixels, Rgba, Spread};
+use add_ani_doc::{ColorTransform, GradientStop, MAX_FOCAL, Paint, Pixels, Rgba, Spread};
 use std::sync::Arc;
-use anicraft_geom::{Affine, Vec2};
+use add_ani_geom::{Affine, Vec2};
 
 /// Premultiplied RGBA.
 pub type Premul = [f32; 4];
@@ -307,7 +307,7 @@ mod tests {
         // A 2×1 image, black then white, drawn 10× larger: smoothed, the middle is a ramp;
         // without smoothing, each half is one flat colour up to the edge between them.
         let px = Arc::new(Pixels { width: 2, height: 1, rgba: vec![0, 0, 0, 255, 255, 255, 255, 255] });
-        let paint = Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: false, matrix: Affine::IDENTITY };
+        let paint = Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: false, matrix: Affine::IDENTITY };
         let smooth = Shader::new(&paint, &Affine::scale(10.0, 10.0), &ColorTransform::default(), Some(&px));
         let hard = Shader::new(&paint, &Affine::scale(10.0, 10.0), &ColorTransform::default(), Some(&px)).smoothed(false);
         assert!(smooth.at(9, 5)[0] > 0.3 && smooth.at(9, 5)[0] < 0.7, "{:?}", smooth.at(9, 5));
@@ -324,26 +324,26 @@ mod tests {
     fn bitmaps_sample_bilinear_once_or_tiled() {
         // 2×1: black, white.
         let px = Arc::new(Pixels { width: 2, height: 1, rgba: vec![0, 0, 0, 255, 255, 255, 255, 255] });
-        let once = Shader::new(&Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: false, matrix: Affine::IDENTITY }, &Affine::scale(10.0, 10.0), &ColorTransform::default(), Some(&px));
+        let once = Shader::new(&Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: false, matrix: Affine::IDENTITY }, &Affine::scale(10.0, 10.0), &ColorTransform::default(), Some(&px));
         let r = |s: &Shader, x| s.at(x, 3)[0];
         assert!(r(&once, 0) < 0.01, "the black pixel");
         assert!(r(&once, 19) > 0.99, "the white pixel");
         assert!((r(&once, 9) - 0.45).abs() < 0.06, "blended across the seam: {}", r(&once, 9));
         assert_eq!(once.at(25, 3), [0.0; 4], "nothing past the edge");
-        let tiled = Shader::new(&Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: true, matrix: Affine::IDENTITY }, &Affine::scale(10.0, 10.0), &ColorTransform::default(), Some(&px));
+        let tiled = Shader::new(&Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: true, matrix: Affine::IDENTITY }, &Affine::scale(10.0, 10.0), &ColorTransform::default(), Some(&px));
         assert!(r(&tiled, 25) < 0.2 && r(&tiled, 35) > 0.8, "tiles repeat");
         assert!(r(&tiled, 21) > 0.2, "and blend across the wrap-around seam");
         // Opacity applies, premultiplied; a missing image is grey, not a crash.
-        let half = Shader::new(&Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: false, matrix: Affine::IDENTITY }, &Affine::scale(10.0, 10.0), &ColorTransform::alpha(0.5), Some(&px));
+        let half = Shader::new(&Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: false, matrix: Affine::IDENTITY }, &Affine::scale(10.0, 10.0), &ColorTransform::alpha(0.5), Some(&px));
         assert!((half.at(19, 3)[3] - 0.5).abs() < 1e-3 && (half.at(19, 3)[0] - 0.5).abs() < 1e-2);
-        assert!(Shader::new(&Paint::Bitmap { bitmap: anicraft_doc::BitmapId(9), repeat: false, matrix: Affine::IDENTITY }, &Affine::IDENTITY, &ColorTransform::default(), None).is_solid().is_some());
+        assert!(Shader::new(&Paint::Bitmap { bitmap: add_ani_doc::BitmapId(9), repeat: false, matrix: Affine::IDENTITY }, &Affine::IDENTITY, &ColorTransform::default(), None).is_solid().is_some());
         // The fill's image matrix places the image inside the shape: here 10× larger, from x = 40.
-        let placed = Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: false, matrix: Affine { m: [10.0, 0.0, 0.0, 10.0, 40.0, 0.0] } };
+        let placed = Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: false, matrix: Affine { m: [10.0, 0.0, 0.0, 10.0, 40.0, 0.0] } };
         let placed = Shader::new(&placed, &Affine::IDENTITY, &ColorTransform::default(), Some(&px));
         assert_eq!(placed.at(30, 3), [0.0; 4], "before the image");
         assert!(r(&placed, 42) < 0.01 && r(&placed, 57) > 0.99, "black then white, 10 px each");
         // A collapsed image matrix shows nothing rather than dividing by zero.
-        let flat = Paint::Bitmap { bitmap: anicraft_doc::BitmapId(1), repeat: true, matrix: Affine { m: [0.0; 6] } };
+        let flat = Paint::Bitmap { bitmap: add_ani_doc::BitmapId(1), repeat: true, matrix: Affine { m: [0.0; 6] } };
         assert_eq!(Shader::new(&flat, &Affine::IDENTITY, &ColorTransform::default(), Some(&px)).at(3, 3), [0.0; 4]);
     }
 

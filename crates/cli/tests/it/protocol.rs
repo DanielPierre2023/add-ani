@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::{invoke, workdir};
 
 fn binary() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_anicraft-cli"))
+    Command::new(env!("CARGO_BIN_EXE_add-ani-cli"))
 }
 
 /// Feeds `input` to the binary and returns its exit code, stdout and stderr.
@@ -108,7 +108,7 @@ fn the_nightly_launch_protocol_is_refused() {
     for argv in [vec!["--launch-profile", "nightly-v1", "info", "--sample"], vec!["info", "--sample", "--profile-root=/x"]] {
         let got = invoke(argv.iter().copied());
         assert_eq!((got.code, got.out.as_str()), (2, ""), "{argv:?}");
-        assert!(got.err.contains("belong to the AniCraft Nightly window"), "{}", got.err);
+        assert!(got.err.contains("belong to the ADD Ani Nightly window"), "{}", got.err);
     }
 }
 

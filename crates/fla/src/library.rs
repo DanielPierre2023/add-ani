@@ -169,7 +169,7 @@ pub fn folder_paths(folders: &[Folder]) -> HashMap<ItemId, String> {
         let mut at = f.parent;
         let mut seen = vec![f.id];
         let mut looped = false;
-        while at != ROOT && parts.len() < anicraft_doc::library::MAX_FOLDER_DEPTH {
+        while at != ROOT && parts.len() < add_ani_doc::library::MAX_FOLDER_DEPTH {
             if seen.contains(&at) {
                 looped = true;
                 break;

@@ -12,8 +12,8 @@
 //!   the Eraser's selected fills): [`Selection::on`] with [`Session::layer`].
 
 use crate::{EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, LayerId, LayerKind, evaluate_layer_elements};
-use anicraft_geom::Rect;
+use add_ani_doc::{Element, ElementId, LayerId, LayerKind, evaluate_layer_elements};
+use add_ani_geom::Rect;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -230,7 +230,7 @@ impl Session {
     pub fn element_bounds_on(&self, layer: LayerId, id: ElementId) -> Rect {
         let mut r = Rect::EMPTY;
         for item in self.display_list().items.iter().filter(|i| i.element == id && i.layer == layer) {
-            let pad = item.stroke.as_ref().map_or(0.0, anicraft_doc::Stroke::reach);
+            let pad = item.stroke.as_ref().map_or(0.0, add_ani_doc::Stroke::reach);
             r = r.union(&item.path.bounds().inflate(pad).transformed(&item.transform));
         }
         r
@@ -254,7 +254,7 @@ impl Session {
         let sel: HashSet<(LayerId, ElementId)> = self.selection.iter().collect();
         let mut r = Rect::EMPTY;
         for item in self.display_list().items.iter().filter(|i| sel.contains(&(i.layer, i.element))) {
-            let pad = item.stroke.as_ref().map_or(0.0, anicraft_doc::Stroke::reach);
+            let pad = item.stroke.as_ref().map_or(0.0, add_ani_doc::Stroke::reach);
             r = r.union(&item.path.bounds().inflate(pad).transformed(&item.transform));
         }
         r

@@ -1,10 +1,10 @@
-//! Writes anicraft-cli's shell completions ([`clap_complete`]: bash, zsh, fish, elvish,
-//! PowerShell) and man pages ([`clap_mangen`]: `anicraft-cli.1` and one per subcommand, such as
-//! `anicraft-cli-render.1`) into a directory. The Linux packages ship them
+//! Writes add-ani-cli's shell completions ([`clap_complete`]: bash, zsh, fish, elvish,
+//! PowerShell) and man pages ([`clap_mangen`]: `add-ani-cli.1` and one per subcommand, such as
+//! `add-ani-cli-render.1`) into a directory. The Linux packages ship them
 //! (`packaging/linux/package.sh`):
 //!
 //! ```sh
-//! cargo run -p anicraft-cli --example man-and-completions -- <out-dir>
+//! cargo run -p add-ani-cli --example man-and-completions -- <out-dir>
 //! ```
 
 use std::path::Path;
@@ -32,11 +32,11 @@ fn main() -> ExitCode {
 /// Also run by the tests.
 pub(crate) fn generate(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    let mut cmd = anicraft_cli::command();
+    let mut cmd = add_ani_cli::command();
     for &shell in Shell::value_variants() {
-        clap_complete::generate_to(shell, &mut cmd, "anicraft-cli", dir)?;
+        clap_complete::generate_to(shell, &mut cmd, "add-ani-cli", dir)?;
     }
     // A fresh command: `clap_complete::generate_to` built `cmd`, adding the `help` subcommand,
-    // which `clap_mangen` would otherwise give pages of its own (`anicraft-cli-help-render.1`).
-    clap_mangen::generate_to(anicraft_cli::command(), dir)
+    // which `clap_mangen` would otherwise give pages of its own (`add-ani-cli-help-render.1`).
+    clap_mangen::generate_to(add_ani_cli::command(), dir)
 }

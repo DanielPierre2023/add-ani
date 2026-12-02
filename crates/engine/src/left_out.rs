@@ -1,16 +1,16 @@
 //! Saying when artwork was left out of a frame (ADR 0128).
 //!
-//! A frame's evaluation has an allowance of work (`anicraft_doc::MAX_EVAL_ELEMENTS`), so that no
-//! document, however its symbols nest, hangs AniCraft or runs it out of memory. A frame cut
+//! A frame's evaluation has an allowance of work (`add_ani_doc::MAX_EVAL_ELEMENTS`), so that no
+//! document, however its symbols nest, hangs ADD Ani or runs it out of memory. A frame cut
 //! short draws in part. A command that writes such a frame still writes it, and says so in its
 //! result, so a partial picture is never passed off as the whole one.
 
-use anicraft_doc::{DisplayList, Document};
+use add_ani_doc::{DisplayList, Document};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// What a result says when artwork was left out.
-pub const WARNING: &str = "the document holds more artwork than AniCraft draws in one frame, so some of it was left out (symbols nested many times over?)";
+pub const WARNING: &str = "the document holds more artwork than ADD Ani draws in one frame, so some of it was left out (symbols nested many times over?)";
 
 /// Whether any frame one command evaluated was cut short. Shared by the threads that render a
 /// sequence's frames.
@@ -18,9 +18,9 @@ pub const WARNING: &str = "the document holds more artwork than AniCraft draws i
 pub struct LeftOut(AtomicBool);
 
 impl LeftOut {
-    /// Movie frame `frame`, as `anicraft_doc::evaluate` gives it, noted when it was cut short.
+    /// Movie frame `frame`, as `add_ani_doc::evaluate` gives it, noted when it was cut short.
     pub fn evaluate(&self, doc: &Document, frame: u32) -> DisplayList {
-        let dl = anicraft_doc::evaluate(doc, frame);
+        let dl = add_ani_doc::evaluate(doc, frame);
         self.note(&dl);
         dl
     }

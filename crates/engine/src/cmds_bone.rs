@@ -11,11 +11,11 @@
 use crate::cmds_timeline::insert_keyframe_at;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, KeyEdit, MAX_FRAME, Result, Session};
-use anicraft_doc::armature::{self, Armature, Bone, BoneId, Limits, MAX_BONES, MAX_LIMIT, MAX_NAME, MAX_SLIDE, Spring};
-use anicraft_doc::skin::{self, Binding, Influence, MAX_SKIN_POINTS, Skin};
-use anicraft_doc::weights::{self, Brush, Dab, MAX_DABS, MAX_RADIUS};
-use anicraft_doc::{Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Rgba, Shape, Tween, evaluate_layer_elements};
-use anicraft_geom::{Affine, Vec2};
+use add_ani_doc::armature::{self, Armature, Bone, BoneId, Limits, MAX_BONES, MAX_LIMIT, MAX_NAME, MAX_SLIDE, Spring};
+use add_ani_doc::skin::{self, Binding, Influence, MAX_SKIN_POINTS, Skin};
+use add_ani_doc::weights::{self, Brush, Dab, MAX_DABS, MAX_RADIUS};
+use add_ani_doc::{Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Rgba, Shape, Tween, evaluate_layer_elements};
+use add_ani_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -336,7 +336,7 @@ fn remove(s: &mut Session, p: &Value) -> Result<Value> {
     let at = s.frame.clamp(start, end.saturating_sub(1).max(start));
     let now: Vec<Arc<Element>> = evaluate_layer_elements(layer, at).map(|(_, e)| e.to_vec()).unwrap_or_default();
     let shown: Vec<Arc<Element>> = now.iter().filter(|e| freed.contains(&e.id)).cloned().collect();
-    let held: Vec<(ElementId, Arc<anicraft_geom::Path>)> = now
+    let held: Vec<(ElementId, Arc<add_ani_geom::Path>)> = now
         .iter()
         .filter(|e| unbound.contains(&e.id) && stay.contains(&e.id))
         .filter_map(|e| match &e.kind {
@@ -655,7 +655,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
         .filter_map(|l| {
             let arm = l.armature.as_deref()?;
             let pose = armature::pose_at(l, frame).unwrap_or_default();
-            let shown = anicraft_doc::spring::sprung_pose(l, frame, s.doc.stage.fps).unwrap_or_default();
+            let shown = add_ani_doc::spring::sprung_pose(l, frame, s.doc.stage.fps).unwrap_or_default();
             let (_, els) = evaluate_layer_elements(l, frame).unwrap_or((0, std::borrow::Cow::Borrowed(&[])));
             let at = armature::bones_at(arm, &els, &pose);
             let limits = |l: Option<Limits>| l.map(|l| json!({"min": l.min, "max": l.max, "constrain": l != FREE}));

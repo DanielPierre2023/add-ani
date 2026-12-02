@@ -1,10 +1,10 @@
-//! SVG geometry that AniCraft's path model needs: elliptical arcs as cubic Béziers, using the
+//! SVG geometry that ADD Ani's path model needs: elliptical arcs as cubic Béziers, using the
 //! endpoint-to-centre conversion of the SVG implementation notes (W3C SVG 1.1 Appendix F.6,
 //! Royalty-Free Patent Policy), at most a quarter turn per cubic.
 //!
-//! Reading path data (`d`) is craft-svg's job; `anicraft_svg::parse_path_data` maps what it
+//! Reading path data (`d`) is craft-svg's job; `add_ani_svg::parse_path_data` maps what it
 //! reads onto a [`Path`] with this. [`crate::Path::from_svg`] stays the strict parser for
-//! AniCraft's own file format.
+//! ADD Ani's own file format.
 
 use crate::{Path, Vec2};
 

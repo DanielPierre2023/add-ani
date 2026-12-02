@@ -5,8 +5,8 @@
 
 use super::*;
 use crate::tests_bone::{ARM, HAND, ROOT, three_bars};
-use anicraft_doc::armature;
-use anicraft_geom::Vec2;
+use add_ani_doc::armature;
+use add_ani_geom::Vec2;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -79,11 +79,11 @@ fn grabbing_a_bone_along_its_length_moves_from_where_it_was_grabbed() {
         let arm = l.armature.clone().unwrap();
         (l, arm)
     };
-    let (_, els) = anicraft_doc::evaluate_layer_elements(&l, 0).unwrap();
+    let (_, els) = add_ani_doc::evaluate_layer_elements(&l, 0).unwrap();
     let pose = armature::pose_at(&l, 0).unwrap_or_default();
     // Pressed a quarter of the way along the first bone, near the shoulder.
     let press = Vec2::new(175.0, 100.0);
-    let local = armature::grab_point(&arm, &els, &pose, anicraft_doc::BoneId(b1), press).unwrap();
+    let local = armature::grab_point(&arm, &els, &pose, add_ani_doc::BoneId(b1), press).unwrap();
     let v = run(&mut s, "bone.solve", json!({"bone": b1, "x": press.x, "y": press.y, "local": [local.x, local.y]}));
     assert!(v["error"].as_f64().unwrap() < 0.05, "{v}");
     let bs = bones(&mut s);
@@ -93,5 +93,5 @@ fn grabbing_a_bone_along_its_length_moves_from_where_it_was_grabbed() {
     let a = bones(&mut s)[0]["angle"].as_f64().unwrap();
     assert!((a - 5.0f64.atan2(25.0).to_degrees()).abs() < 0.5, "{a}°");
     // The bone's end, by contrast, would have been pulled 75 px onto the pointer.
-    assert!(armature::grab_point(&arm, &els, &pose, anicraft_doc::BoneId(999), press).is_none());
+    assert!(armature::grab_point(&arm, &els, &pose, add_ani_doc::BoneId(999), press).is_none());
 }

@@ -7,9 +7,9 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, T, TARGET, Type, form_note, form_row, text};
-use anicraft_engine::EngineError;
-use anicraft_engine::publish::Control;
-use anicraft_engine::video::{self, Options, Prepared, Probe, RefFrame};
+use add_ani_engine::EngineError;
+use add_ani_engine::publish::Control;
+use add_ani_engine::video::{self, Options, Prepared, Probe, RefFrame};
 use egui::Key;
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -83,7 +83,7 @@ pub fn open_using(app: &mut App, path: PathBuf, ffmpeg: Option<String>) {
     let (tx, rx) = channel();
     let file = path.clone();
     let program = video::program(ffmpeg.as_deref());
-    let started = std::thread::Builder::new().name("anicraft-video-probe".into()).spawn(move || {
+    let started = std::thread::Builder::new().name("add-ani-video-probe".into()).spawn(move || {
         let _ = tx.send(video::probe(&program, &file));
     });
     let mut d = VideoImport { path, ffmpeg, info: None, mode: Mode::Frames, step: 1, max_edge: video::DEFAULT_EDGE, audio: true, start: 0.0, length: 0.0, work: Some(Work::Probing(rx)), tab: app.tabs.active_id() };
@@ -155,7 +155,7 @@ pub(crate) fn begin(app: &mut App) {
     let control = Arc::new(Control::default());
     let (tx, rx) = channel();
     let job = control.clone();
-    let started = std::thread::Builder::new().name("anicraft-video-import".into()).spawn(move || {
+    let started = std::thread::Builder::new().name("add-ani-video-import".into()).spawn(move || {
         let _ = tx.send(video::prepare(&req, Some(&job)));
     });
     if started.is_err() {
@@ -252,7 +252,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
             View::Failed(why) => {
                 // No ffmpeg, or a file it can't read: what happened and what to do, in words.
                 ui.label(text(Type::Body, why).color(T.error));
-                ui.label(text(Type::Caption, tr!("AniCraft reads video with the ffmpeg on this computer and holds no video decoder of its own. ffmpeg is free: install it from ffmpeg.org (or with your system's package manager), then import again.")).color(T.text_dim));
+                ui.label(text(Type::Caption, tr!("ADD Ani reads video with the ffmpeg on this computer and holds no video decoder of its own. ffmpeg is free: install it from ffmpeg.org (or with your system's package manager), then import again.")).color(T.text_dim));
                 buttons(ui, None, &mut submit, &mut close);
             }
             View::Ready(probe) => {
@@ -407,7 +407,7 @@ fn form(app: &App, ui: &mut egui::Ui, d: &mut VideoImport, probe: &Probe) {
 /// for the ones that aren't decoded yet when `ask` (the frame on screen; frames rendered ahead
 /// only take what is there). Pictures on their way bring a repaint; a video that can't be
 /// shown is said once in the status bar.
-pub fn stage_frames(app: &mut App, ctx: &egui::Context, doc: &anicraft_engine::doc::Document, frame: u32, ask: bool) -> Option<Arc<Vec<RefFrame>>> {
+pub fn stage_frames(app: &mut App, ctx: &egui::Context, doc: &add_ani_engine::doc::Document, frame: u32, ask: bool) -> Option<Arc<Vec<RefFrame>>> {
     let shown = video::shown(&app.video, doc, frame, ask);
     if !ask {
         return shown.frames;

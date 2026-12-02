@@ -14,7 +14,7 @@
 
 use crate::cmds_timeline::{count_param, insert_keyframe_at, remove_frame, shift_after, target, target_layers};
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::{Element, ElementId, Keyframe, Layer, LayerId};
+use add_ani_doc::{Element, ElementId, Keyframe, Layer, LayerId};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -94,7 +94,7 @@ fn collect_frames(s: &Session, p: &Value) -> Result<FrameClipboard> {
         return Err(EngineError::State("no frames there to copy".into()));
     }
     let elements: Vec<Element> = clip.layers.iter().flat_map(|l| l.keys.iter().flat_map(|k| k.elements.iter().map(|e| (**e).clone()))).collect();
-    let sounds: Vec<anicraft_doc::SoundId> = clip.layers.iter().flat_map(|l| l.keys.iter().filter_map(|k| k.sound.as_ref().map(|f| f.sound))).collect();
+    let sounds: Vec<add_ani_doc::SoundId> = clip.layers.iter().flat_map(|l| l.keys.iter().filter_map(|k| k.sound.as_ref().map(|f| f.sound))).collect();
     let carried = crate::transfer::carry(s, &elements, sounds);
     Ok(FrameClipboard { carried, ..clip })
 }

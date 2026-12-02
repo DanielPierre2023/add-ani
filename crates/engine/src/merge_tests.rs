@@ -1,7 +1,7 @@
 //! Merge drawing (ADR 0031) through the commands.
 
 use crate::Session;
-use anicraft_doc::{ElementKind, Paint, Rgba, Shape};
+use add_ani_doc::{ElementKind, Paint, Rgba, Shape};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: serde_json::Value) -> serde_json::Value {
@@ -10,7 +10,7 @@ fn run(s: &mut Session, id: &str, p: serde_json::Value) -> serde_json::Value {
 
 /// A blank document (no sample artwork), drawing raw shapes.
 fn blank() -> Session {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(add_ani_doc::Document::default());
     run(&mut s, "draw.object_drawing", json!({"on": false}));
     s
 }
@@ -80,7 +80,7 @@ fn objects_keep_to_themselves() {
     let object = shapes(&s).into_iter().find(|x| !x.merge).map(|x| x.path.bounds());
     assert!(object.is_some_and(|b| (b.width() - 100.0).abs() < 0.01));
     // A new session (scripts) draws objects unless asked.
-    let mut fresh = Session::new(anicraft_doc::Document::default());
+    let mut fresh = Session::new(add_ani_doc::Document::default());
     run(&mut fresh, "draw.rect", json!({"x": 0, "y": 0, "w": 10, "h": 10, "stroke": "#000000"}));
     assert_eq!(fresh.visible_elements().len(), 1);
     assert_eq!(run(&mut fresh, "draw.object_drawing", json!({}))["object_drawing"], false);
@@ -106,7 +106,7 @@ fn dropping_a_moved_fill_cuts_what_it_lands_on() {
     run(&mut s, "element.translate", json!({"dx": -175, "dy": 25}));
     let r = run(&mut s, "draw.drop", json!({}));
     assert_eq!(r["dropped"], 1);
-    let red = shapes(&s).into_iter().find(|x| x.fill == Some(Paint::Solid(Rgba::hex(0xff0000)))).map(|x| x.path.cmds.iter().filter(|c| matches!(c, anicraft_geom::PathCmd::MoveTo(_))).count());
+    let red = shapes(&s).into_iter().find(|x| x.fill == Some(Paint::Solid(Rgba::hex(0xff0000)))).map(|x| x.path.cmds.iter().filter(|c| matches!(c, add_ani_geom::PathCmd::MoveTo(_))).count());
     assert_eq!(red, Some(2), "the red square has a hole where the blue one landed");
     assert_eq!(s.selection.len(), 1, "the dropped square stays selected");
 }
@@ -132,10 +132,10 @@ fn dashed_raw_strokes_keep_their_style_when_cut() {
     // A dashed, butt-capped, mitred square outline, then a solid line across it.
     run(&mut s, "draw.rect", json!({"x": 0, "y": 0, "w": 100, "h": 100, "fill": null, "stroke": "#000000", "stroke_width": 2, "cap": "none", "join": "miter", "dash": [6, 3]}));
     run(&mut s, "draw.line", json!({"x0": -20, "y0": 50, "x1": 120, "y1": 50, "stroke": "#000000", "stroke_width": 2}));
-    let strokes: Vec<anicraft_doc::Stroke> = shapes(&s).into_iter().filter_map(|x| x.stroke).collect();
-    let dashed = strokes.iter().filter(|st| st.style.dash == anicraft_doc::Dash::dashed(6.0, 3.0)).count();
+    let strokes: Vec<add_ani_doc::Stroke> = shapes(&s).into_iter().filter_map(|x| x.stroke).collect();
+    let dashed = strokes.iter().filter(|st| st.style.dash == add_ani_doc::Dash::dashed(6.0, 3.0)).count();
     assert!(dashed >= 5, "the cut sides are pieces, all still dashed: {dashed} of {}", strokes.len());
-    assert!(strokes.iter().filter(|st| st.style.dash.is_some()).all(|st| st.style.cap == anicraft_doc::Cap::Butt && st.style.join == anicraft_doc::Join::Miter));
+    assert!(strokes.iter().filter(|st| st.style.dash.is_some()).all(|st| st.style.cap == add_ani_doc::Cap::Butt && st.style.join == add_ani_doc::Join::Miter));
     assert!(strokes.iter().any(|st| st.style.is_default()), "the solid line stays solid, a style of its own");
     // Saved and loaded, the pieces keep it.
     let back = crate::format::from_json(&crate::format::to_json(&s.doc).unwrap_or_default()).unwrap_or_default();
@@ -188,9 +188,9 @@ fn polygon_tween(a: (u32, serde_json::Value, serde_json::Value), b: (u32, serde_
 
 /// The width of everything stroked at `frame`, and how many strokes there are.
 fn stroked_width(s: &Session, frame: u32) -> (f32, usize) {
-    let list = anicraft_doc::evaluate(&s.doc, frame);
+    let list = add_ani_doc::evaluate(&s.doc, frame);
     let strokes: Vec<_> = list.items.iter().filter(|i| i.stroke.is_some()).collect();
-    let r = strokes.iter().fold(anicraft_geom::Rect::EMPTY, |r, i| r.union(&i.path.transformed(&i.transform).bounds()));
+    let r = strokes.iter().fold(add_ani_geom::Rect::EMPTY, |r, i| r.union(&i.path.transformed(&i.transform).bounds()));
     (if strokes.is_empty() { 0.0 } else { r.max.x - r.min.x }, strokes.len())
 }
 
@@ -228,13 +228,13 @@ fn a_guided_shape_tween_carries_the_stroke_along_the_guide_with_the_fill() {
     run(&mut s, "element.translate", json!({"dx": 200, "dy": 0}));
     run(&mut s, "layer.add_motion_guide", json!({"layer": art.0}));
     run(&mut s, "draw.path", json!({"d": "M0 0 C0 -300 200 -300 200 0"}));
-    let bounds = |items: &[&anicraft_doc::DisplayItem]| items.iter().fold(anicraft_geom::Rect::EMPTY, |r, i| r.union(&i.path.transformed(&i.transform).bounds()));
+    let bounds = |items: &[&add_ani_doc::DisplayItem]| items.iter().fold(add_ani_geom::Rect::EMPTY, |r, i| r.union(&i.path.transformed(&i.transform).bounds()));
     for (frame, orient) in [3u32, 5, 7].into_iter().flat_map(|f| [(f, false), (f, true)]) {
         run(&mut s, "layer.select", json!({"layer": art.0}));
         run(&mut s, "timeline.goto", json!({"frame": 0}));
         assert_eq!(run(&mut s, "timeline.set_orient", json!({"orient": orient}))["orient"], orient);
-        let list = anicraft_doc::evaluate(&s.doc, frame);
-        let on = |want_fill: bool| -> Vec<&anicraft_doc::DisplayItem> {
+        let list = add_ani_doc::evaluate(&s.doc, frame);
+        let on = |want_fill: bool| -> Vec<&add_ani_doc::DisplayItem> {
             list.items.iter().filter(|i| i.layer == art && if want_fill { i.fill.is_some() } else { i.stroke.is_some() }).collect()
         };
         let (fill, stroke) = (bounds(&on(true)), bounds(&on(false)));
@@ -252,14 +252,14 @@ fn a_guided_shape_tween_carries_the_stroke_along_the_guide_with_the_fill() {
 fn a_hint_on_a_raw_stroke_steers_its_morph() {
     let mut s = polygon_tween((3, json!(null), json!("#000000")), (5, json!(null), json!("#000000")));
     // The triangle's top corner goes to the pentagon's lower right corner.
-    let a = anicraft_geom::Vec2::new(0.0, -80.0);
+    let a = add_ani_geom::Vec2::new(0.0, -80.0);
     let angle = (-90.0f32 + 144.0).to_radians();
-    let b = anicraft_geom::Vec2::new(80.0 * angle.cos(), 80.0 * angle.sin());
+    let b = add_ani_geom::Vec2::new(80.0 * angle.cos(), 80.0 * angle.sin());
     let half = a.lerp(b, 0.5);
-    let anchor_at = |s: &Session, q: anicraft_geom::Vec2| {
-        anicraft_doc::evaluate(&s.doc, 5).items.iter().filter(|i| i.stroke.is_some()).any(|i| {
+    let anchor_at = |s: &Session, q: add_ani_geom::Vec2| {
+        add_ani_doc::evaluate(&s.doc, 5).items.iter().filter(|i| i.stroke.is_some()).any(|i| {
             i.path.cmds.iter().any(|c| match *c {
-                anicraft_geom::PathCmd::MoveTo(p) | anicraft_geom::PathCmd::LineTo(p) | anicraft_geom::PathCmd::CubicTo(_, _, p) => {
+                add_ani_geom::PathCmd::MoveTo(p) | add_ani_geom::PathCmd::LineTo(p) | add_ani_geom::PathCmd::CubicTo(_, _, p) => {
                     i.transform.apply(p).distance(q) < 0.5
                 }
                 _ => false,
@@ -281,7 +281,7 @@ fn a_shape_tween_morphs_the_stroke_with_the_fill() {
     for (from, to, end_stroke) in [(3u32, 5u32, "#000000"), (5, 3, "#000000"), (3, 5, "#0000ff"), (5, 3, "#0000ff")] {
         let s = polygon_tween((from, json!("#ff0000"), json!("#000000")), (to, json!("#ff0000"), json!(end_stroke)));
         for frame in [5u32, 9] {
-            let list = anicraft_doc::evaluate(&s.doc, frame);
+            let list = add_ani_doc::evaluate(&s.doc, frame);
             let fills: Vec<_> = list.items.iter().filter(|i| i.fill.is_some()).collect();
             let strokes: Vec<_> = list.items.iter().filter(|i| i.stroke.is_some()).collect();
             assert_eq!(fills.len(), 1, "{from}->{to} frame {frame}");
@@ -308,7 +308,7 @@ fn a_shape_tween_morphs_the_stroke_with_the_fill() {
 
 #[test]
 fn chaining_a_long_chain_drawn_right_to_left_does_linear_work() {
-    use anicraft_geom::{Path, Vec2, morph::chain_counted};
+    use add_ani_geom::{Path, Vec2, morph::chain_counted};
     let n = 4_000;
     let mut p = Path::default();
     for i in (0..n).rev() {
@@ -317,7 +317,7 @@ fn chaining_a_long_chain_drawn_right_to_left_does_linear_work() {
     }
     let (c, work) = chain_counted(&p, 0.01);
     assert!(work <= 100 * n, "{work} work for {n} segments");
-    let moves = c.cmds.iter().filter(|m| matches!(m, anicraft_geom::PathCmd::MoveTo(_))).count();
+    let moves = c.cmds.iter().filter(|m| matches!(m, add_ani_geom::PathCmd::MoveTo(_))).count();
     assert_eq!(moves, 1);
 }
 
@@ -327,7 +327,7 @@ fn chaining_a_long_chain_drawn_right_to_left_does_linear_work() {
 #[test]
 fn a_moved_selection_floats_until_it_is_deselected() {
     let holes = |s: &Session| {
-        shapes(s).into_iter().find(|x| x.fill == Some(Paint::Solid(Rgba::hex(0xff0000)))).map(|x| x.path.cmds.iter().filter(|c| matches!(c, anicraft_geom::PathCmd::MoveTo(_))).count())
+        shapes(s).into_iter().find(|x| x.fill == Some(Paint::Solid(Rgba::hex(0xff0000)))).map(|x| x.path.cmds.iter().filter(|c| matches!(c, add_ani_geom::PathCmd::MoveTo(_))).count())
     };
     // One drag of the selection, as the Selection tool does it: one undo step.
     let drag = |s: &mut Session, dx: i32, dy: i32| {

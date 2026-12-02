@@ -1,7 +1,7 @@
 //! Clip paths and masks → mask layers (ADR 0021), on self-authored drawings.
 
 use super::*;
-use anicraft_doc::{MaskMode, Paint, Rgba};
+use add_ani_doc::{MaskMode, Paint, Rgba};
 
 fn imp(svg: &str) -> SvgImport {
     match import_with_fonts(svg.as_bytes(), &Fonts::from_faces(Vec::new())) {
@@ -82,7 +82,7 @@ fn clips_inside_clips_intersect_exactly() {
     let (outer, inner) = (i.layers[0].mask.as_ref().unwrap(), i.layers[1].mask.as_ref().unwrap());
     assert_eq!((outer.name.as_str(), inner.name.as_str()), ("band", "disc"));
     let p = path_of(&inner.elements[0]);
-    assert!(p.cmds.iter().any(|c| matches!(c, anicraft_geom::PathCmd::CubicTo(..))), "the arcs stay curves");
+    assert!(p.cmds.iter().any(|c| matches!(c, add_ani_geom::PathCmd::CubicTo(..))), "the arcs stay curves");
     let b = p.bounds();
     assert!(b.min.y >= 40.0 - 1e-3 && b.max.y <= 80.0 + 1e-3 && b.min.x >= 20.0 - 1e-3 && b.max.x <= 100.0 + 1e-3, "{b:?}");
     assert!(in_mask(inner, Vec2::new(60.0, 60.0)) && !in_mask(inner, Vec2::new(60.0, 30.0)) && !in_mask(inner, Vec2::new(150.0, 60.0)));

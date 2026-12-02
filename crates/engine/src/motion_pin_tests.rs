@@ -4,9 +4,9 @@
 //! the file round trip.
 
 use super::*;
-use anicraft_doc::{Pin, Property};
-use anicraft_geom::Vec2;
-use anicraft_geom::edit::ANCHOR;
+use add_ani_doc::{Pin, Property};
+use add_ani_geom::Vec2;
+use add_ani_geom::edit::ANCHOR;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -41,7 +41,7 @@ fn pos(s: &mut Session, frame: u32) -> Vec2 {
     s.visible_elements().first().map(|e| e.transform.translation()).unwrap_or_default()
 }
 
-fn motion(s: &Session) -> &anicraft_doc::MotionTween {
+fn motion(s: &Session) -> &add_ani_doc::MotionTween {
     s.active_layer().and_then(|l| l.keyframes.first()).and_then(|k| k.motion.as_ref()).expect("motion tween")
 }
 

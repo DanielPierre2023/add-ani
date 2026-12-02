@@ -4,17 +4,17 @@
 
 use std::path::PathBuf;
 
-use anicraft_engine::EngineError;
+use add_ani_engine::EngineError;
 
 /// The message of a refused Nightly launch: what the Nightly window's launcher passes, which this
 /// headless tool has no use for.
-pub(crate) const NIGHTLY_PROTOCOL: &str = "--launch-profile and --profile-root belong to the AniCraft Nightly window";
+pub(crate) const NIGHTLY_PROTOCOL: &str = "--launch-profile and --profile-root belong to the ADD Ani Nightly window";
 
 #[derive(Debug, thiserror::Error)]
 pub enum CliError {
     // ----- exit 2: the command line is wrong in a way only the run can tell -----
     #[error(
-        "{NIGHTLY_PROTOCOL} (`{argument}`); anicraft-cli is the stable headless front end. Run `anicraft --launch-profile nightly-v1 --profile-root <folder> --` instead."
+        "{NIGHTLY_PROTOCOL} (`{argument}`); add-ani-cli is the stable headless front end. Run `add-ani --launch-profile nightly-v1 --profile-root <folder> --` instead."
     )]
     NightlyProtocol { argument: String },
     /// An automation root that is not a folder that exists, or that cannot be resolved.
@@ -24,9 +24,9 @@ pub enum CliError {
     RootPath { flag: &'static str, path: PathBuf, source: std::io::Error },
     #[error("--options must be a JSON object")]
     OptionsNotObject,
-    #[error("guide search needs words to look for, e.g. anicraft-cli guide search onion skin")]
+    #[error("guide search needs words to look for, e.g. add-ani-cli guide search onion skin")]
     NoSearchTerms,
-    #[error("bench --check needs a release build: cargo run --release -p anicraft-cli -- bench --check yes")]
+    #[error("bench --check needs a release build: cargo run --release -p add-ani-cli -- bench --check yes")]
     CheckNeedsRelease,
     #[error("mcp --bridge needs sockets, which this build doesn't have")]
     NoSockets,
@@ -58,7 +58,7 @@ pub enum CliError {
     #[error("{}: expected a JSON array of {{cmd, params}}: {source}", path.display())]
     ScriptShape { path: PathBuf, source: serde_json::Error },
     #[error("{}: {source}", path.display())]
-    Fla { path: PathBuf, source: anicraft_fla::cfb::Error },
+    Fla { path: PathBuf, source: add_ani_fla::cfb::Error },
     #[error("{}: not a legacy Flash document (its first bytes are not the compound binary signature)", path.display())]
     NotLegacyFla { path: PathBuf },
     #[error("no export format '{id}' (formats: {known}; exporter plug-ins load with --plugins <folder>)")]
@@ -71,7 +71,7 @@ pub enum CliError {
     Json(#[from] serde_json::Error),
     #[error("over budget: {0}")]
     OverBudget(String),
-    #[error("--screenshot needs the AniCraft desktop app (`anicraft`) next to anicraft-cli; build it with `cargo build`")]
+    #[error("--screenshot needs the ADD Ani desktop app (`add-ani`) next to add-ani-cli; build it with `cargo build`")]
     NoDesktopApp,
     #[error("could not start {}: {source}", path.display())]
     StartDesktop { path: PathBuf, source: std::io::Error },

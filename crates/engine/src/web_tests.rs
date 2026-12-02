@@ -123,10 +123,10 @@ fn a_bare_xfl_files_package_is_a_folder_that_resolves() {
 /// its own importer, anything else to the zip one, an empty file included.
 #[test]
 fn a_picked_fla_is_read_within_the_limit_and_routed_by_its_bytes() {
-    assert_eq!(anicraft_xfl::MAX_FLA_BYTES, anicraft_fla::cfb::MAX_FILE);
+    assert_eq!(add_ani_xfl::MAX_FLA_BYTES, add_ani_fla::cfb::MAX_FILE);
     in_browser(|| {
         let mut s = Session::new(crate::doc::sample::demo());
-        let mut legacy = anicraft_fla::MAGIC.to_vec();
+        let mut legacy = add_ani_fla::MAGIC.to_vec();
         legacy.resize(512, 0);
         for (name, bytes, legacy) in [("old.fla", legacy, true), ("new.fla", b"PK\x03\x04 not a zip".to_vec(), false), ("empty.fla", Vec::new(), false)] {
             vfs::put(Path::new(name), bytes).unwrap();

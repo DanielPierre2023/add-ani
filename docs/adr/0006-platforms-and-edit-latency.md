@@ -31,11 +31,11 @@ The policy is one shell with platform decisions isolated in one module, rather t
 | Concern | macOS | Windows | Linux / BSD |
 |---|---|---|---|
 | Shortcuts | `Ctrl` in the registry = **⌘**; labels use Apple order and glyphs (⇧⌘S), or "Shift+Cmd+S" when the font lacks them (checked at runtime) | Ctrl labels | Ctrl labels |
-| Application menu | **AniCraft** menu: About, Settings… (⌘,), Quit (⌘Q) | File › Exit (Ctrl+Q), Edit › Preferences… (Ctrl+U) | as Windows |
-| Window chrome | Native title bar; the egui menu row sits below it (full-size content view hid the row on real Macs: #187) | Native frame | Native frame (X11 or Wayland chosen by winit; app id `anicraft` for window rules and docks) |
+| Application menu | **ADD Ani** menu: About, Settings… (⌘,), Quit (⌘Q) | File › Exit (Ctrl+Q), Edit › Preferences… (Ctrl+U) | as Windows |
+| Window chrome | Native title bar; the egui menu row sits below it (full-size content view hid the row on real Macs: #187) | Native frame | Native frame (X11 or Wayland chosen by winit; app id `add-ani` for window rules and docks) |
 | File dialogs | Native panels (rfd) | Common dialogs (rfd) | **XDG desktop portal** (rfd). A Preferences switch falls back to a built-in path field on desktops without a portal |
-| GPU backend | wgpu → Metal | wgpu → DX12/Vulkan | wgpu → Vulkan; **automatic retry with OpenGL** (glow) if wgpu cannot start (VMs, old GPUs, missing drivers); `--renderer gl` / `ANICRAFT_RENDERER` to force |
-| Settings folder | ~/Library/Application Support/AniCraft | %APPDATA%\AniCraft | $XDG_CONFIG_HOME/anicraft |
+| GPU backend | wgpu → Metal | wgpu → DX12/Vulkan | wgpu → Vulkan; **automatic retry with OpenGL** (glow) if wgpu cannot start (VMs, old GPUs, missing drivers); `--renderer gl` / `ADD_ANI_RENDERER` to force |
+| Settings folder | ~/Library/Application Support/ADD Ani | %APPDATA%\ADD Ani | $XDG_CONFIG_HOME/add-ani |
 | Fonts | Bundled (ADR 0005); any installed family selectable in Settings (fontdb scans /System/Library/Fonts, ~/Library/Fonts) | Bundled; Windows\Fonts selectable | Bundled; fontconfig directories selectable |
 | HiDPI | Retina scale from winit | Per-monitor DPI | Fractional scaling (Wayland) from winit; Interface scale preference on top |
 

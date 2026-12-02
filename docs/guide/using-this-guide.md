@@ -1,8 +1,8 @@
 # Using this guide
 
-This guide comes with AniCraft and matches the version you have. It opens in your web browser and
+This guide comes with ADD Ani and matches the version you have. It opens in your web browser and
 works without an internet connection. This chapter shows how to find things in it quickly: by
-searching, and by asking AniCraft for help on whatever you are working on.
+searching, and by asking ADD Ani for help on whatever you are working on.
 
 On macOS, read **⌘** wherever this chapter says **Ctrl**.
 
@@ -46,7 +46,7 @@ Screen readers announce how many results there are as you type.
 
 ## Help for what you're working on
 
-Press **F1** in AniCraft and the guide opens at the section for what you are working on. AniCraft
+Press **F1** in ADD Ani and the guide opens at the section for what you are working on. ADD Ani
 decides what that is in this order:
 
 | What | Opens |
@@ -81,12 +81,12 @@ Animate, or **Help › Keyboard Shortcuts**. See
 
 ## Searching from the command line
 
-`anicraft-cli guide search` searches the same guide from a terminal and prints the same results,
+`add-ani-cli guide search` searches the same guide from a terminal and prints the same results,
 in the same order, as the search page:
 
 ```sh
-anicraft-cli guide search onion skin
-anicraft-cli guide search export gif --limit 3 --json yes
+add-ani-cli guide search onion skin
+add-ani-cli guide search export gif --limit 3 --json yes
 ```
 
 See [Working headless](working-headless.md#this-guide-as-a-web-page).
@@ -99,7 +99,7 @@ of the printout.
 
 ## In the web version
 
-In AniCraft in a web browser, the guide is served next to the editor and opens in a new tab.
+In ADD Ani in a web browser, the guide is served next to the editor and opens in a new tab.
 Search and **Help › Help for This** work there too. **F1** does as well, but some browsers also
 open their own help page when you press it; use the menu item if yours does.
 

@@ -15,14 +15,14 @@ symbol shows (#418). Today a script can turn numbers into keyframes, but then th
 only the keyframes, and every revision of the data means writing them again.
 
 Animate has nothing like this; After Effects has data-driven animation through expressions.
-AniCraft has no expression language and should not grow one for this: a chart, a caption
+ADD Ani has no expression language and should not grow one for this: a chart, a caption
 counter or a record played over time needs "this number, at this frame, is that property", and
 nothing more.
 
 ## Decision
 
 1. **The document keeps tables and bindings, apart from the timelines**
-   (`Document::data`, `anicraft_doc::data`). A **table** has an id, a Library name, named columns
+   (`Document::data`, `add_ani_doc::data`). A **table** has an id, a Library name, named columns
    of `f64` cells where a cell may be a gap, and an optional **key column**. A **binding** names
    a symbol instance by element id, one property, a table by id, a column by name, a span of
    frames, the keys the span runs between, an interpolation, and a scale and offset. The field
@@ -146,7 +146,7 @@ nothing more.
 
 ## Measured
 
-Test profile, Windows 10 (`cargo test -p anicraft-engine data_timings -- --ignored --nocapture`):
+Test profile, Windows 10 (`cargo test -p add-ani-engine data_timings -- --ignored --nocapture`):
 
 * Import: 100 000 rows of 10 columns from 3.2 MB of CSV in 63 ms.
 * `evaluate` of a frame with 200 instances: 15 µs unbound, 82 µs with each bound to a column of a

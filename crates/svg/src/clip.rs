@@ -8,17 +8,17 @@
 //! * a convex region that contains the item cuts nothing and is dropped; a region that misses
 //!   it hides it (it is left out);
 //! * one region left is the item's mask; several are intersected exactly when all but one are
-//!   convex polygons (`anicraft_geom::clip`), else one is kept and the report counts it;
+//!   convex polygons (`add_ani_geom::clip`), else one is kept and the report counts it;
 //! * consecutive items with the same mask share one masked layer under one mask layer.
 
 use crate::{
     Builder, ImportedElement, ImportedLayer, ImportedMask, Item, PaintSpec, Report, Style, declarations, get, hidden, length, local, name_of,
     paint_spec, transform,
 };
-use anicraft_doc::{ElementKind, MaskMode, Paint, Rgba, Shape, Stroke};
-use anicraft_geom::clip::{clip_convex, convex_polygon};
-use anicraft_geom::{Affine, FillRule, Path, Rect, Vec2};
-use anicraft_xml::Element as X;
+use add_ani_doc::{ElementKind, MaskMode, Paint, Rgba, Shape, Stroke};
+use add_ani_geom::clip::{clip_convex, convex_polygon};
+use add_ani_geom::{Affine, FillRule, Path, Rect, Vec2};
+use add_ani_xml::Element as X;
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -282,7 +282,7 @@ impl<'a> Builder<'a> {
     fn clip_child(&mut self, c: &'a X, base: &Affine, style: &Style, parts: &mut Vec<ImportedElement>, uses: usize) {
         let name = local(&c.name);
         let d = declarations(c);
-        if name == anicraft_xml::TEXT_NODE || get(&d, "display") == Some("none") || hidden(&d) {
+        if name == add_ani_xml::TEXT_NODE || get(&d, "display") == Some("none") || hidden(&d) {
             return;
         }
         if get(&d, "clip-path").is_some_and(|v| v != "none") {

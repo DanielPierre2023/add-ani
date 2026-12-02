@@ -2,7 +2,7 @@
 //! return, and hostile ones (endless loops, huge or misplaced output, NaN eases, eases that
 //! miss their ends, host calls from an ease, Cancel) ending in a clear error.
 
-use anicraft_plugins::{EASE_SAMPLES, Error, Host, Kind, Limits, Plugin};
+use add_ani_plugins::{EASE_SAMPLES, Error, Host, Kind, Limits, Plugin};
 use serde_json::{Map, Value, json};
 use std::time::{Duration, Instant};
 
@@ -105,12 +105,12 @@ fn ease_and_exporter_manifests_are_checked() {
         (r#"{"id":"a","name":"A","kind":"command","format":{"name":"T","extension":"txt"}}"#, "only an exporter"),
     ];
     for (m, want) in bad {
-        let err = anicraft_plugins::Manifest::parse(m.as_bytes()).expect_err(m).to_string();
+        let err = add_ani_plugins::Manifest::parse(m.as_bytes()).expect_err(m).to_string();
         assert!(err.contains(want), "{m}: {err}");
     }
     let many: Vec<String> = (0..33).map(|i| format!(r#"{{"id":"e{i}","name":"E{i}"}}"#)).collect();
-    assert!(anicraft_plugins::Manifest::parse(format!(r#"{{"id":"a","name":"A","kind":"ease","eases":[{}]}}"#, many.join(",")).as_bytes()).is_err());
-    let ok = anicraft_plugins::Manifest::parse(br#"{"id":"a","name":"A","kind":"exporter","format":{"name":" Text ","extension":".TXT"}}"#).expect("exporter");
+    assert!(add_ani_plugins::Manifest::parse(format!(r#"{{"id":"a","name":"A","kind":"ease","eases":[{}]}}"#, many.join(",")).as_bytes()).is_err());
+    let ok = add_ani_plugins::Manifest::parse(br#"{"id":"a","name":"A","kind":"exporter","format":{"name":" Text ","extension":".TXT"}}"#).expect("exporter");
     let f = ok.format.expect("format");
     assert_eq!((f.name.as_str(), f.extension.as_str()), ("Text", "txt"));
 }

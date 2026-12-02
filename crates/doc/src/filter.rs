@@ -950,13 +950,13 @@ fn ramp_lerp(a: &[GradientStop], b: &[GradientStop], t: f32) -> Vec<GradientStop
     if a.len() != b.len() {
         return a.to_vec();
     }
-    a.iter().zip(b).map(|(x, y)| GradientStop { offset: anicraft_geom::lerp(x.offset, y.offset, t), color: x.color.lerp(y.color, t) }).collect()
+    a.iter().zip(b).map(|(x, y)| GradientStop { offset: add_ani_geom::lerp(x.offset, y.offset, t), color: x.color.lerp(y.color, t) }).collect()
 }
 
 impl Filter {
     /// This filter part way to `o` (see [`lerp_filters`]); `None` when `o` is another kind.
     pub fn lerp(&self, o: &Filter, t: f32) -> Option<Filter> {
-        use anicraft_geom::lerp as l;
+        use add_ani_geom::lerp as l;
         Some(match (self, o) {
             (Filter::Blur { blur_x, blur_y, quality }, Filter::Blur { blur_x: bx, blur_y: by, .. }) => Filter::Blur { blur_x: l(*blur_x, *bx, t), blur_y: l(*blur_y, *by, t), quality: *quality },
             (Filter::DropShadow { blur_x, blur_y, strength, quality, angle, distance, color, inner, knockout, hide_object }, Filter::DropShadow { blur_x: bx, blur_y: by, strength: s, angle: an, distance: d, color: c, .. }) => {

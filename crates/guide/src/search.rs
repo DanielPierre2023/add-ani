@@ -4,7 +4,7 @@
 //! writes them into `search-index.js`, which the book's search page loads with a `<script>` tag
 //! (a page opened from a `file://` folder may not fetch a JSON file, but it may load a script
 //! beside it). `search.js` ranks the sections in the browser with the same rules as [`search`],
-//! which `anicraft-cli guide search` prints, so the two give the same results; a test runs the
+//! which `add-ani-cli guide search` prints, so the two give the same results; a test runs the
 //! script under Node, when it is installed, and compares them.
 //!
 //! The rules are deliberately simple and integer-only, so a port can't drift through floating
@@ -314,5 +314,5 @@ pub fn index_json(pages: &[Page], sections: &[Section]) -> String {
 
 /// `search-index.js`: the index as a script the search page loads.
 pub fn index_js(pages: &[Page]) -> String {
-    format!("// AniCraft User Guide search index, generated with the book. Do not edit.\nwindow.ANICRAFT_GUIDE_INDEX = {};\n", index_json(pages, &sections(pages)))
+    format!("// ADD Ani User Guide search index, generated with the book. Do not edit.\nwindow.ADD_ANI_GUIDE_INDEX = {};\n", index_json(pages, &sections(pages)))
 }

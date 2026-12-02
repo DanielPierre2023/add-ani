@@ -32,8 +32,8 @@
 use crate::editing::Front;
 use crate::history::StateId;
 use crate::onion::OnionSkin;
-use anicraft_doc::{DisplayList, Document, evaluate_scene, evaluate_scene_camera};
-use anicraft_render::{RenderStats, View, render};
+use add_ani_doc::{DisplayList, Document, evaluate_scene, evaluate_scene_camera};
+use add_ani_render::{RenderStats, View, render};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
@@ -148,11 +148,11 @@ pub fn display_list_inside(doc: &Document, frame: u32, front: &Front, skin: &Oni
     // Back to front: the picture's layers from the bottom up, each its own timeline.
     for l in doc.timeline(scene).layers.iter().rev() {
         if l.id == front.layer {
-            dl.append(crate::onion::compose_timeline(tl, front.frame, Some(skin), |f| anicraft_doc::evaluate_timeline_at(doc, tl, f, front.at)));
+            dl.append(crate::onion::compose_timeline(tl, front.frame, Some(skin), |f| add_ani_doc::evaluate_timeline_at(doc, tl, f, front.at)));
         } else if let Some(p) = parent.filter(|p| p.layer == l.id) {
             dl.append(parent_onion(doc, p, front, skin));
         } else {
-            dl.append(anicraft_doc::evaluate_timeline(doc, &anicraft_doc::Timeline { layers: vec![l.clone()] }, local));
+            dl.append(add_ani_doc::evaluate_timeline(doc, &add_ani_doc::Timeline { layers: vec![l.clone()] }, local));
         }
     }
     dl
@@ -167,11 +167,11 @@ fn parent_onion(doc: &Document, p: &crate::editing::Around, front: &Front, skin:
         let (first, last) = skin.range(front.frame, front.timeline.frame_count());
         own.markers = crate::onion::Markers::Relative { before: front.frame.saturating_sub(first), after: last.saturating_sub(front.frame) };
     }
-    let composed = crate::onion::compose_timeline(&p.timeline, p.frame, Some(&own), |f| anicraft_doc::evaluate_timeline_at(doc, &p.timeline, f, p.at));
+    let composed = crate::onion::compose_timeline(&p.timeline, p.frame, Some(&own), |f| add_ani_doc::evaluate_timeline_at(doc, &p.timeline, f, p.at));
     // It fades as one, as the dimmed instance it replaces does: everything in a group at `dim`.
     let alpha = if p.dim.is_finite() { p.dim.clamp(0.0, 1.0) } else { 1.0 };
     let mut dl = DisplayList::default();
-    dl.groups.push(anicraft_doc::Group { parent: None, alpha, blend: Default::default(), filters: Arc::from(Vec::new()), clip: None });
+    dl.groups.push(add_ani_doc::Group { parent: None, alpha, blend: Default::default(), filters: Arc::from(Vec::new()), clip: None });
     dl.append(composed);
     for g in dl.groups.iter_mut().skip(1) {
         g.parent = Some(g.parent.unwrap_or(0));
@@ -552,7 +552,7 @@ impl RenderService {
     pub fn new(cache_bytes: usize, notify: Option<Box<dyn Fn() + Send + Sync>>) -> RenderService {
         let shared = Self::shared(cache_bytes, notify);
         let s = shared.clone();
-        let worker = std::thread::Builder::new().name("anicraft-render".into()).spawn(move || worker_loop(&s)).ok();
+        let worker = std::thread::Builder::new().name("add-ani-render".into()).spawn(move || worker_loop(&s)).ok();
         RenderService { shared, worker }
     }
 
@@ -891,8 +891,8 @@ fn worker_loop(s: &Shared) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::sample;
-    use anicraft_geom::Affine;
+    use add_ani_doc::sample;
+    use add_ani_geom::Affine;
 
     fn job(doc: &Document, state: u64, frame: u32) -> FrameJob {
         let view = View { transform: Affine::scale(0.25, 0.25), width: 320, height: 180, background: Some(doc.stage.background) };

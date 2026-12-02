@@ -3,9 +3,9 @@
 use crate::params::*;
 use crate::video::{self, Options, Prepared, Request, What};
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::video::VideoRef;
-use anicraft_doc::{BitmapId, ColorEffect, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Paint, Shape, SoundId};
-use anicraft_geom::{Affine, FillRule};
+use add_ani_doc::video::VideoRef;
+use add_ani_doc::{BitmapId, ColorEffect, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, Paint, Shape, SoundId};
+use add_ani_geom::{Affine, FillRule};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Import Video…",
             menu: "File/Import",
             shortcut: None,
-            params: "{path (any video your ffmpeg reads: .mp4, .mov, .webm, .mkv, .avi, .gif…), mode? (frames (default): the video's frames become bitmaps on a new layer from the playhead, one keyframe each at the document's frame rate, with its sound as a stream sound on a layer of its own | reference: a locked guide layer right under the active layer (under its folder, if it is in one) that shows the video beneath what you draw, for tracing; the video stays a file and is in no export), step? (frames: one picture every 1–60 document frames; default 1), max_edge? (frames: longest edge of the pictures in pixels, 16–4096; default 1280; a smaller video is never enlarged), start? (seconds into the video to begin at), length? (frames: seconds of video to take), max_frames? (frames: most pictures to take, 1–2000), audio? (frames: default true), ffmpeg? (path; else ANICRAFT_FFMPEG, else ffmpeg on the PATH)} → {mode, layer, frames, width, height, step, truncated, sound, note}. Decoding is done by your ffmpeg (ADR 0116); at most 2000 pictures and 1 GB of decoded pixels are taken, and the rest is left out (truncated)",
+            params: "{path (any video your ffmpeg reads: .mp4, .mov, .webm, .mkv, .avi, .gif…), mode? (frames (default): the video's frames become bitmaps on a new layer from the playhead, one keyframe each at the document's frame rate, with its sound as a stream sound on a layer of its own | reference: a locked guide layer right under the active layer (under its folder, if it is in one) that shows the video beneath what you draw, for tracing; the video stays a file and is in no export), step? (frames: one picture every 1–60 document frames; default 1), max_edge? (frames: longest edge of the pictures in pixels, 16–4096; default 1280; a smaller video is never enlarged), start? (seconds into the video to begin at), length? (frames: seconds of video to take), max_frames? (frames: most pictures to take, 1–2000), audio? (frames: default true), ffmpeg? (path; else ADD_ANI_FFMPEG, else ffmpeg on the PATH)} → {mode, layer, frames, width, height, step, truncated, sound, note}. Decoding is done by your ffmpeg (ADR 0116); at most 2000 pictures and 1 GB of decoded pixels are taken, and the rest is left out (truncated)",
             mutates: true,
             run: import_video,
         },
@@ -45,7 +45,7 @@ pub fn specs() -> Vec<CommandSpec> {
 fn seconds(p: &Value, key: &str) -> Result<Option<f64>> {
     match p.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(v) => match v.as_f64().filter(|x| x.is_finite() && (0.0..=anicraft_doc::video::MAX_VIDEO_SECONDS).contains(x)) {
+        Some(v) => match v.as_f64().filter(|x| x.is_finite() && (0.0..=add_ani_doc::video::MAX_VIDEO_SECONDS).contains(x)) {
             Some(x) => Ok(Some(x)),
             None => Err(EngineError::Param(format!("param '{key}' must be seconds, from 0 to 86400"))),
         },
@@ -151,8 +151,8 @@ fn apply(s: &mut Session, prepared: Prepared) -> Result<Value> {
             let v = VideoRef {
                 id: ElementId(s.doc.alloc_id()),
                 path: path.to_string_lossy().into_owned(),
-                width: (shown_w.round() as u32).clamp(1, anicraft_doc::video::MAX_VIDEO_EDGE),
-                height: (shown_h.round() as u32).clamp(1, anicraft_doc::video::MAX_VIDEO_EDGE),
+                width: (shown_w.round() as u32).clamp(1, add_ani_doc::video::MAX_VIDEO_EDGE),
+                height: (shown_h.round() as u32).clamp(1, add_ani_doc::video::MAX_VIDEO_EDGE),
                 transform: place,
                 start: at,
                 offset: req.options.start,
@@ -176,7 +176,7 @@ fn apply(s: &mut Session, prepared: Prepared) -> Result<Value> {
             // the top level): what is traced sits on the video, and a backdrop further down
             // doesn't cover it. That layer stays active.
             let mut top = active.unwrap_or(0).min(tl.layers.len().saturating_sub(1));
-            for _ in 0..=anicraft_doc::MAX_LAYER_DEPTH {
+            for _ in 0..=add_ani_doc::MAX_LAYER_DEPTH {
                 let Some(parent) = tl.layers.get(top).and_then(|l| l.parent) else { break };
                 let Some(i) = tl.layers.iter().position(|l| l.id == parent) else { break };
                 top = i;
@@ -196,7 +196,7 @@ fn apply(s: &mut Session, prepared: Prepared) -> Result<Value> {
                 snd.id = id;
                 snd.name = s.doc.unique_name(folder, &format!("{name} sound"));
                 s.doc.sounds.push(Arc::new(snd));
-                s.doc.place_entry(anicraft_doc::library::LibraryEntry::Item(anicraft_doc::library::LibraryItem::Sound(id)), folder);
+                s.doc.place_entry(add_ani_doc::library::LibraryEntry::Item(add_ani_doc::library::LibraryItem::Sound(id)), folder);
                 // Under the pictures' layer, a stream sound from the playhead: it keeps time
                 // with the frames, as an embedded video's sound does.
                 crate::cmds_timeline::new_layer(s, &json!({"name": format!("{name} sound")}))?;
@@ -222,7 +222,7 @@ fn apply(s: &mut Session, prepared: Prepared) -> Result<Value> {
                 b.id = bid;
                 b.name = format!("{name} {:04}", j + 1);
                 let shape = Shape {
-                    path: Arc::new(anicraft_geom::Path::rect(0.0, 0.0, b.width as f32, b.height as f32)),
+                    path: Arc::new(add_ani_geom::Path::rect(0.0, 0.0, b.width as f32, b.height as f32)),
                     fill: Some(Paint::Bitmap { bitmap: bid, repeat: false, matrix: Affine::IDENTITY }),
                     stroke: None,
                     fill_rule: FillRule::NonZero,
@@ -233,7 +233,7 @@ fn apply(s: &mut Session, prepared: Prepared) -> Result<Value> {
                 let el = Element { id: eid, name: b.name.clone(), transform: place.mul(&Affine::scale(up, up)), color: ColorEffect::opacity(1.0), kind: ElementKind::Shape(shape) };
                 first.get_or_insert(eid);
                 s.doc.bitmaps.push(Arc::new(b));
-                s.doc.place_entry(anicraft_doc::library::LibraryEntry::Item(anicraft_doc::library::LibraryItem::Bitmap(bid)), folder);
+                s.doc.place_entry(add_ani_doc::library::LibraryEntry::Item(add_ani_doc::library::LibraryItem::Bitmap(bid)), folder);
                 let mut key = Keyframe::new(frame, step);
                 key.elements = vec![Arc::new(el)];
                 keys.push(Arc::new(key));
@@ -296,7 +296,7 @@ fn set_video(s: &mut Session, p: &Value) -> Result<Value> {
         }
         v.offset = offset;
     }
-    let v = v.sanitized().ok_or_else(|| EngineError::Param("that is not a video AniCraft can refer to".into()))?;
+    let v = v.sanitized().ok_or_else(|| EngineError::Param("that is not a video ADD Ani can refer to".into()))?;
     let layer = s.layer_mut(Some(id))?;
     layer.video = Some(Arc::new(v));
     Ok(json!({"layer": id.0, "video": video_json(layer)}))

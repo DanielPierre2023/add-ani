@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::Session;
-use anicraft_doc::{DisplayItem, ElementId, LayerId, Rgba, evaluate_scene, sample};
-use anicraft_geom::Affine;
-use anicraft_render::{View, render};
+use add_ani_doc::{DisplayItem, ElementId, LayerId, Rgba, evaluate_scene, sample};
+use add_ani_geom::Affine;
+use add_ani_render::{View, render};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -106,7 +106,7 @@ fn onion_frames_fade_by_distance_in_their_colours() {
     assert!((1..=5).all(|d| flat.alpha(d, 5) == NEAR_ALPHA));
 
     let (past, line) = o.look(true, 1, 2);
-    let look = |c, a| anicraft_doc::ColorTransform::alpha(a).concat(&anicraft_doc::ColorTransform::tint(c, TINT_AMOUNT));
+    let look = |c, a| add_ani_doc::ColorTransform::alpha(a).concat(&add_ani_doc::ColorTransform::tint(c, TINT_AMOUNT));
     assert_eq!((past, line), (look(o.past, NEAR_ALPHA), None));
     let (future, _) = o.look(false, 2, 2);
     assert_eq!(future, look(o.future, FAR_ALPHA));
@@ -185,7 +185,7 @@ fn composed_onion_frames_are_tinted_faded_and_under_the_playhead() {
     // Frames 2, 6, 3, 5 under frame 4: the keyframes there hold the rectangle at 10, 50, 10, 50.
     let got: Vec<(f32, f32, f32)> = dl.items.iter().map(|i| (left(i), i.color.mul[3], 1.0 - i.color.mul[0])).collect();
     assert_eq!(got, vec![(10.0, FAR_ALPHA, TINT_AMOUNT), (50.0, FAR_ALPHA, TINT_AMOUNT), (10.0, NEAR_ALPHA, TINT_AMOUNT), (50.0, NEAR_ALPHA, TINT_AMOUNT), (50.0, 1.0, 0.0)]);
-    let tint = |c| anicraft_doc::ColorTransform::tint(c, TINT_AMOUNT).add;
+    let tint = |c| add_ani_doc::ColorTransform::tint(c, TINT_AMOUNT).add;
     assert_eq!(dl.items.first().map(|i| i.color.add), Some(tint(skin.past)));
     assert_eq!(dl.items.get(1).map(|i| i.color.add), Some(tint(skin.future)));
     // Off, or None: the frame alone.
@@ -343,7 +343,7 @@ fn every_setting_composes_and_renders_on_the_sample() {
 
 /// Measures the stage's cost with onion skin ±5 at 1080p, through the tiled path the stage uses
 /// (one scene evaluation per frame, tiles in parallel), and that a second look is a cache hit:
-/// `cargo test --release -p anicraft-engine onion_timings -- --ignored --nocapture`.
+/// `cargo test --release -p add-ani-engine onion_timings -- --ignored --nocapture`.
 #[test]
 #[ignore]
 fn onion_timings() {
@@ -368,7 +368,7 @@ fn onion_timings() {
     println!("cache: {} tiles, second look {hit:.3} ms, all hits", again.len());
 }
 
-fn timings_of(doc: &anicraft_doc::Document) {
+fn timings_of(doc: &add_ani_doc::Document) {
     use crate::render_service::{make_job, render_batch};
     let (w, h) = (1920u32, 1080u32);
     let z = w as f32 / doc.stage.width as f32;

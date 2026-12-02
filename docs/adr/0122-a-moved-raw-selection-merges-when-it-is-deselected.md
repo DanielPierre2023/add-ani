@@ -18,7 +18,7 @@ The difference matters in daily work. With the merge on release, every drag that
 another fill and stops there for a moment damages that fill, and placing a shape in two moves
 (drag near, then nudge) cuts twice. Animate artists rely on a selection being safe to move.
 
-AniCraft already had the right mechanism for one case. Since #391 a paste in the editor leaves
+ADD Ani already had the right mechanism for one case. Since #391 a paste in the editor leaves
 its raw shapes *floating* (`Session::floating`): whole, on top, selected, and merged by
 `Session::settle_floating` once none of them is selected any more. The merge is part of the
 undo step around it, and undoing a command that deselected them brings them back floating.

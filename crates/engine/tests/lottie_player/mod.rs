@@ -3,15 +3,15 @@
 //! keyframed property at a frame (holds, and Bézier eases solved on their own), and turns the
 //! shape layers into a display list for the CPU oracle to draw.
 //!
-//! It plays what AniCraft writes: shape layers (paths, fills, linear and radial gradient
+//! It plays what ADD Ani writes: shape layers (paths, fills, linear and radial gradient
 //! fills, strokes with caps, joins and dashes, group transforms with position — whole or
 //! split — anchor, scale, rotation, skew and opacity), layer masks (added), track mattes
 //! (alpha and luma) and the solid stage layer. Group opacity fades each shape, as Lottie's
 //! shape groups do. A stroke under a stretched or skewed group would need Lottie's stretched
 //! pen, which the oracle doesn't draw: it fails the test rather than being drawn wrongly.
 
-use anicraft_engine::doc::{Cap, ColorTransform, Dash, DisplayItem, DisplayList, ElementId, GradientStop, Join, LayerId, MaskMode, Paint, Rgba, Stroke, StrokeStyle};
-use anicraft_engine::geom::{Affine, FillRule, Path, PathCmd, Vec2};
+use add_ani_engine::doc::{Cap, ColorTransform, Dash, DisplayItem, DisplayList, ElementId, GradientStop, Join, LayerId, MaskMode, Paint, Rgba, Stroke, StrokeStyle};
+use add_ani_engine::geom::{Affine, FillRule, Path, PathCmd, Vec2};
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -236,7 +236,7 @@ fn layer_items(l: &Value, t: f64) -> Vec<DisplayItem> {
 }
 
 /// The animation at frame `t` as a display list (layer transforms are the identity, as
-/// AniCraft writes them).
+/// ADD Ani writes them).
 pub fn frame(anim: &Value, t: f64) -> DisplayList {
     let mut dl = DisplayList::default();
     let layers = anim["layers"].as_array().unwrap();

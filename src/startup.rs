@@ -2,10 +2,10 @@
 //! users can attach to a bug report.
 //!
 //! The window is opened by a list of attempts ([`plan`]): the interface asked for (`--renderer`,
-//! `ANICRAFT_RENDERER`, or Preferences › Stage › Window graphics), then the platform's order
+//! `ADD_ANI_RENDERER`, or Preferences › Stage › Window graphics), then the platform's order
 //! ([`crate::platform::window_attempts`]), ending with OpenGL. An attempt that returns an error
 //! or panics before the window has drawn falls through to the next one; when none works, a
-//! system message box says so and where the log is, so AniCraft never just disappears.
+//! system message box says so and where the log is, so ADD Ani never just disappears.
 //!
 //! A driver can also crash the process or hang, which nothing inside it can catch. Each attempt
 //! leaves a marker in the log folder until the window has drawn a few frames; if the next start
@@ -204,15 +204,15 @@ pub fn came_up(mut records: Vec<Died>, label: &str) -> Vec<Died> {
     records
 }
 
-/// Longest log written in one run: enough for any start-up, bounded however long AniCraft runs.
+/// Longest log written in one run: enough for any start-up, bounded however long ADD Ani runs.
 const MAX_LOG_BYTES: u64 = 1024 * 1024;
 /// Frames the window draws before the start counts as working.
 const STARTED_AFTER: u32 = 3;
 /// A note goes in the log when the window still isn't up after this long.
 const SLOW_START_SECS: u64 = 20;
 
-const LOG_NAME: &str = "anicraft.log";
-const PREVIOUS_LOG_NAME: &str = "anicraft.previous.log";
+const LOG_NAME: &str = "add-ani.log";
+const PREVIOUS_LOG_NAME: &str = "add-ani.previous.log";
 const MARKER_NAME: &str = "starting";
 const LOST_NAME: &str = "graphics-lost";
 const DIED_NAME: &str = "start-died";
@@ -231,7 +231,7 @@ static CURRENT: Mutex<Option<String>> = Mutex::new(None);
 /// The window closed to open again another way (ADR 0092), with the document to open then.
 static REOPEN: Mutex<Option<Option<PathBuf>>> = Mutex::new(None);
 
-/// Opens the log in `dir` for this run (the previous run's becomes `anicraft.previous.log`) and
+/// Opens the log in `dir` for this run (the previous run's becomes `add-ani.previous.log`) and
 /// returns the attempts to try last: the one an earlier session lost its graphics device in (for
 /// [`LOST_STARTS`] starts, ADR 0092), then the ones a start died in (for [`DIED_STARTS`]
 /// starts), the previous start's last of all if its marker is still there. Panics are written
@@ -267,7 +267,7 @@ pub fn begin(dir: Option<PathBuf>) -> Vec<String> {
         previous(info);
     }));
     let unix = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    line(&format!("{} {} ({}), {} {}, started at {unix} (Unix time)", crate::platform::name(), env!("ANICRAFT_BUILT_VERSION"), crate::app::RELEASE_STAGE, std::env::consts::OS, std::env::consts::ARCH));
+    line(&format!("{} {} ({}), {} {}, started at {unix} (Unix time)", crate::platform::name(), env!("ADD_ANI_BUILT_VERSION"), crate::app::RELEASE_STAGE, std::env::consts::OS, std::env::consts::ARCH));
     if let Some((l, left)) = &lost {
         line(&format!("a session lost its graphics device with {l}: trying it late ({left} more start(s) counting this one)"));
     }
@@ -373,7 +373,7 @@ pub fn trying(a: &Attempt, n: usize, of: usize) {
     }
     FRAMES.store(0, Ordering::Relaxed);
     let label = a.label();
-    let _ = std::thread::Builder::new().name("anicraft-start-watch".into()).spawn(move || {
+    let _ = std::thread::Builder::new().name("add-ani-start-watch".into()).spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(SLOW_START_SECS));
         if FRAMES.load(Ordering::Relaxed) == 0 {
             line(&format!("the window has not drawn after {SLOW_START_SECS} s with {label} (a graphics driver that hangs?)"));
@@ -431,11 +431,11 @@ pub fn give_up(why: &str) {
     line(&format!("no way to open the window worked; last: {why}"));
     let log = log_path().map_or_else(String::new, |p| p.display().to_string());
     let text = if log.is_empty() {
-        tr!("AniCraft couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps.", why = why).to_string()
+        tr!("ADD Ani couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps.", why = why).to_string()
     } else {
-        tr!("AniCraft couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps. If it doesn't, please attach this file to a bug report: {log}", why = why, log = log).to_string()
+        tr!("ADD Ani couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps. If it doesn't, please attach this file to a bug report: {log}", why = why, log = log).to_string()
     };
-    let _ = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title(tr!("AniCraft couldn't start")).set_description(text).set_buttons(rfd::MessageButtons::Ok).show();
+    let _ = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title(tr!("ADD Ani couldn't start")).set_description(text).set_buttons(rfd::MessageButtons::Ok).show();
 }
 
 #[cfg(test)]
@@ -550,7 +550,7 @@ mod tests {
     }
 
     /// What `--renderer` asks for is tried first even if it failed before (it was asked for
-    /// now); the choice in Preferences is not, so a choice that crashes can't lock AniCraft out.
+    /// now); the choice in Preferences is not, so a choice that crashes can't lock ADD Ani out.
     #[test]
     fn the_command_line_is_tried_first_whatever_happened_before() {
         let dead = ["wgpu Vulkan".to_string()];
@@ -580,7 +580,7 @@ mod tests {
     /// The log, the crash marker and the previous run's log, in a folder of their own.
     #[test]
     fn the_log_keeps_the_previous_run_and_finds_a_crashed_start() {
-        let dir = std::env::temp_dir().join(format!("anicraft-startup-log-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("add-ani-startup-log-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(begin(Some(dir.clone())).is_empty(), "a first start");
         trying(&Attempt { backend: Dx12, low_power: true }, 1, 3);

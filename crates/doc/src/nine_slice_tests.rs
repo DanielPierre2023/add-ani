@@ -1,7 +1,7 @@
 //! 9-slice scaling (ADR 0055), analytically: what evaluation draws for a scaled instance.
 
 use crate::{ColorEffect, Document, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, Paint, Rgba, ScaleGrid, Shape, Symbol, SymbolId, SymbolKind, Timeline, evaluate};
-use anicraft_geom::{Affine, Path, Vec2};
+use add_ani_geom::{Affine, Path, Vec2};
 use std::sync::Arc;
 
 const SYM: SymbolId = SymbolId(900);
@@ -44,7 +44,7 @@ fn outline(d: &Document) -> Vec<Vec2> {
 /// How far `p` is from the polyline `pts` (closed).
 fn dist(pts: &[Vec2], p: Vec2) -> f32 {
     let n = pts.len();
-    (0..n).map(|i| anicraft_geom::segment_distance(p, pts[i], pts[(i + 1) % n])).fold(f32::INFINITY, f32::min)
+    (0..n).map(|i| add_ani_geom::segment_distance(p, pts[i], pts[(i + 1) % n])).fold(f32::INFINITY, f32::min)
 }
 
 /// A point on the source corner arc of the rounded rectangle, `a` radians round the corner

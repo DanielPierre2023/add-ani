@@ -504,7 +504,7 @@ pub(crate) fn three_squares_body() -> Vec<u8> {
     record_body(&d)
 }
 
-fn library_shapes(record: Vec<u8>) -> (Vec<std::sync::Arc<anicraft_doc::Element>>, super::Report) {
+fn library_shapes(record: Vec<u8>) -> (Vec<std::sync::Arc<add_ani_doc::Element>>, super::Report) {
     use super::doc;
     let payloads = vec![("Contents", synthetic_contents()), ("P 1 1", synthetic_page()), ("Symbol 9", one_frame_stream(&record_body(&record)))];
     let (document, report) = doc::import(&write(&payloads)).expect("opens");
@@ -533,9 +533,9 @@ pub(crate) fn one_frame_stream(body: &[u8]) -> Vec<u8> {
     w.out
 }
 
-fn shape_of(element: &anicraft_doc::Element) -> &anicraft_doc::Shape {
+fn shape_of(element: &add_ani_doc::Element) -> &add_ani_doc::Shape {
     match &element.kind {
-        anicraft_doc::ElementKind::Shape(shape) => shape,
+        add_ani_doc::ElementKind::Shape(shape) => shape,
         other => panic!("expected a shape, got {other:?}"),
     }
 }
@@ -550,7 +550,7 @@ fn a_straight_edged_shape_decodes_with_its_geometry_and_fill() {
     assert_eq!(elements.len(), 1, "the rectangle decodes as one shape");
     let shape = shape_of(&elements[0]);
     // The fill: at 128/255.
-    let Some(anicraft_doc::Paint::Solid(fill)) = shape.fill else { panic!("a solid fill") };
+    let Some(add_ani_doc::Paint::Solid(fill)) = shape.fill else { panic!("a solid fill") };
     assert!((fill.a - 128.0 / 255.0).abs() < 0.001, "fill alpha {fill:?}");
     // The matrix: a half scale, translation (15, −7) px.
     let m = elements[0].transform.m;
@@ -558,8 +558,8 @@ fn a_straight_edged_shape_decodes_with_its_geometry_and_fill() {
     assert!(close(m[4], 15.0) && close(m[5], -7.0), "{m:?}");
     // The path: the rectangle's corners, (200, 100) … (−40, 260) twips, as one closed loop.
     let points: Vec<_> = shape.path.cmds.iter().filter_map(|c| match *c {
-        anicraft_geom::PathCmd::MoveTo(p) | anicraft_geom::PathCmd::LineTo(p) => Some((p.x, p.y)),
-        anicraft_geom::PathCmd::Close => None,
+        add_ani_geom::PathCmd::MoveTo(p) | add_ani_geom::PathCmd::LineTo(p) => Some((p.x, p.y)),
+        add_ani_geom::PathCmd::Close => None,
         _ => panic!("straight edges only"),
     }).collect();
     let want = [(10.0, 5.0), (10.0, 13.0), (-2.0, 13.0), (-2.0, 5.0), (10.0, 5.0)];
@@ -567,7 +567,7 @@ fn a_straight_edged_shape_decodes_with_its_geometry_and_fill() {
     for (got, want) in points.iter().zip(want) {
         assert!(close(got.0, want.0) && close(got.1, want.1), "{points:?}");
     }
-    assert_eq!(shape.path.cmds.last(), Some(&anicraft_geom::PathCmd::Close));
+    assert_eq!(shape.path.cmds.last(), Some(&add_ani_geom::PathCmd::Close));
     assert!(report.skipped.is_empty(), "a fully decoded shape skips nothing: {:?}", report.skipped);
 }
 
@@ -621,7 +621,7 @@ fn the_edge_grammar_decodes_curves_styles_and_every_point_encoding() {
     let records = super::shape::find_all(&data);
     assert_eq!(records.len(), 1, "one shape body");
     let r = &records[0];
-    let v = |x: f32, y: f32| anicraft_geom::Vec2::new(x / 20.0, y / 20.0); // twips to px
+    let v = |x: f32, y: f32| add_ani_geom::Vec2::new(x / 20.0, y / 20.0); // twips to px
     let seg = |from, ctrl, to| super::shape::Seg { from, ctrl, to };
     let segs: Vec<_> = r.edges.iter().map(|e| (e.stroke, e.fill_left, e.fill_right, e.seg)).collect();
     assert_eq!(segs, vec![
@@ -638,7 +638,7 @@ fn the_edge_grammar_decodes_curves_styles_and_every_point_encoding() {
 
 #[test]
 fn a_curved_shape_imports_as_fill_regions_and_strokes() {
-    use anicraft_geom::{PathCmd, Vec2};
+    use add_ani_geom::{PathCmd, Vec2};
     let (elements, report) = library_shapes(synthetic_curve_record());
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
     assert_eq!(elements.len(), 3, "two fill regions, then one stroke");
@@ -653,7 +653,7 @@ fn a_curved_shape_imports_as_fill_regions_and_strokes() {
         PathCmd::LineTo(p(100.0, 100.0)),
         PathCmd::Close,
     ]);
-    let Some(anicraft_doc::Paint::Radial { stops, focal, .. }) = &first.fill else { panic!("a radial gradient: {:?}", first.fill) };
+    let Some(add_ani_doc::Paint::Radial { stops, focal, .. }) = &first.fill else { panic!("a radial gradient: {:?}", first.fill) };
     assert!(close(*focal, -0.2), "focal {focal}");
     assert_eq!(stops.len(), 2);
     assert!(close(stops[0].offset, 0.0) && close(stops[1].offset, 1.0));
@@ -667,13 +667,13 @@ fn a_curved_shape_imports_as_fill_regions_and_strokes() {
         PathCmd::LineTo(p(400.0, 200.0)),
         PathCmd::Close,
     ]);
-    let Some(anicraft_doc::Paint::Solid(green)) = second.fill else { panic!("a solid fill") };
+    let Some(add_ani_doc::Paint::Solid(green)) = second.fill else { panic!("a solid fill") };
     assert!(close(green.g, 128.0 / 255.0) && close(green.r, 0.0));
     // The stroke: the loop's edges in drawing order, with the decoded style.
     let third = shape_of(&elements[2]);
     let stroke = third.stroke.as_ref().expect("a stroke");
     assert!(close(stroke.width, 1.5));
-    assert_eq!((stroke.style.cap, stroke.style.join), (anicraft_doc::Cap::Square, anicraft_doc::Join::Miter));
+    assert_eq!((stroke.style.cap, stroke.style.join), (add_ani_doc::Cap::Square, add_ani_doc::Join::Miter));
     assert!(close(stroke.style.miter_limit, 5.0));
     assert!(third.fill.is_none());
     assert_eq!(third.path.cmds.len(), 5, "a move and the four edges: {:?}", third.path.cmds);
@@ -715,7 +715,7 @@ fn stroke_style_bytes_read_as_their_kind_and_pattern() {
 #[test]
 fn stroke_kinds_draw_as_dashes_dots_or_solid_lines_with_a_note() {
     use super::shape::StrokeKind::*;
-    use anicraft_doc::Dash;
+    use add_ani_doc::Dash;
     assert_eq!(Solid.dash(), (None, None));
     assert_eq!(Dashed { dash: 6.0, gap: 9.0 }.dash(), (Dash::dashed(6.0, 9.0), None));
     assert_eq!(Dotted { spacing: 3.0 }.dash(), (Dash::dotted(3.0), None));
@@ -740,7 +740,7 @@ fn curve_record_stroke_style(data: &[u8]) -> usize {
 
 #[test]
 fn dashed_and_dotted_strokes_import_with_their_pattern() {
-    use anicraft_doc::Dash;
+    use add_ani_doc::Dash;
     let good = synthetic_curve_record();
     let at = curve_record_stroke_style(&good);
     assert_eq!(&good[at..at + 10], &[0, 0, 0, 0, 0, 0, 0x02, 0x00, 0x00, 0x05], "the square-capped stroke");
@@ -757,7 +757,7 @@ fn dashed_and_dotted_strokes_import_with_their_pattern() {
     style[..4].copy_from_slice(&[160, 0, 50, 0]);
     let (stroke, report) = stroke_of(patch(good.clone(), at, &style));
     assert_eq!(stroke.style.dash, Dash::dashed(8.0, 2.5));
-    assert_eq!((stroke.style.cap, stroke.style.join), (anicraft_doc::Cap::Square, anicraft_doc::Join::Miter));
+    assert_eq!((stroke.style.cap, stroke.style.join), (add_ani_doc::Cap::Square, add_ani_doc::Join::Miter));
     assert!(close(stroke.style.miter_limit, 5.0));
     assert!(report.skipped.is_empty(), "{:?}", report.skipped);
     // Dotted, 5 px apart.
@@ -1188,13 +1188,13 @@ fn with_sprite_extras(page: Vec<u8>) -> Vec<u8> {
     out
 }
 
-pub(crate) fn scene(doc: &anicraft_doc::Document) -> &anicraft_doc::Timeline {
+pub(crate) fn scene(doc: &add_ani_doc::Document) -> &add_ani_doc::Timeline {
     &doc.scenes[0].timeline
 }
 
 #[test]
 fn a_synthetic_timeline_decodes_its_layers_keyframes_tweens_and_instances() {
-    use anicraft_doc::{BlendMode, ColorEffect, ElementKind, LayerKind, LoopMode, TweenKind};
+    use add_ani_doc::{BlendMode, ColorEffect, ElementKind, LayerKind, LoopMode, TweenKind};
     let (bytes, inst) = rich_document();
     let (doc, report) = super::doc::import(&bytes).expect("the synthetic document opens");
     let tl = scene(&doc);
@@ -1214,12 +1214,12 @@ fn a_synthetic_timeline_decodes_its_layers_keyframes_tweens_and_instances() {
     assert_eq!(first.label, "start");
     let tween = first.tween.as_ref().expect("a classic tween");
     assert_eq!(tween.kind, TweenKind::Classic);
-    assert_eq!(tween.easing, anicraft_doc::Easing::Classic(-50.0));
+    assert_eq!(tween.easing, add_ani_doc::Easing::Classic(-50.0));
     let second = &anim.keyframes[1];
     assert_eq!(second.label, "", "a comment is not a label");
     let shape_tween = second.tween.as_ref().expect("a shape tween");
     assert_eq!(shape_tween.kind, TweenKind::Shape);
-    let anicraft_doc::Easing::CubicBezier(x1, y1, x2, y2) = shape_tween.easing else { panic!("the custom ease's one segment: {:?}", shape_tween.easing) };
+    let add_ani_doc::Easing::CubicBezier(x1, y1, x2, y2) = shape_tween.easing else { panic!("the custom ease's one segment: {:?}", shape_tween.easing) };
     assert!(close(x1, 0.25) && close(y1, 0.1) && close(x2, 0.75) && close(y2, 0.9), "{:?}", shape_tween.easing);
     // The instance: its symbol, matrix, loop, first frame, colour, blend and moved point.
     let e = &first.elements[0];
@@ -1247,8 +1247,8 @@ fn a_synthetic_timeline_decodes_its_layers_keyframes_tweens_and_instances() {
     // The report: what was left out, by kind.
     assert_eq!(report.skipped.get("frame comments"), Some(&1), "{:?}", report.skipped);
     // The guide's frame script is kept as written (no publish setting: ActionScript 3.0).
-    let Some(anicraft_doc::FrameScript::Source(script)) = &tl.layers[0].keyframes[0].script else { panic!("a frame script: {:?}", tl.layers[0].keyframes[0].script) };
-    assert_eq!((script.text.as_str(), script.language), ("stop();", anicraft_doc::Language::ActionScript3));
+    let Some(add_ani_doc::FrameScript::Source(script)) = &tl.layers[0].keyframes[0].script else { panic!("a frame script: {:?}", tl.layers[0].keyframes[0].script) };
+    assert_eq!((script.text.as_str(), script.language), ("stop();", add_ani_doc::Language::ActionScript3));
     assert!(report.kept.contains_key("frame scripts in ActionScript 3.0") || report.runs.contains_key("frame scripts in ActionScript 3.0"), "{:?}", report.kept);
     assert_eq!(report.skipped.get("movie clip component settings (left out)"), Some(&1), "{:?}", report.skipped);
     assert_eq!(report.kept.get("symbol instances"), Some(&2));
@@ -1256,7 +1256,7 @@ fn a_synthetic_timeline_decodes_its_layers_keyframes_tweens_and_instances() {
 
 #[test]
 fn an_object_of_a_kind_not_decoded_is_skipped_and_its_siblings_still_place() {
-    use anicraft_doc::ElementKind;
+    use add_ani_doc::ElementKind;
     let mut w = Ar::new();
     w.page(|w| {
         w.layer("notes", 0, None, |w| {
@@ -1550,7 +1550,7 @@ fn a_library_bitmap_whose_stream_is_missing_is_named_in_the_report() {
 
 #[test]
 fn texts_bitmaps_buttons_sounds_scripts_and_hints_come_in_on_their_keyframes() {
-    use anicraft_doc::{ElementKind, FrameScript, Language, LibraryEntry, LibraryItem, Paint, SoundEffect, SoundSync};
+    use add_ani_doc::{ElementKind, FrameScript, Language, LibraryEntry, LibraryItem, Paint, SoundEffect, SoundSync};
     let (doc, report) = super::doc::import(&media_document()).expect("the synthetic document opens");
     let tl = scene(&doc);
     let names: Vec<&str> = tl.layers.iter().map(|l| l.name.as_str()).collect();
@@ -1599,8 +1599,8 @@ fn texts_bitmaps_buttons_sounds_scripts_and_hints_come_in_on_their_keyframes() {
     // The shape tween's hints, start and end, in pixels, `a` first.
     let hints = &tl.layers[2].keyframes[0].hints;
     assert_eq!(hints.len(), 2);
-    assert_eq!((hints[0].start, hints[0].end), (anicraft_geom::Vec2::new(10.0, 20.0), anicraft_geom::Vec2::new(-5.0, 3.0)));
-    assert_eq!((hints[1].start, hints[1].end), (anicraft_geom::Vec2::new(0.0, 0.0), anicraft_geom::Vec2::new(1.0, 2.0)));
+    assert_eq!((hints[0].start, hints[0].end), (add_ani_geom::Vec2::new(10.0, 20.0), add_ani_geom::Vec2::new(-5.0, 3.0)));
+    assert_eq!((hints[1].start, hints[1].end), (add_ani_geom::Vec2::new(0.0, 0.0), add_ani_geom::Vec2::new(1.0, 2.0)));
     // Everything decoded: the report keeps them.
     for kind in ["bitmaps", "sounds", "texts", "bitmap instances", "library folders"] {
         assert!(report.kept.contains_key(kind), "{kind}: {:?}", report.kept);
@@ -1620,9 +1620,9 @@ fn media_that_does_not_decode_is_reported_by_name_and_its_uses_are_counted() {
     let (doc, report) = super::doc::import(&bytes).expect("opens");
     assert!(doc.bitmaps.is_empty() && doc.sounds.is_empty());
     let named = |k: &str| report.names.get(k).cloned().unwrap_or_default();
-    assert_eq!(named("bitmaps in Animate's own format AniCraft can't decode").len(), 1, "{:?}", report.names);
-    assert!(named("bitmaps in Animate's own format AniCraft can't decode")[0].starts_with("badge.png: "));
-    assert!(named("sounds in formats AniCraft can't decode")[0].starts_with("beep: "), "{:?}", report.names);
+    assert_eq!(named("bitmaps in Animate's own format ADD Ani can't decode").len(), 1, "{:?}", report.names);
+    assert!(named("bitmaps in Animate's own format ADD Ani can't decode")[0].starts_with("badge.png: "));
+    assert!(named("sounds in formats ADD Ani can't decode")[0].starts_with("beep: "), "{:?}", report.names);
     assert_eq!(report.skipped.get("instances of missing bitmaps"), Some(&1));
     assert_eq!(report.skipped.get("frame sounds whose sound isn't in the file"), Some(&1));
 }

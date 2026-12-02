@@ -2,8 +2,8 @@
 //! round trip and its repairs, and that nothing runs them (Test Movie, the HTML export).
 
 use crate::{Session, format};
-use anicraft_doc::actions::{FrameScript, Language};
-use anicraft_doc::{ElementKind, LayerKind, SymbolId, SymbolKind, sample};
+use add_ani_doc::actions::{FrameScript, Language};
+use add_ani_doc::{ElementKind, LayerKind, SymbolId, SymbolKind, sample};
 use serde_json::{Value, json};
 
 const AS3: &str = "import flash.events.MouseEvent;\r\n\tstop(); // “wait”\n";
@@ -53,7 +53,7 @@ fn bad_script_params_are_refused_whole() {
         json!({}),
         json!({"layer": layer, "text": 5}),
         json!({"layer": layer, "text": "x", "language": "cobol"}),
-        json!({"layer": layer, "text": "x".repeat(anicraft_doc::actions::MAX_SOURCE_BYTES + 1)}),
+        json!({"layer": layer, "text": "x".repeat(add_ani_doc::actions::MAX_SOURCE_BYTES + 1)}),
         json!({"layer": layer, "frame": 0, "language": "other"}),
         json!({"layer": u64::MAX, "text": "x"}),
         json!({"symbol": u64::MAX, "text": "x"}),
@@ -120,7 +120,7 @@ fn kept_scripts_survive_the_file_and_hostile_ones_are_dropped_whole() {
     // Hostile: an empty script, one too long, a class that isn't a name, an unknown language.
     let script = &mut v["document"]["scenes"][0]["timeline"]["layers"][0]["keyframes"];
     script[0]["script"] = json!({"source": {"language": "other", "text": ""}});
-    script[1]["script"] = json!({"source": {"text": "x".repeat(anicraft_doc::actions::MAX_SOURCE_BYTES + 1)}});
+    script[1]["script"] = json!({"source": {"text": "x".repeat(add_ani_doc::actions::MAX_SOURCE_BYTES + 1)}});
     v["document"]["document_class"] = json!("not a class");
     let sym = v["document"]["library"].as_array_mut().unwrap().iter_mut().find(|x| x["id"] == spinner).unwrap();
     sym["linkage"] = json!({"class": "a..b"});
@@ -144,7 +144,7 @@ fn scripts_in_the_subset_run_and_the_rest_are_kept_and_said_so() {
     assert!(lines.contains(&"xyzzy-1"), "{lines:?}");
     assert!(v["state"]["frame"].as_u64().unwrap() < 10 && v["state"]["playing"] == false, "it stopped: {}", v["state"]);
     // The HTML export runs it too, as the same actions.
-    let out = anicraft_render::html::to_html(&s.doc, &anicraft_render::html::HtmlOptions::default()).unwrap();
+    let out = add_ani_render::html::to_html(&s.doc, &add_ani_render::html::HtmlOptions::default()).unwrap();
     assert!(out.html.contains("xyzzy-") && !out.report.keys().any(|k| k.starts_with("kept frame scripts")), "{:?}", out.report);
     // One outside the subset doesn't run at all, and Test Movie says where and why.
     let v = s.execute("script.set", &json!({"layer": layer, "frame": 1, "text": "stop();
@@ -154,7 +154,7 @@ var n:int = 1; switch (n) { }"})).unwrap();
     let v = s.execute("control.test_movie", &json!({"frames": 20, "events": [{"tick": 2, "type": "click", "x": 640, "y": 400}]})).unwrap();
     assert_eq!(v["output"][0]["line"], "Frame script not run: Scene 1 › Actions, frame 2: line 2, column 16: `switch` statements aren't supported yet");
     assert!(v["state"]["frame"].as_u64().unwrap() > 10, "it played on: {}", v["state"]);
-    let out = anicraft_render::html::to_html(&s.doc, &anicraft_render::html::HtmlOptions::default()).unwrap();
+    let out = add_ani_render::html::to_html(&s.doc, &add_ani_render::html::HtmlOptions::default()).unwrap();
     assert!(out.report.keys().any(|k| k.starts_with("kept frame scripts")), "{:?}", out.report);
     assert!(!out.html.contains("var n:int"), "a kept script's text isn't exported");
     let list = s.execute("script.list", &json!({"text": false})).unwrap();
@@ -220,7 +220,7 @@ fn scripts_link_through_their_timeline_and_test_movie_plays_keys() {
 /// names, the file format, and a headless Test Movie that types into a field.
 #[test]
 fn text_fields_are_made_named_saved_and_typed_into() {
-    if anicraft_text::Fonts::get().families().is_empty() {
+    if add_ani_text::Fonts::get().families().is_empty() {
         return; // A computer without fonts: the player tests cover fields with a test layout.
     }
     let mut s = Session::default();
@@ -232,15 +232,15 @@ fn text_fields_are_made_named_saved_and_typed_into() {
     ok(&mut s, "instance.set_name", json!({"name": "score_txt"}));
     let field = |s: &Session, name: &str| s.doc.timeline(0).layers[0].keyframes[0].elements.iter().find(|e| e.name == name).cloned().unwrap();
     let ElementKind::Text(t) = &field(&s, "score_txt").kind else { panic!("text") };
-    assert_eq!((t.kind(), t.box_width), (anicraft_doc::TextKind::Dynamic, 200.0));
-    assert!(t.outline.bounds().min.x >= anicraft_doc::FIELD_GUTTER - 0.5, "the text sits inside the gutter");
+    assert_eq!((t.kind(), t.box_width), (add_ani_doc::TextKind::Dynamic, 200.0));
+    assert!(t.outline.bounds().min.x >= add_ani_doc::FIELD_GUTTER - 0.5, "the text sits inside the gutter");
     // An empty input field, with a script reading it when Enter is pressed.
     ok(&mut s, "text.create", json!({"text": "", "type": "input", "x": 20, "y": 80, "size": 20}));
     ok(&mut s, "text.field", json!({"width": 200, "height": 30, "max_chars": 5}));
     ok(&mut s, "instance.set_name", json!({"name": "name_txt"}));
     ok(&mut s, "script.set", json!({"frame": 0, "text": "stop();\nstage.addEventListener(KeyboardEvent.KEY_DOWN, k);\nfunction k(e:KeyboardEvent):void { if (e.keyCode == Keyboard.ENTER) { score_txt.text = \"Hi \" + name_txt.text; trace(name_txt.length); } }"}));
     // Saved and opened again, the fields are the same.
-    let dir = std::env::temp_dir().join(format!("anicraft-fields-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-fields-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("fields.anicraft");
     ok(&mut s, "file.save", json!({"path": file.display().to_string()}));
@@ -265,7 +265,7 @@ fn text_fields_are_made_named_saved_and_typed_into() {
 /// list, `maxChars` and `restrict`, in a headless Test Movie.
 #[test]
 fn html_text_change_events_and_limits_run_in_test_movie() {
-    if anicraft_text::Fonts::get().families().is_empty() {
+    if add_ani_text::Fonts::get().families().is_empty() {
         return;
     }
     let mut s = Session::default();
@@ -308,7 +308,7 @@ fn html_text_change_events_and_limits_run_in_test_movie() {
         ElementKind::Text(t) => t.clone(),
         _ => panic!("text"),
     };
-    let parsed = anicraft_doc::html_text::parse("black <font color=\"#ff0000\">red</font> <b>bold</b>", &block.char_style(), &block.para_style());
+    let parsed = add_ani_doc::html_text::parse("black <font color=\"#ff0000\">red</font> <b>bold</b>", &block.char_style(), &block.para_style());
     let look = crate::player::field_look(&block, &parsed.text, Some(&parsed.styles)).expect("laid out");
     assert_eq!(look.pieces.len(), 2, "black and red");
     assert!(look.pieces[1].0.r > 0.9 && look.pieces[1].0.g < 0.1);
@@ -326,7 +326,7 @@ fn html_text_change_events_and_limits_run_in_test_movie() {
 /// did, and a document without embedded characters exports exactly as before.
 #[test]
 fn fields_embed_glyph_outlines_in_the_html_export() {
-    if anicraft_text::Fonts::get().families().is_empty() {
+    if add_ani_text::Fonts::get().families().is_empty() {
         return;
     }
     let mut s = Session::default();
@@ -334,7 +334,7 @@ fn fields_embed_glyph_outlines_in_the_html_export() {
     ok(&mut s, "text.create", json!({"text": "Score: 0", "type": "dynamic", "x": 20, "y": 20, "size": 20}));
     ok(&mut s, "instance.set_name", json!({"name": "score_txt"}));
     ok(&mut s, "script.set", json!({"frame": 0, "text": "score_txt.text = \"Score: 12\";"}));
-    let dir = std::env::temp_dir().join(format!("anicraft-embed-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("add-ani-embed-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let page = |s: &mut Session, name: &str| {
         let file = dir.join(name);
@@ -354,7 +354,7 @@ fn fields_embed_glyph_outlines_in_the_html_export() {
     assert_eq!(field(&s).embed, "Score: 0123456789");
     let saved = crate::format::to_json(&s.doc).unwrap();
     assert_eq!(crate::format::from_json(&saved).unwrap(), s.doc);
-    assert!(s.execute("text.field", &json!({"embed": "x".repeat(anicraft_doc::MAX_EMBED_CHARS * 4 + 1)})).is_err());
+    assert!(s.execute("text.field", &json!({"embed": "x".repeat(add_ani_doc::MAX_EMBED_CHARS * 4 + 1)})).is_err());
     let (v, html) = page(&mut s, "embedded.html");
     let rows = v["fonts"].as_array().unwrap();
     assert_eq!(rows.len(), 1, "{v}");
