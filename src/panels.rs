@@ -2515,7 +2515,7 @@ pub fn text_style_rows(app: &mut App, ui: &mut egui::Ui, st: &mut add_ani_engine
         mixed_chars(ui, mx.letter_spacing || mx.line_spacing);
     });
     if let Some(width) = width {
-        row(ui, tr!("Width"), |ui| {
+        row(ui, trc!("text box", "Width"), |ui| {
             let mut wrap = width.is_some();
             if crate::theme::checkbox(ui, &mut wrap, tr!("Wrap")).on_hover_text(tr!("Wrap lines at a fixed width; off, each paragraph stays on one line")).changed() {
                 *width = wrap.then_some(300.0);
